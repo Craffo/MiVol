@@ -2,6 +2,8 @@
 
 **Piano del 21 dicembre 2026** · [Base verificata 0.6.1 Beta 4](https://github.com/Craffo/MiVol/releases/tag/v0.6.1-beta.4) · [Codice esaminato](https://github.com/Craffo/MiVol/tree/4cbe506f3a6edd559fed636d93c5133953fc2ed1) · MIT
 
+**Aggiornamento 0.8.0 Preview 1** · [Quattro ingressi, passaggio iniziale a Rust e misure in background](MULTI.md). Copertura parziale di M10, T10, M13 e M15. Restano aperti il confronto con un processo separato, l’indipendenza dalla finestra e i test su controller fisici. Le stime e i criteri del piano originale restano il riferimento.
+
 ## Sintesi esecutiva
 
 **Un controller anche sconosciuto deve poter regolare un’app in pochi minuti.** Una volta chiusa la finestra, ogni gesto deve continuare a funzionare e il controller deve mostrare lo stato reale quando l’hardware lo consente. La prova più importante è riprendere il lavoro dopo una disconnessione senza dover riconfigurare nulla.

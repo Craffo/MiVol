@@ -1,12 +1,23 @@
 MiVol  |  Windows 10 e 11 x64  |  .NET Framework 4.8
 
-MiVol 0.7.1 Preview 1. Abbassa il volume fisico e chiudi le altre versioni
+MiVol 0.8.0 Preview 1. Abbassa il volume fisico e chiudi le altre versioni
 dal menu accanto all’orologio. Restano da verificare dieci cambi tra due
-uscite audio fisiche. La preview usa %LOCALAPPDATA%\MiVol-Preview,
+uscite audio fisiche. La preview usa %LOCALAPPDATA%\MiVol-Preview08,
 separata dalla Beta 6 e dalle anteprime dei layout. Conserva una copia della vecchia cartella.
 Per riusare i tuoi abbinamenti esporta il profilo dalla versione precedente
 e importalo dalle impostazioni. Mantieni separati i file di recupero audio.
 La Beta 5 non legge i nuovi layout. Attiva l’avvio con Windows su una sola versione.
+
+PIÙ CONTROLLER
+Estrai insieme MiVol.exe e mivol_engine.dll. F3 modifica il mixer principale.
+Usa qui il Mini per layer, LED e pressione lunga. Con F4 → Aggiungi puoi
+affiancare fino a tre layout MIDI generici, ciascuno su una porta diversa.
+Seleziona il layout o la libreria, poi MIDI Learn. Per ogni controllo scegli
+Assegna app o azione. Conferma con Salva e prova, chiudi F4 e verifica
+in F2 il numero di ingresso. Termina prova abilita tutti gli ingressi.
+Le versioni precedenti non leggono i profili con più ingressi.
+F2 mostra CPU del processo, RAM residente e tempo dall'ingresso in coda
+alla fine della gestione MIDI. Il dato esclude hardware e suono.
 
 PROVA RAPIDA DEL CONTROLLER
 Con MiVol chiuso avvia Prova MIDI.cmd. Verifica che il tasto arancione dica
@@ -65,7 +76,7 @@ CREA IL TUO MIXER
    Esporta un profilo per conservare più varianti. Riparti da… sostituisce
    il layout personalizzato al salvataggio.
 
-Una porta MIDI alla volta. Fader e manopole accettano CC e Pitch Bend a 7 bit.
+Fader e manopole accettano CC e Pitch Bend a 7 bit.
 I tasti accettano Note o CC momentanei con rilascio a zero. Stream Deck richiede
 un ingresso MIDI esterno. Layer, LED e pressione lunga sono specifici del Mini.
 
