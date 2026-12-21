@@ -221,7 +221,10 @@ namespace MiVol {
                     status.ForeColor=m.Online?Mint:Amber;
                     status.Text=m.Status+"    /    LED    "+desk.ledCaption;
                     signal.Text="Fader A + B    /    "+fader.Text+"\n"+L.T("Uscita    /    ","Output    /    ")+a.MasterName;
-                    detail.Text=L.T("Tab per navigare, Invio per modificare, + e − per il volume. Puoi riaprire questa guida con F1.","Tab to navigate, Enter to edit, + and − for volume. Press F1 to reopen setup.");
+                    detail.Text=canTest && L.QuickAssign?
+                        L.T("Tieni premuta una manopola per un secondo per assegnarle l’app in primo piano. Una pressione breve attiva il mute.",
+                            "Hold a knob for one second to assign the foreground app. Tap to mute."):
+                        L.T("Tab per navigare, Invio per modificare, + e − per il volume. Puoi riaprire questa guida con F1.","Tab to navigate, Enter to edit, + and − for volume. Press F1 to reopen setup.");
                 }
             }
             public void Next() {

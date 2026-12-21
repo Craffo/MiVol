@@ -57,7 +57,7 @@ namespace MiVol {
         readonly Timer timer=new Timer();
         readonly Stopwatch elapsed=new Stopwatch();
         int hold;
-        string title="",detail="";
+        string title="",detail="",note;
         float volume;
         bool muted,microphone;
         readonly Font nameFont=new Font("Segoe UI Semibold",17,FontStyle.Regular,GraphicsUnit.Pixel);
@@ -99,13 +99,21 @@ namespace MiVol {
         }
         public void Dismiss() { timer.Stop();elapsed.Stop();Hide(); }
         public void Present(OverlayOptions prefs,string name,string context,Level level,bool mic,float dpi) {
+            note=null;
+            title=name;detail=context;volume=Math.Max(0,Math.Min(1,level.Value)); muted=level.Muted;microphone=mic;
+            ShowPanel(prefs,dpi,prefs.Duration);
+        }
+        public void Notify(OverlayOptions prefs,float dpi,string heading,string name,string hint,bool warning) {
+            title=name;detail=heading;note=hint;muted=warning;microphone=false;
+            ShowPanel(prefs,dpi,Math.Max(2000,prefs.Duration));
+        }
+        void ShowPanel(OverlayOptions prefs,float dpi,int duration) {
             var rect=prefs.Bounds(prefs.Display().WorkingArea,dpi);
             if(Bounds!=rect || Region==null) {
                 Bounds=rect;
                 using(var shape=Round(0,0,Width,Height,17*Width/326f))Region=new Region(shape);
             }
-            title=name;detail=context;volume=Math.Max(0,Math.Min(1,level.Value)); muted=level.Muted;microphone=mic;
-            hold=prefs.Duration;
+            hold=duration;
             if(Opacity<.96)Opacity=.97;
             if(!Visible) { Show(); if(!IsWindowVisible(Handle))ShowWindow(Handle,4); }
             Invalidate();
@@ -126,6 +134,14 @@ namespace MiVol {
             using(var align=new StringFormat{LineAlignment=StringAlignment.Center,Alignment=StringAlignment.Center,Trimming=StringTrimming.EllipsisCharacter,FormatFlags=StringFormatFlags.NoWrap}) {
                 g.DrawPath(border,outline);
                 g.FillEllipse(soft,14,22,40,40);
+                if(note!=null) {
+                    g.DrawString(muted?"\uE7BA":"\uE73E",symbol,color,new RectangleF(14,22,40,40),align);
+                    align.Alignment=StringAlignment.Near;
+                    g.DrawString(detail,smallFont,color,new RectangleF(62,8,248,18),align);
+                    g.DrawString(title,nameFont,text,new RectangleF(61,25,249,28),align);
+                    g.DrawString(note,smallFont,text,new RectangleF(62,54,248,20),align);
+                    return;
+                }
                 string icon=microphone?"\uE720":muted||volume==0?"\uE74F":volume<.34?"\uE993":volume<.68?"\uE994":"\uE995";
                 g.DrawString(icon,symbol,color,new RectangleF(14,22,40,40),align);
                 align.Alignment=StringAlignment.Near;

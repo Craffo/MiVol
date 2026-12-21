@@ -2,6 +2,12 @@
 
 MiVol is a Windows MIDI mixer with per-app volume, mute, keyboard shortcuts and programmable X-TOUCH MINI LEDs. Windows 10 or 11 x64 and .NET Framework 4.8 are required. Switch between English and Italian with the **EN / IT** button.
 
+## Assign an app without opening the mixer
+
+Focus the target app, choose A or B and hold an X-TOUCH MINI knob for one second. Wait for the app name, then release to save. Turn the knob while holding it to cancel. Switching apps or holding for six seconds also cancels. Start playback if the app has no audio session yet. For apps that play through a different process, use the app picker.
+
+Tap to mute on release. Use the tray menu to restore the most recent quick assignment during this session or disable hold-to-assign for immediate mute. This gesture applies only to original knob and channel-mute pairs outside Setup, MIDI test and Edit mode. With the overlay disabled and the mixer hidden, Windows notifications provide feedback if allowed.
+
 ## Setup and diagnostics
 
 Launch **MiVol.exe** for the first-run guide. Use **F1** to revisit it with an existing profile. MiVol detects the X-TOUCH MINI automatically and accepts manual selection for other MIDI inputs. Move a control in the guide to check reception safely. Keep your mappings or choose a direct fader for both layers. The review page includes a four-second LED test when MC mode is detected and lights are enabled.
@@ -12,7 +18,7 @@ Use Tab or Shift+Tab to select a control, Enter to edit, Space to mute a channel
 
 ## First connection
 
-1. Download the Windows ZIP from [Releases](https://github.com/Craffo/MiVol/releases). Compare the published SHA-256 with the output of `Get-FileHash .\MiVol-0.6.0-beta.3-win-x64.zip` in PowerShell. This beta is unsigned. If you have doubts about the file, build from the tagged source.
+1. Download the Windows ZIP from [Releases](https://github.com/Craffo/MiVol/releases). Compare the published SHA-256 with the output of `Get-FileHash .\MiVol-0.6.1-beta.4-win-x64.zip` in PowerShell. This beta is unsigned. If you have doubts about the file, build from the tagged source.
 2. Extract into a permanent folder. Close other MIDI tools using the same port. Use the X-TOUCH MINI in Mackie Control mode for LED feedback. MiVol never writes firmware or changes controller presets.
 3. Before sending commands, run **Prova MIDI.cmd** with MiVol closed. It launches `MiVol.exe --monitor`. If MiVol is already running, click **MIDI test** in the mixer. Verify the orange **End test** button is visible. Turn a knob and move the fader. Check the blue values.
 4. Lower your listening level. Click **End test** to activate controls. Right-click a knob, choose **Application → Choose app**, select a detected app and click **Save**. Start playback. **Waiting** means the app has no available audio session.

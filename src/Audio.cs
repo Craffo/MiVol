@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
+using System.Text;
+using Microsoft.Win32.SafeHandles;
 using System.Runtime.InteropServices;
 
 namespace MiVol {
@@ -83,13 +86,30 @@ namespace MiVol {
             if(outputId!=old.outputId)Software.Restore(old.Channels);
             Software.Follow(Channels);
         }
-        static string ProcessName(int pid) {
+        [DllImport("kernel32.dll")] static extern SafeProcessHandle OpenProcess(uint access,bool inherit,int id);
+        [DllImport("kernel32.dll",CharSet=CharSet.Unicode)]
+        static extern bool QueryFullProcessImageName(SafeProcessHandle process,uint flags,StringBuilder name,ref int length);
+
+        // Query just the requested process. Framework ProcessName can enumerate the full process list.
+        internal static string ProcessName(int pid) {
+            if(pid<=0)return "";
+            using(var h=OpenProcess(0x1000,false,pid)) {
+                if(!h.IsInvalid) {
+                    int length=512;
+                    var path=new StringBuilder(length);
+                    if(QueryFullProcessImageName(h,0,path,ref length))
+                        return Path.GetFileNameWithoutExtension(path.ToString());
+                }
+            }
             try { using (Process p = Process.GetProcessById(pid)) return p.ProcessName; }
             catch (Exception) { return ""; }
         }
-        public static string Foreground() {
+        internal static int ActivePid() {
             int pid; GetWindowThreadProcessId(GetForegroundWindow(),out pid);
-            return pid==0?"":ProcessName(pid);
+            return pid;
+        }
+        public static string Foreground() {
+            return ProcessName(ActivePid());
         }
         public string Focus {
             get {

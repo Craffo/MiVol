@@ -16,6 +16,21 @@ MiVol collega un controller MIDI ai volumi e alle scorciatoie di Windows. Le man
 
 *Esempio di profilo personalizzato. I preset iniziali dipendono dalle app e dai dispositivi rilevati.*
 
+## Assegna un’app senza aprire il mixer · dalla beta 4
+
+Con l’X-TOUCH MINI puoi assegnare un’app anche mentre MiVol funziona in background.
+
+1. Porta in primo piano l’app, per esempio Emby, e scegli il layer A o B.
+2. Tieni premuta una manopola per un secondo. Attendi che compaia il nome dell’app nell’indicatore.
+3. Rilascia per salvare, oppure ruota la manopola mentre è premuta per annullare. Se l’app cambia o la pressione supera sei secondi, MiVol annulla l’operazione.
+4. Muovi la manopola per regolare l’audio. Se la sessione è ancora assente, avvia la riproduzione.
+
+L’assegnazione riguarda l’eseguibile della finestra in primo piano. Alcuni giochi, browser e launcher usano un altro processo per l’audio. In questi casi usa **Modifica → Applicazione**. Dal menu dell’icona accanto all’orologio puoi ripristinare l’ultima assegnazione rapida finché MiVol resta aperto e il controllo non viene modificato.
+
+La pressione breve attiva il mute al rilascio. Per tornare al mute immediato disattiva **Tieni premuta una manopola per collegare l’app** nel menu dell’icona. Con l’indicatore spento, a mixer nascosto, MiVol usa una notifica di Windows che può essere silenziata dalle impostazioni di sistema.
+
+Il gesto funziona sulle coppie originali manopola e pressione mute del canale. Le pressioni con azioni personalizzate rimangono invariate. Il gesto è sospeso in **Prova MIDI**, durante la modifica e nella guida.
+
 ## Guida e diagnostica
 
 Al primo avvio di **MiVol.exe** la guida cerca l’X-TOUCH MINI. Puoi scegliere anche un altro ingresso MIDI, muovere un controllo senza eseguire azioni e decidere cosa fa il fader su entrambi i layer. Se Windows segnala un’uscita a volume fisso, la guida suggerisce **Master app**. La scelta iniziale mantiene le assegnazioni. Nella pagina finale puoi provare i LED per quattro secondi con X-TOUCH MINI in MC e luci attive.

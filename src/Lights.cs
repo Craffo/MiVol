@@ -98,6 +98,14 @@ namespace MiVol {
         public int Effect,Speed;
         public bool AnimateKeys;
         public LedSequence Sequence;
+        // A running animation owns its clock. Wake the writer only on actual changes.
+        public bool SameOutput(LedFrame other) {
+            if(other==null || Sequence!=null || other.Sequence!=null ||
+                Effect!=other.Effect || Speed!=other.Speed || AnimateKeys!=other.AnimateKeys)return false;
+            for(int i=0;i<Values.Length;i++)if(Values[i]!=other.Values[i])return false;
+            for(int i=0;i<Protected.Length;i++)if(Protected[i]!=other.Protected[i])return false;
+            return true;
+        }
         public static int Ring(Level l,int style,bool darkMuted) {
             if(l==null || l.Value<=0 || (l.Muted && darkMuted) || style==3) return 0;
             int n=Math.Min(11,Math.Max(1,(int)Math.Round(11*l.Value)));
@@ -193,6 +201,7 @@ namespace MiVol {
                 thread=new Thread(Loop) {IsBackground=true,Name="X-TOUCH feedback"};
                 thread.Start();
             }
+            if(port==name && next!=null && next.SameOutput(frame))return;
             if(port!=name) reopen=true;
             port=name; frame=next; changed.Set();
         }

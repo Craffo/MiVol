@@ -6,24 +6,25 @@ using System.Windows.Forms;
 namespace MiVol {
     static class L {
         public static volatile bool English;
-        public static bool Guided;
+        public static bool Guided,QuickAssign=true;
         static string FileName { get { return Path.Combine(Path.GetDirectoryName(Profile.PathName),"interface.ini"); } }
         public static string T(string it,string en) { return English?en:it; }
 
         public static void Load() {
-            Guided=File.Exists(Profile.PathName);
+            Guided=File.Exists(Profile.PathName);QuickAssign=true;
             English=!Guided && CultureInfo.CurrentUICulture.TwoLetterISOLanguageName!="it";
             try {
                 if(!File.Exists(FileName))return;
                 var values=File.ReadAllLines(FileName);
                 if(values.Length>0 && (values[0]=="it" || values[0]=="en"))English=values[0]=="en";
+                if(values.Length>2)QuickAssign=values[2]!="hold-off";
                 if(values.Length>1 && values[1]=="done") Guided=true;
             } catch(IOException) {} catch(UnauthorizedAccessException) {}
         }
         public static void Save() {
             try {
                 Directory.CreateDirectory(Path.GetDirectoryName(FileName));
-                File.WriteAllLines(FileName,new[]{T("it","en"),Guided?"done":""});
+                File.WriteAllLines(FileName,new[]{T("it","en"),Guided?"done":"",QuickAssign?"hold-on":"hold-off"});
             } catch(Exception e) {
                 MessageBox.Show(T("Preferenze interfaccia non salvate.\n","Could not save interface preferences.\n")+e.Message,"MiVol");
             }

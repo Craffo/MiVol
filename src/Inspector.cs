@@ -114,7 +114,7 @@ namespace MiVol {
                 string route=p.Bank.HasValue?"Layer "+(p.Bank==0?"A":"B"):b==null?L.T("Non assegnato","Unmapped"):
                     (index<33?"A":"B")+"   /   "+L.Label(b)+"   ·   "+b.Target;
                 string result=d.inDialog?L.T("Editor aperto. Azioni sospese.","Editor open. Actions suspended."):
-                    release?L.T("Rilascio","Release"):
+                    release && Result==null?L.T("Rilascio","Release"):
                     b!=null && b.Target==""?L.T("Nessuna azione. Scegli Modifica.","No action. Select Edit."):
                     b==null && !p.Bank.HasValue?L.T("Usa Modifica e poi MIDI Learn.","Use Edit and MIDI Learn."):
                     d.monitor?L.T("Prova MIDI   /   Nessuna azione inviata.","MIDI test   /   No action sent."):
@@ -132,7 +132,7 @@ namespace MiVol {
                 string value=p.Step.HasValue?p.Step.Value.ToString("+0;-0;0"):p.Value.ToString();
                 Add(new Entry{Input=address+"  ["+value+"]",
                     ShortInput=(p.Physical??p.Input)+" ["+value+"]",ShortRoute=route.Split('·')[0],
-                    Route=route,Outcome=result,Release=release,Warning=warning});
+                    Route=route,Outcome=result,Release=release && Result==null,Warning=warning});
             }
             void Add(Entry item) {
                 item.Time=DateTime.Now.ToString("HH:mm:ss.fff");

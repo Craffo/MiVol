@@ -1,4 +1,4 @@
-MiVol 0.6.0 beta 3  |  Windows 10 e 11 x64  |  .NET Framework 4.8
+MiVol 0.6.1 beta 4  |  Windows 10 e 11 x64  |  .NET Framework 4.8
 
 Estrai tutti i file in una cartella stabile. La beta non è firmata digitalmente.
 MiVol.exe apre la guida al primo avvio. F1 la riapre in qualsiasi momento.
@@ -14,6 +14,12 @@ Abbassa il volume fisico prima di attivare il mixer con Termina prova.
 Nei nuovi profili il fader cambia il master al primo movimento.
 Per un’app fai clic destro sulla manopola, scegli Applicazione, Scegli app,
 poi Salva. Avvia la riproduzione per rendere disponibile la sessione audio.
+
+X-TOUCH MINI in background. Porta l’app in primo piano, scegli A o B
+e tieni premuta una manopola per un secondo. Al nome dell’app rilascia
+per assegnarla o ruota da premuta per annullare. Premi brevemente per il mute.
+Dal menu dell’icona puoi ripristinare l’ultima assegnazione o disattivare
+il gesto. Le pressioni personalizzate restano invariate.
 
 Se l’uscita passa solo da zero al 100%, scegli Modifica, Fader, Master software,
 Diretto e Salva. Ripeti sull'altro layer. Il master software riduce i canali

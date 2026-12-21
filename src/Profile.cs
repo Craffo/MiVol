@@ -44,7 +44,11 @@ namespace MiVol {
             return p;
         }
         public static bool IsDial(int index) { return index%33 < 9; }
-        public int Match(string input) { return Array.FindIndex(Slots, x=>x.Input == input && input != ""); }
+        public int Match(string input) {
+            if(String.IsNullOrEmpty(input))return -1;
+            for(int i=0;i<Slots.Length;i++)if(Slots[i].Input==input)return i;
+            return -1;
+        }
         public void Validate() {
             if(Lights==null) Lights=new Lighting();
             Lights.Validate();

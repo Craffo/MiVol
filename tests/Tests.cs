@@ -14,6 +14,10 @@ namespace MiVol {
             checks++;
         }
         static void Logic() {
+            using(var self=Process.GetCurrentProcess()) {
+                Check(Audio.ProcessName(self.Id)==self.ProcessName,"Resolve current audio app");
+                Check(Audio.ProcessName(0)=="","No app for system PID");
+            }
             var opts=new OverlayOptions();
             Check(!opts.Enabled,"Overlay is opt-in");
             foreach(var area in new[]{new System.Drawing.Rectangle(-1080,-836,1080,1872),new System.Drawing.Rectangle(0,0,1920,1032),new System.Drawing.Rectangle(12,30,320,138)}) {
@@ -155,6 +159,16 @@ namespace MiVol {
             Level[] levels=Enumerable.Range(0,9).Select(i=>new Level {Value=i/8f,Muted=i==7}).ToArray();
             Func<string,Level> read=id=>id=="mic"?levels[7]:id=="master"?levels[8]:null;
             LedFrame f=LedFrame.Build(p,0,levels,read,s,0);
+            var repeat=LedFrame.Build(p,0,levels,read,s,0);
+            Check(f.SameOutput(repeat) && !f.SameOutput(null),"Suppress only duplicate frames");
+            repeat.Protected[3]=true;
+            Check(!f.SameOutput(repeat),"Mute protection changes reach the writer");
+            repeat.Protected[3]=false;repeat.Effect++;
+            Check(!f.SameOutput(repeat),"Start selected animation");
+            repeat.Effect--;repeat.Values[24]=0;
+            Check(!f.SameOutput(repeat),"Send changed bank");
+            repeat.Values[24]=127;repeat.Sequence=LedSequence.Example();
+            Check(!repeat.SameOutput(repeat),"Publish live sequence edits");
             Check(f.Values[0]==0 && f.Values[4]==38 && f.Values[7]==42,"Volume to bar");
             Check(f.Values[8]==127 && f.Values[9]==0 && f.Protected[0] && f.Protected[1],"Microphone and master LEDs");
             Check(f.Values[24]==127 && f.Values[25]==0 && LedFrame.Build(p,1,levels,read,s,0).Values[25]==127,"Bank lights");
@@ -231,8 +245,8 @@ namespace MiVol {
         }
         [STAThread] static int Main(string[] args) {
             try {
-                Logic(); LightTests(); SequenceTests(); InterfaceLogic();
-                if(args.Contains("--desktop")) DesktopTest();
+                Logic(); LightTests(); SequenceTests(); InterfaceLogic(); QuickLogic();
+                if(args.Contains("--desktop")) {DesktopTest(); QuickDesktop();}
                 if(args.Contains("--audio")) SilentSession();
                 Console.WriteLine("OK - "+checks+" checks"); return 0;
             } catch(Exception e) { Console.Error.WriteLine(e); return 1; }
@@ -349,6 +363,16 @@ namespace MiVol {
                         d.OnPacket(Packet.Decode(0x00008a));
                         d.OnPacket(Packet.Decode(0x7f009a));
                         Check(d.audio.Read(id).Muted==original.Muted,"Second press");
+                        d.ResetInput();d.midi.Online=true;d.midi.Status="X-TOUCH MINI";
+                        d.profile.Lights.Enabled=false;
+                        d.OnPacket(Packet.Decode(0x7f2090,true,0));
+                        Check(d.holdSlot==0 && d.audio.Read(id).Muted==original.Muted,"Hold never mutes on press");
+                        d.OnPacket(Packet.Decode(0x002080,true,0));
+                        Check(d.holdSlot<0 && d.audio.Read(id).Muted!=original.Muted,"Tap toggles mute on release");
+                        L.QuickAssign=false;
+                        d.OnPacket(Packet.Decode(0x7f2090,true,0));
+                        Check(d.holdSlot<0 && d.audio.Read(id).Muted==original.Muted,"Opt out restores immediate mute");
+                        L.QuickAssign=true;d.midi.Online=false;
                     } finally {
                         d.audio.Write(id,original.Value,original.Muted); sound.Stop();
                     }
