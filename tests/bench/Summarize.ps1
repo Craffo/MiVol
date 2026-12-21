@@ -79,13 +79,13 @@ $values | Group-Object sessions,rate | ForEach-Object {
     $p95=$rows.p95_us | Sort-Object
     [pscustomobject]@{
         sessions=$rows[0].sessions; rate=$rows[0].rate; events=($rows.events|Measure-Object -Sum).Sum
-        median_p95_us=if($rows[0].rate){$p95[1]}
-        median_us=if($rows[0].rate){($rows.median_us|Sort-Object)[1]}
-        p99_us=if($rows[0].rate){($rows.p99_us|Sort-Object)[1]}
-        jitter_us=if($rows[0].rate){($rows.jitter_us|Sort-Object)[1]}
-        max_us=if($rows[0].rate){($rows.max_us|Sort-Object)[2]}
-        min_p95_us=if($rows[0].rate){$p95[0]}
-        max_p95_us=if($rows[0].rate){$p95[2]}
+        median_p95_us=$(if($rows[0].rate){$p95[1]})
+        median_us=$(if($rows[0].rate){($rows.median_us|Sort-Object)[1]})
+        p99_us=$(if($rows[0].rate){($rows.p99_us|Sort-Object)[1]})
+        jitter_us=$(if($rows[0].rate){($rows.jitter_us|Sort-Object)[1]})
+        max_us=$(if($rows[0].rate){($rows.max_us|Sort-Object)[2]})
+        min_p95_us=$(if($rows[0].rate){$p95[0]})
+        max_p95_us=$(if($rows[0].rate){$p95[2]})
         cpu_percent=($rows.cpu_percent|Sort-Object)[1]
         private_mib=($rows.private_mib|Sort-Object)[1]
         working_mib=($rows.working_mib|Sort-Object)[1]

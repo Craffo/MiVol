@@ -212,7 +212,7 @@ Una porta MIDI di ingresso alla volta. MIDI Learn riconosce CC a 7 bit per le ma
 
 ## Compilazione e verifiche
 
-Da PowerShell nella cartella del repository, con il compilatore x64 di .NET Framework disponibile.
+Da PowerShell 7 nella cartella del repository, con il compilatore x64 di .NET Framework disponibile.
 
 ```powershell
 .\build.ps1 -Test
@@ -223,7 +223,7 @@ Il primo comando compila `bin\MiVol.exe` e verifica mappe, messaggi, aggancio, c
 
 Il codice usa WinForms e GDI+ per la superficie, WinMM per l’ingresso MIDI, Core Audio per dispositivi e sessioni e SendInput per le scorciatoie. Il rilevamento MIDI e la scansione audio avvengono in background. Quando la finestra è nascosta e il controller è scollegato, la scansione audio periodica si ferma.
 
-La compilazione locale crea un pacchetto con suffisso `-local.2` tramite `.\package.ps1`. I [banchi del master](tests/bench/README.md) sono facoltativi e usano sessioni simulate. Non fanno parte dell’eseguibile.
+La compilazione locale crea un pacchetto con suffisso `-local.2` tramite `.\package.ps1`. I [banchi del master](tests/bench/README.md) sono facoltativi e usano sessioni simulate. Non fanno parte dell’eseguibile. Consulta le [misure locali e i limiti delle prove](docs/R01.md).
 
 [Licenza MIT](LICENSE) · [Roadmap](docs/ROADMAP.md) · [Contribuire](CONTRIBUTING.md)
 

@@ -1,6 +1,6 @@
 # R01 · Banco del master software
 
-Prova facoltativa per Windows x64 con .NET Framework 4.8 e PowerShell.
+Prova facoltativa per Windows x64 con .NET Framework 4.8, verificata con PowerShell 7.
 Compila gli stessi sorgenti della build ottimizzata con un punto d’ingresso
 di prova. Non apre finestre, porte MIDI, sessioni audio o profili personali.
 Usa cartelle nuove su un disco locale. I file grezzi restano lì.
@@ -9,7 +9,7 @@ Usa cartelle nuove su un disco locale. I file grezzi restano lì.
 
 Dalla radice del repository esporta le revisioni da confrontare. Per la prima
 misura la candidata è `f6f0322`. Ripeti con `0d0f984` per la versione local.2.
-desiderato. Il riferimento usa il formato v1 e la candidata il v2.
+Il riferimento usa il formato v1 e la candidata il v2.
 
 ```powershell
 $ErrorActionPreference = 'Stop'
