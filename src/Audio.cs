@@ -80,10 +80,12 @@ namespace MiVol {
         public readonly Dictionary<string,ChannelVolume> Channels=new Dictionary<string,ChannelVolume>();
         public SoftMaster Software;
         string outputId="";
+        public bool HasOutput { get { return !String.IsNullOrEmpty(outputId); } }
         public void TakeOver(Audio old) {
             Software=old.Software;
             if(Software==null)return;
-            if(outputId!=old.outputId)Software.Restore(old.Channels);
+            // A switch is not an exit. The old device may still be playing.
+            // Keep its per-endpoint baselines, and only write to the new snapshot.
             Software.Follow(Channels);
         }
         [DllImport("kernel32.dll")] static extern SafeProcessHandle OpenProcess(uint access,bool inherit,int id);
@@ -235,8 +237,9 @@ namespace MiVol {
         public Level Read(string id) {
             List<object> items;
             if(id=="softmaster" && Software!=null) {
-                Level main=Read("master");
-                if(main!=null)main.Value=Software.Gain;
+                // Keep accepting fader movements while Windows has no endpoint.
+                Level main=Read("master") ?? new Level();
+                main.Value=Software.Gain;
                 return main;
             }
             if (!Resolve(id,out items)) return null;

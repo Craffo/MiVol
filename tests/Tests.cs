@@ -246,10 +246,11 @@ namespace MiVol {
         [STAThread] static int Main(string[] args) {
             try {
                 if(args.Length==1 && args[0]=="--r00") {
-                    OutputChangeTests.Run();
+                    OutputChangeTests.Run(true);
                     return 0;
                 }
                 Logic(); LightTests(); SequenceTests(); InterfaceLogic(); QuickLogic();
+                OutputChangeTests.Run(false);
                 if(args.Contains("--desktop")) {DesktopTest(); QuickDesktop();}
                 if(args.Contains("--audio")) SilentSession();
                 Console.WriteLine("OK - "+checks+" checks"); return 0;

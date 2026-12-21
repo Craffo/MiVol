@@ -21,7 +21,7 @@
 
 **Automazioni nella 1.0 · D6 approvata.** Creare sequenze grafiche di azioni locali con ritardi, condizioni e simulazione. Mantenere i comandi MIDI reattivi durante le attese. Plugin e integrazioni esterne seguiranno dopo la 1.0.
 
-**R00 completata · difetto riprodotto su banco.** Cambiando uscita, il guadagno di Master app può tornare al 100% con il fader fermo al 20%. La Beta 4 rimane invariata. A10 è la prossima correzione proposta.
+**A10 completata sul banco isolato.** Il passaggio di uscita conserva il valore del fader. Nelle 160 simulazioni il nuovo codice evita il ripristino involontario osservato nella Beta 4. La verifica con dispositivi reali rimane aperta.
 
 **Come leggere il piano.** “Verificato” indica una prova circoscritta o un fatto leggibile nel sorgente. “Rischio” indica un comportamento plausibile da riprodurre. Le scelte di disegno, i tempi e i criteri futuri sono proposte fino all’approvazione. Le etichette delle tappe non assegnano versioni o date di pubblicazione.
 
@@ -443,7 +443,7 @@ P0 protegge comportamento, dati e funzioni essenziali. P1 completa i criteri di 
 - **Accettazione** — Tutti i 66 slot, due layer, regole e sequenze hanno un esito atteso.
 - **Completamento** — Fixture prive di dati personali. Vale anche il criterio comune.
 
-### A10 · Separare intenzione e ripristino
+### A10 · Separare intenzione e ripristino · Completata sul banco
 
 **Fase 2 · P0 · M · Rischio alto · 2–4 giornate-persona**
 
@@ -456,7 +456,7 @@ P0 protegge comportamento, dati e funzioni essenziali. P1 completa i criteri di 
 - **Consegna** — Transizione del master e test di regressione.
 - **Verifica** — Ripetere R00 sui layer A e B, con passaggio diretto e con un intervallo senza uscita. Confrontare guadagno, bilanciamento e mute.
 - **Accettazione** — A fader fermo al 20%, Master app conserva il 20% senza passaggi al 50% o al 100%. Nessun aumento automatico sulle sessioni della vecchia uscita ancora attive, nessuna doppia attenuazione. Mute e bilanciamento invariati, errori parziali visibili.
-- **Completamento** — Decisione D2 e test di ripristino collegati. Vale anche il criterio comune.
+- **Completamento** — Il test D2 ha fallito prima della modifica con guadagno 1 invece di 0,2. Dopo la modifica, 160 casi superati, più due ordini con errore parziale sulla nuova uscita, fader senza uscita e 14 valori di prova ripartiti sui due layer. Nessun dispositivo fisico coinvolto. Vale anche il criterio comune.
 
 ### A11 · Recuperare sessioni tardive
 
@@ -1202,7 +1202,13 @@ Valutazioni proposte prima delle mitigazioni. Le responsabilità indicano ruoli 
 
 **Assistenza.** Usare i modelli esistenti per [problema](https://github.com/Craffo/MiVol/blob/4cbe506f3a6edd559fed636d93c5133953fc2ed1/.github/ISSUE_TEMPLATE/bug.md) e [controller](https://github.com/Craffo/MiVol/blob/4cbe506f3a6edd559fed636d93c5133953fc2ed1/.github/ISSUE_TEMPLATE/controller.md) dalla [pagina delle segnalazioni](https://github.com/Craffo/MiVol/issues/new/choose). Chiedere versione, build OS, modalità, uscita, primo passo fallito, risultato manuale e riproducibilità. Oscurare nomi privati, seriali, percorsi, app estranee e payload. Trasformare i casi riproducibili in tracce di regressione prima della chiusura.
 
-## Risultati R00 · Cambio di uscita
+## Risultati R00 e A10 · Cambio di uscita
+
+**A10 completata sul banco.** Il fader conserva il 20% in tutte le 160 ripetizioni, senza alzare i vecchi canali. Il guadagno viene applicato alle nuove sessioni disponibili. Una scrittura respinta su una sessione in arrivo è segnalata e ritentata, senza riscrivere quella già regolata. Il cambio di uscita non richiama più il ripristino esplicito. Gli output non più predefiniti possono conservare l’attenuazione. I test sintetici usano il percorso audio effettivo e due layer MC con valori MIDI discreti. La verifica hardware resta separata.
+
+Il comando `./build.ps1 -Test` esegue le regressioni. Per leggere le sequenze dettagliate usare `.\bin\MiVol.SessionTests.exe --r00`. Il checkpoint storico `c5275b1` conserva la versione dello stesso comando che riproduce il problema iniziale.
+
+### R00 · Situazione prima della correzione
 
 **R00 completata.** Nel cambio simulato da cuffie a casse, Master app passa dal 20% al 100% durante il ripristino della vecchia uscita. Il difetto è riproducibile nel codice della Beta 4. La correzione è prevista in A10.
 
@@ -1259,4 +1265,4 @@ Verificato su Windows build 26300. I 1.081 controlli di base sono passati. Una c
 
 **Protocollo per le finestre successive.** Ripetere la sequenza con una sola scheda. Leggere solo il contesto cambiato e i file pertinenti. Al passo 5 implementare esclusivamente il perimetro autorizzato. Motivare ogni dipendenza aggiuntiva. Se manca tempo, scegliere prima una prova più piccola e autonoma o chiudere con un checkpoint coerente. Non lasciare percorsi a metà attivi.
 
-**Checkpoint attuale.** Piano approvato, D1–D6 confermate. La politica di firma resta da definire. R00 completata in isolamento, K01 aperto, A10 candidata. Nessuna prova fisica o pubblicazione in questa finestra. Questa roadmap è la fonte per sequenza, stati e decisioni. La dashboard offline ne è una vista generata.
+**Checkpoint attuale.** Piano approvato, D1–D6 confermate. R00 e A10 concluse sul banco. Restano aperte le prove fisiche di K01 e la politica di firma. Il commit di A10 è reversibile separatamente dai test storici di R00. Nessuna pubblicazione.

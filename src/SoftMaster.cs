@@ -123,6 +123,8 @@ namespace MiVol {
         }
         public void Follow(Dictionary<string,ChannelVolume> channels) {
             if(Gain<1)Set(channels,Gain);
+            else if(last.Count>0 && channels.Keys.Any(last.ContainsKey))
+                Set(channels,1); // The user released the fader while this output was away.
         }
         public void Restore(Dictionary<string,ChannelVolume> channels) {
             if(loaded && (last.Count>0 || Gain<1))Set(channels,1);

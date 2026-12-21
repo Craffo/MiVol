@@ -325,6 +325,8 @@ namespace MiVol {
                     nextScan=DateTime.UtcNow.AddSeconds(audio.Software.Gain<1 ? 1 : Visible ? 3 : 5);
                     UpdateLevels();
                     if (audio.Error!="") Say("Audio Windows  ·  "+audio.Error);
+                    else if (!String.IsNullOrEmpty(audio.Software.Error))
+                        Say(L.T("Master app   ·   ","App master   ·   ")+audio.Software.Error);
                     Invalidate();
                 })) fresh.Dispose();
             });
@@ -470,6 +472,10 @@ namespace MiVol {
                 if(!Apply(id,value,null,index%33)) return;
                 if(!Visible && inspector==null)return;
                 if(id=="softmaster") {
+                    if(!audio.HasOutput) {
+                        Say(L.T("Master app   ·   In attesa dell’uscita audio","App master   ·   Waiting for audio output"));
+                        return;
+                    }
                     Say(L.T("Master software   ·   ","Software master   ·   ")+Math.Round(audio.Software.Gain*100)+"%   /   "+audio.Software.Applied+L.T(" sessioni  "," sessions  ")+audio.Software.Error);
                 } else if(id=="master" && audio.FixedVolume) {
                     Say(L.T("Uscita a volume fisso. Scegli Master software in Modifica.","Fixed output. Select Software master in Edit."));

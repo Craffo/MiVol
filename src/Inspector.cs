@@ -127,7 +127,8 @@ namespace MiVol {
                 }
                 bool warning=!p.Bank.HasValue && !release && (b==null || b.Target=="" ||
                     (!d.monitor && !d.inDialog && Profile.IsDial(index) && (!d.applied ||
-                    (b.Target=="master" && d.audio.FixedVolume) || (b.Target=="softmaster" && d.audio.Software.Applied==0))));
+                    (b.Target=="master" && d.audio.FixedVolume) || (b.Target=="softmaster" &&
+                    (d.audio.Software.Applied==0 || !String.IsNullOrEmpty(d.audio.Software.Error))))));
                 string address=p.Physical==null?p.Input:p.Physical+(p.Input==null?"":" → "+p.Input);
                 string value=p.Step.HasValue?p.Step.Value.ToString("+0;-0;0"):p.Value.ToString();
                 Add(new Entry{Input=address+"  ["+value+"]",
