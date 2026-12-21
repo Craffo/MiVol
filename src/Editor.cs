@@ -12,7 +12,7 @@ namespace MiVol {
         TextBox label, action;
         ComboBox choices, modes, ports,lights;
         NumericUpDown step;
-        CheckBox reverse;
+        CheckBox reverse,virtualKeys;
         Label message, address;
         CheckBox startup;
         Button learn;
@@ -116,7 +116,8 @@ namespace MiVol {
                     modes.SelectedIndex=s.Mode=="Relative"?2:s.Mode=="Direct"?1:0;
                 } else {
                     Caption("Il controller invia la combinazione alla finestra attiva.",225);
-                    Caption("Usa pulsanti momentanei con rilascio.",250);
+                    Caption("Seleziona prima l’app che deve ricevere i tasti.",250);
+                    virtualKeys=Place(new CheckBox {Text="Compatibilità   ·   usa tasti virtuali",Checked=s.VirtualKeys},26,282,434,28);
                 }
                 if(dial) {
                     Caption("Passo relativo (%)",284).Width=147;
@@ -204,6 +205,7 @@ namespace MiVol {
                     if(other>=0 && other!=index) profile.Slots[other].Input="";
                     profile.Slots[index]=new Binding { Name=label.Text.Trim()==""?choices.Text:label.Text.Trim(),
                         Ring=dial?lights.SelectedIndex:0,Lamp=dial?0:lights.SelectedIndex,Step=dial?(int)step.Value:1,Reverse=dial && reverse.Checked,
+                        VirtualKeys=!dial && virtualKeys.Checked,
                         Target=target,Input=input,Mode=!dial||modes.SelectedIndex==0?"Pickup":modes.SelectedIndex==1?"Direct":"Relative" };
                 }
                 profile.Save(Profile.PathName);

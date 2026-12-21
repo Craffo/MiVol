@@ -9,7 +9,7 @@ namespace MiVol {
     public class Binding {
         public string Name = "", Target = "", Input = "", Mode = "Pickup";
         public int Ring, Lamp, Step=1;
-        public bool Reverse;
+        public bool Reverse,VirtualKeys;
         public override string ToString() { return Name; }
         public Binding Copy() { return (Binding)MemberwiseClone(); }
     }

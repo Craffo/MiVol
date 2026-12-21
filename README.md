@@ -11,7 +11,7 @@ MiVol collega un controller MIDI ai volumi e alle scorciatoie di Windows. Le man
 1. Usa Windows 10 o 11 x64 con .NET Framework 4.8. Avvia **MiVol.exe** senza privilegi di amministratore.
 2. Collega l’X-TOUCH MINI in modalità **Standard** con preset di fabbrica oppure in **Mackie Control** (MC). Se un altro programma occupa la porta, chiudilo e scegli **Ricollega MIDI** dal menu dell’icona accanto all’orologio.
 3. Per provare senza hardware, trascina una manopola o usa la rotellina. Un clic attiva il mute. Il fader controlla l’uscita predefinita. Il mouse modifica i volumi reali di Windows.
-4. Per il primo test fisico scegli **Prova MIDI**. Quando vedi **Termina prova** in arancione, il mixer evidenzia i controlli e mostra i messaggi in basso senza modificare volumi o inviare scorciatoie. Scegli **Termina prova** per attivare i comandi. Puoi avviare un nuovo processo in modalità prova con `MiVol.exe --monitor`. Se è già aperto, usa il pulsante nella finestra.
+4. Per il primo test fisico scegli **Prova MIDI**. Quando vedi **Termina prova** in arancione, i valori azzurri seguono l’ingresso MIDI e la scritta **Win** indica il volume effettivo. Gli encoder relativi simulano una posizione partendo dal volume corrente o dal 50% se la sorgente manca. Le azioni audio e da tastiera sono sospese. Scegli **Termina prova** per attivare i comandi. Puoi avviare un nuovo processo in modalità prova con `MiVol.exe --monitor`. Se è già aperto, usa il pulsante nella finestra.
 5. Con **×** l’app resta attiva nell’area di notifica. Per terminare, clic destro sull’icona e **Esci**. L’avvio con Windows è facoltativo e disattivato di default. Se sposti il file dopo averlo abilitato, disattivalo e riattivalo nel nuovo percorso.
 
 ## Profili e controlli
@@ -43,6 +43,27 @@ Il profilo generico parte con app in primo piano, Chrome, Spotify, Discord, Team
 - Per controllare più app con una manopola, scegli **Gruppo di app**. Inserisci nomi separati da virgola, ad esempio `brave.exe, firefox.exe`. Le sessioni attive ricevono lo stesso livello e lo stesso mute. Il concetto di gruppo è ispirato a [deej](https://github.com/omriharel/deej).
 - Puoi invertire la direzione e scegliere un passo relativo da 1 a 10 punti percentuali per unità MIDI. Dal menu impostazioni usa **Esporta profilo** e **Carica profilo** per conservare configurazioni separate. Al caricamento premi **Salva**. Le assegnazioni entrano in Prova MIDI per consentire il controllo delle scorciatoie. Usa solo profili di provenienza affidabile.
 
+## Editor LED
+
+![Editor con otto fotogrammi della sequenza Marea](docs/editor.png)
+
+Nel mixer scegli **Editor LED** in basso a destra. Se la libreria è vuota, trovi **Marea**, un esempio modificabile. L’editor sospende le azioni MIDI mentre disegni. L’anteprima fisica richiede X-TOUCH MINI in MC e LED attivi in **Luci ed effetti**.
+
+1. Scegli **+ Nuova** per cominciare al buio oppure **Copia** per partire da un effetto già presente. Assegna un nome univoco.
+2. Scegli **Barra** o **Punto** e clicca su uno degli 11 segmenti di ogni anello. Il centro imposta il massimo. Trascina sui tasti per dipingere più luci, usa il tasto destro per spegnerle. Con **Live su X-TOUCH** il fotogramma viene inviato subito alla superficie. Disattiva Live per lavorare solo a schermo.
+3. Lascia **Proteggi spie mute** selezionato per mantenere le segnalazioni riservate. Un puntino verde su una spia riservata indica un tasto acceso nel disegno. Disattiva la protezione per controllare tutti i 16 tasti, anche quelli del mute. Le spie A/B indicano sempre il layer.
+4. Imposta **Durata (ms)** da 50 a 30.000 per il fotogramma corrente. Con **Duplica** crei il passaggio successivo partendo dal precedente. **+ Vuoto** lo crea spento. Sposta, rimuovi o seleziona i fotogrammi dalle miniature. **Annulla** ripristina le modifiche ai fotogrammi della sequenza corrente.
+5. **Riproduci** parte dall’inizio, **Pausa** si ferma sul fotogramma visualizzato, **Stop** torna al primo. Con **Ripeti** la sequenza continua in ciclo. Lo spazio controlla la riproduzione, le frecce cambiano fotogramma, Ctrl+D duplica e Ctrl+Z annulla.
+6. Scegli eventualmente **Usa durante l’inattività**, poi **Salva sequenze**. Trovi gli effetti anche negli elenchi di **Luci ed effetti** per giochi e programmi. I tempi personalizzati sono indipendenti dalla velocità globale. Una sequenza senza ripetizione nelle regole lascia spazio al mixer dopo l’ultimo fotogramma.
+
+Il profilo salva fino a 48 sequenze di 128 fotogrammi ciascuna. L’esportazione del profilo comprende tutta la libreria. Le regole associate a una sequenza eliminata tornano a Mixer al salvataggio.
+
+## Se un comando sembra fermo
+
+- **Fader**. In modalità Aggancio il cursore azzurro segue la posizione MIDI. Le tacche arancioni e **Fino a** segnalano il volume da raggiungere per prendere il controllo. Scegli **Assoluto immediato** nell’editor del fader se preferisci cambiare volume al primo movimento.
+- **Manopole**. Per controllare una sessione serve un’app che abbia aperto un flusso audio. **In attesa** indica che puoi provare l’ingresso ma non c’è un livello Windows da modificare.
+- **Scorciatoie**. Chiudi gli editor e verifica che sia visibile **Prova MIDI** anziché **Termina prova**. Porta in primo piano l’app di destinazione. MiVol mostra l’invio in basso. Una combinazione accettata da Windows può comunque non essere gestita dall’app. I tasti multimediali richiedono un lettore che risponda ai controlli di sistema. Prova **Compatibilità** nell’editor del singolo tasto per inviare tasti virtuali al posto dei codici fisici. Per le limitazioni tra livelli di privilegio vedi [Microsoft SendInput](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-sendinput).
+
 ## Luci ed effetti
 
 ![Anteprima con due regole di esempio](docs/lights.png)
@@ -65,7 +86,7 @@ Con **Modifica** puoi scegliere lo stile di ogni anello e la spia di ogni tasto.
 
 Il protocollo MC usa CC 48–55 per gli anelli e Note sul canale 1 per tasti e layer. MiVol invia solo le variazioni. Riferimenti tecnici [xtouchmini](https://github.com/walfie/xtouchmini) e [Bome](https://forum.bome.com/t/behringer-x-touch-mini/5124). In caso di riavvio del controller premi A o B. Se le luci restano spente, usa **Ricollega MIDI** nell’area di notifica.
 
-## Supporto MIDI nella versione 0.2.0
+## Supporto MIDI nella versione 0.3.0
 
 ### X-TOUCH MINI in Mackie Control
 

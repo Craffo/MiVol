@@ -72,7 +72,8 @@ namespace MiVol {
             TextLine("Spie mute",24,245,106); mute=Choose(new[]{"Accese se muto","Accese se attivo","Lampeggio se muto"},cfg.Mute,139,243,205);
             dark=Check("Spegni l’anello del canale in mute",24,282,336,cfg.DarkMuted);
             buttons=Check("Anima anche i tasti liberi",24,312,326,cfg.AnimateKeys);
-            TextLine("Inattività",24,357,109); idle=Choose(Lighting.Patterns,cfg.Idle,139,355,205);
+            TextLine("Inattività",24,357,109); idle=Choose(cfg.Titles(),cfg.Idle,139,355,205);
+            idle.DropDownWidth=300;
             TextLine("Dopo (s)",24,398,107); seconds=Number(139,398,5,3600,cfg.Seconds);
             TextLine("Velocità (%)",24,433,110); speed=Number(139,433,25,200,cfg.Speed);
             ButtonAt("Prova inattività",24,472,157,()=>Play(idle.SelectedIndex));
@@ -83,13 +84,14 @@ namespace MiVol {
             app=Put(new TextBox {BackColor=Field,BorderStyle=BorderStyle.FixedSingle,MaxLength=150},378,205,317,27);
             ButtonAt("Scegli .exe",705,201,121,Pick);
             trigger=Choose(Lighting.Triggers,0,378,243,188);
-            effect=Choose(Lighting.Patterns,3,575,243,135);
+            effect=Choose(cfg.Titles(),3,575,243,135); effect.DropDownWidth=280;
             ButtonAt("Prova",718,241,108,()=>Play(effect.SelectedIndex));
             rules=Put(new ListBox {BackColor=Field,BorderStyle=BorderStyle.None,IntegralHeight=false,
                 HorizontalScrollbar=true,Font=new Font("Segoe UI",10)},378,285,448,145);
             rules.SelectedIndexChanged+=delegate {
-                Cue r=rules.SelectedItem as Cue;
-                if(r==null)return; app.Text=r.App+".exe"; trigger.SelectedIndex=r.Trigger; effect.SelectedIndex=r.Effect;
+                if(rules.SelectedIndex<0)return;
+                Cue r=cfg.Rules[rules.SelectedIndex];
+                app.Text=r.App+".exe"; trigger.SelectedIndex=r.Trigger; effect.SelectedIndex=r.Effect;
             };
             RefreshRules(-1);
             ButtonAt("Aggiungi",378,439,102,()=>SetRule(false));
@@ -122,8 +124,10 @@ namespace MiVol {
         void Play(int pattern) {
             Read(); playing=pattern; preview(cfg,pattern);
             sample.Effect=Math.Max(0,pattern); sample.AnimateKeys=cfg.AnimateKeys; sample.Speed=cfg.Speed;
-            clock.Restart(); timer.Enabled=pattern>0 && pattern<6; display.Invalidate();
-            info.Text=pattern<0?"Anteprima terminata.":Lighting.Patterns[pattern]+"   /   Anteprima sul controller in MC e simulazione a schermo.";
+            sample.Sequence=cfg.Sequence(pattern);
+            timer.Interval=sample.Sequence!=null?20:65;
+            clock.Restart(); timer.Enabled=pattern>0 && pattern!=6; display.Invalidate();
+            info.Text=pattern<0?"Anteprima terminata.":cfg.Title(pattern)+(sample.Sequence!=null?"   /   Tempi definiti nell’editor LED.":"   /   Anteprima sul controller in MC e simulazione a schermo.");
         }
         void Draw(object sender,PaintEventArgs e) {
             var g=e.Graphics;
@@ -161,7 +165,7 @@ namespace MiVol {
             RefreshRules(i); info.Text="Regola pronta. Premi Salva per applicarla.";
         }
         void RefreshRules(int index) {
-            rules.Items.Clear(); rules.Items.AddRange(cfg.Rules.ToArray()); rules.SelectedIndex=index;
+            rules.Items.Clear(); rules.Items.AddRange(cfg.Rules.Select(r=>r.Describe(cfg)).ToArray()); rules.SelectedIndex=index;
         }
         void MoveRule(int dir) {
             int i=rules.SelectedIndex; if(i<0 || i+dir<0 || i+dir>=cfg.Rules.Count)return;

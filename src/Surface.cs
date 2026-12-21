@@ -87,7 +87,7 @@ namespace MiVol {
             Box(1082,23,42,40,9,hover==101?Edge:Panel,Edge);
             TextAt("\uE713",1082,43,42,18,Ink,"icon");
             Line(Edge,1,0,86,W,86);
-            Heading("Mixer",122,monitor?"Prova MIDI attiva   ·   Volumi, mute e scorciatoie disabilitati.":editing?"Scegli una manopola, una pressione o il fader da configurare.":"Trascina per il volume  ·  Clic per silenziare  ·  Tasto destro per configurare");
+            Heading("Mixer",122,monitor?"Prova MIDI   ·   I valori azzurri seguono i controlli. L’audio di Windows resta invariato.":editing?"Scegli una manopola, una pressione o il fader da configurare.":"Trascina per il volume  ·  Clic per silenziare  ·  Tasto destro per configurare");
             for(int i=0;i<9;i++) DrawChannel(i);
             Heading("Scorciatoie",408,monitor?"Premi un tasto sul controller per vedere il comando associato.":editing?"Scegli un tasto per cambiare azione o usare MIDI Learn.":"Clicca un tasto per configurarlo. Le azioni partono dal controller.");
             for (int i=0;i<16;i++) DrawPad(i);
@@ -95,7 +95,9 @@ namespace MiVol {
             TextAt("\uE9D9",30,634,24,16,Mint,"icon");
             string status=notice!=""?notice:editing?"Modalità modifica    /    Le assegnazioni vengono salvate su questo PC.":
                 midi.Online?"In ascolto    /    "+midi.Status:"Collega X-TOUCH MINI in modalità Standard o MC, oppure seleziona un ingresso.";
-            TextAt(status,64,634,786,14,Dim,"regular",false);
+            TextAt(status,64,634,625,14,Dim,"regular",false);
+            Box(703,617,149,34,8,hover==107?Edge:Panel,Edge);
+            TextAt("Editor LED",703,633,149,14,Mint,"bold");
             Box(865,617,259,34,8,hover==106?Edge:Panel,Edge);
             Dot(883,634,4,ledActive?Amber:Faint);
             TextAt("Luci ed effetti   /   "+ledCaption,895,633,222,14,ledActive?Amber:Ink,"bold",false);
@@ -106,13 +108,17 @@ namespace MiVol {
             int x=master?1008:32+i*121,w=master?116:111,cx=x+w/2;
             Level l=levels[i];
             Binding s=profile.Slots[layer*33+i];
+            int ix=layer*33+i;
+            bool input=incoming[ix].HasValue && (monitor || l==null || waiting[ix]);
+            Color signal=C(0x75d4ff);
             Color accent=l==null?Faint:l.Muted?Red:Tint[i];
+            if(input) accent=signal;
             bool hot=hover==i || flash==i || drag==i;
             Box(x,153,w,master?429:218,13,hot?C(0x242a31):Panel,hot?Tint[i]:Edge);
-            TextAt(master?"FADER":(i+1).ToString("00"),x,174,w,13,Tint[i],"mono");
+            TextAt(input?"MIDI "+(master?"FD":(i+1).ToString("00")):master?"FADER":(i+1).ToString("00"),x,174,w,13,input?signal:Tint[i],"mono");
             TextAt(s.Name,x+3,198,w-6,s.Name.Length>10?13:15,Ink,"bold");
-            float val=l==null?0:l.Value;
-            string amount=l==null?"—":Math.Round(val*100)+"%";
+            float val=input?incoming[ix].Value:l==null?0:l.Value;
+            string amount=l==null&&!input?"—":Math.Round(val*100)+"%";
             if(master) {
                 for (int t=0;t<=20;t++) {
                     int y=235+12*t;
@@ -122,6 +128,10 @@ namespace MiVol {
                 Box(cx-4,229,8,252,4,Bg);
                 if(val>0) Box(cx-2,475-val*240,4,val*240+3,2,accent);
                 float handle=475-val*240;
+                if(input && l!=null) {
+                    float target=475-l.Value*240;
+                    Line(Amber,3,cx-37,target,cx-16,target); Line(Amber,3,cx+16,target,cx+37,target);
+                }
                 Box(cx-20,handle-10,40,21,5,accent);
                 Line(Bg,2,cx-13,handle,cx+13,handle);
                 TextAt(amount,x,509,w,21,accent,"bold");
@@ -129,19 +139,20 @@ namespace MiVol {
                 for (int t=0;t<=12;t++) {
                     double a=(135+22.5*t)*Math.PI/180;
                     Dot(cx+(float)Math.Cos(a)*45,266+(float)Math.Sin(a)*45,1.3f,
-                        l!=null && val*12>=t?accent:C(0x4a525e));
+                        (l!=null||input) && val*12>=t?accent:C(0x4a525e));
                 }
                 Ring(cx,266,37,C(0x363e48),270,5);
                 Ring(cx,266,37,accent,270*val,5);
                 Dot(cx,266,29,C(0x14181d));
-                TextAt(amount,x,265,w,18,l==null?Faint:Ink,"bold");
+                TextAt(amount,x,265,w,18,input?signal:l==null?Faint:Ink,"bold");
             }
             int button=master?99:i+9,by=master?534:321;
             bool muted=l!=null && l.Muted;
             string press=master?"Mute":profile.Slots[layer*33+9+i].Name;
             bool custom=!master && !profile.Slots[layer*33+9+i].Target.StartsWith("channel:");
             Box(x+11,by,w-22,33,7,hover==button||flash==button?Edge:muted?C(0x482d34):C(0x252b33));
-            if(custom||l==null) TextAt(custom?press:"In attesa",x+12,by+16,w-24,13,Dim,"bold");
+            if(input && l!=null) TextAt((monitor?"Win ":"Fino a ")+Math.Round(l.Value*100)+"%",x+10,by+16,w-20,13,monitor?Dim:Amber,"bold");
+            else if(custom||l==null) TextAt(custom?press:"In attesa",x+12,by+16,w-24,13,Dim,"bold");
             else {
                 TextAt(muted?"\uE74F":"\uE767",x+18,by+17,21,14,muted?Red:Dim,"icon");
                 TextAt(muted?"Muto":"Mute",x+37,by+16,w-50,13,muted?Red:Dim,"bold");
@@ -172,6 +183,7 @@ namespace MiVol {
         PointF Local(MouseEventArgs e) { return new PointF((e.X-ox)/scale,(e.Y-oy)/scale); }
         int Hit(PointF p) {
             float x=p.X,y=p.Y;
+            if(x>=703 && x<=852 && y>=617 && y<=651) return 107;
             if(x>=865 && x<=1124 && y>=617 && y<=651) return 106;
             if(y>=20&&y<=65) {
                 if((x>=205&&x<=468)||(x>=1080&&x<=1125)) return 101;
@@ -201,6 +213,7 @@ namespace MiVol {
         protected override void OnMouseDown(MouseEventArgs e) {
             PointF p=Local(e); int h=Hit(p); if(h<0) return;
             Touch();
+            if(h==107) { OpenSequences(); return; }
             if(h==106) { OpenLights(); return; }
             if(h==101) { Edit(-1); return; }
             if(h==102||h==103) { ChangeLayer(h-102); return; }

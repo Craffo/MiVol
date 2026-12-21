@@ -20,7 +20,16 @@ namespace MiVol {
                 for(int i=0;i<66;i++) {
                     var item=p.Slots[i];
                     Check(p.Match(item.Input)==i,"Unique mapping");
-                    if(item.Target.StartsWith("key:")) Check(Hotkey.Parse(item.Target.Substring(4))!=null,"Invalid default "+item.Target);
+                    if(item.Target.StartsWith("key:")) {
+                        var keys=Hotkey.Parse(item.Target.Substring(4));
+                        Check(keys!=null,"Invalid default "+item.Target);
+                        var packets=Hotkey.Build(keys,false,IntPtr.Zero);
+                        for(int j=0;j<keys.Length;j++) {
+                            var down=packets[j];var up=packets[packets.Length-1-j];
+                            Check((down.key!=0 || down.scan!=0) && down.key==up.key && down.scan==up.scan &&
+                                (down.flags|2)==up.flags,"Matched key up: "+item.Target);
+                        }
+                    }
                 }
                 Check(p.Match(Packet.Decode(0x7f01ba).Input)==0,"A dial");
                 Check(p.Match(Packet.Decode(0x7f09ba).Input)==8,"A fader");
@@ -57,6 +66,12 @@ namespace MiVol {
             Check(pickup.Move(1,1,"Relative","c")==1 && pickup.Move(127,0,"Relative","c")==0,"Clamp");
             Check(Hotkey.Parse("Win+F12").Length==2 && Hotkey.Parse("Ctrl+Alt+9").Length==3,"Shortcuts");
             Check(Hotkey.Parse("Win+Win+A")==null && Hotkey.Parse("Ctrl+")==null && Hotkey.Parse("foo")==null,"Bad keys");
+            var scan=Hotkey.Build(Hotkey.Parse("Ctrl+Left"),false,IntPtr.Zero);
+            Check(scan[0].flags==8 && scan[0].scan==29 && scan[1].flags==9,"Left Ctrl plus extended arrow");
+            var vk=Hotkey.Build(Hotkey.Parse("Ctrl+Left"),true,IntPtr.Zero);
+            Check(vk[0].flags==0 && vk[0].key==162 && vk[1].key==37,"Compatibility keys");
+            var media=Hotkey.Build(Hotkey.Parse("MediaPlayPause"),false,IntPtr.Zero);
+            Check(media[0].key==179 && media[0].flags==1 && media[1].flags==3,"Media keys");
             Check(Midi.IsMini("2- X-TOUCH MINI") && !Midi.IsMini("X-TOUCH ONE"),"Mini port only");
             Check(Packet.Decode(0x4310b0,false,0).Input=="CC:1:16","Other devices unmodified");
             Check(Packet.Decode(0x4310b0,true,0).Step==-3 && Packet.Decode(0x0110b0,true,1).Step==1,"Signed MC steps");
@@ -118,9 +133,47 @@ namespace MiVol {
             Check(t.Select(s,"editor",running,9800)==4,"Background rule");
             running.Clear();Check(t.Select(s,"",running,11000)==-1,"Process exit");
         }
+        static void SequenceTests() {
+            var seq=LedSequence.Example();
+            seq.Validate(); int wait;
+            seq.Frames[0].Ms=125;seq.Frames[1].Ms=770;
+            Check(seq.At(0,out wait)==0 && wait==125,"Timeline starts at first step");
+            Check(seq.At(124,out wait)==0 && wait==1,"Last millisecond");
+            Check(seq.At(125,out wait)==1 && wait==770,"Exact frame change");
+            Check(seq.At(895,out wait)==2 && wait==220,"Variable frame duration");
+            Check(seq.At(seq.Duration()*5000L+125,out wait)==1,"No loop drift");
+            seq.Loop=false;
+            Check(seq.At(seq.Duration(),out wait)==-1 && wait==-1,"One shot ends");
+            var c=seq.Copy(); c.Frames[0].Rings[0]=-11;
+            Check(seq.Frames[0].Rings[0]!=-11,"Independent copies");
+            var draft=c.Frames[0]; draft.Set(15,true); draft.Set(0,false);
+            var frame=new LedFrame {Sequence=c};
+            frame.Values[8]=127;frame.Values[24]=127;frame.Protected[0]=true;
+            var values=new int[26];
+            Check(frame.Render(0,values)==125 && values[0]==11 && values[23]==127 && values[8]==127 && values[24]==127,"Dots, protection and last pad");
+            c.Protect=false;draft.Rings[0]=11;
+            frame.Render(0,values);
+            Check(values[0]==43 && values[8]==0,"All pads editable");
+            Check(frame.Render(c.Duration(),values)==-1 && values.SequenceEqual(frame.Values),"Restores mixer");
+            c.Frames[0].Ms=0;
+            bool failed=false;try { c.Validate(); }catch(InvalidDataException){failed=true;}
+            Check(failed,"Unsafe duration rejected");
+            var p=Profile.Factory(false);var cfg=p.Lights;
+            cfg.Sequences.Add(seq); c=seq.Copy();c.Name="Test";cfg.Sequences.Add(c);
+            cfg.Idle=Lighting.Patterns.Length+1;
+            cfg.Rules.Add(new Cue{App="demo",Effect=cfg.Idle-1});
+            var file=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,Guid.NewGuid()+".json");
+            try {
+                p.Save(file);
+                var loaded=Profile.Load(file).Lights;
+                Check(loaded.Title(loaded.Idle)=="Test" && loaded.Sequence(loaded.Idle).Frames[0].Ms==125,"Custom pattern saved");
+                loaded.RemoveSequence(0);loaded.Validate();
+                Check(loaded.Title(loaded.Idle)=="Test" && loaded.Rules[0].Effect==0,"Remove and reindex");
+            }finally{File.Delete(file);}
+        }
         [STAThread] static int Main(string[] args) {
             try {
-                Logic(); LightTests();
+                Logic(); LightTests(); SequenceTests();
                 if(args.Contains("--desktop")) DesktopTest();
                 if(args.Contains("--audio")) SilentSession();
                 Console.WriteLine("OK - "+checks+" checks"); return 0;
@@ -151,10 +204,22 @@ namespace MiVol {
                         Check(d.audio.Write(group,.6f,null) && Math.Abs(d.audio.Read(group).Value-.6f)<.001f,"Group with inactive member");
                         d.audio.Write(id,original.Value,null);
                         d.monitor=true;
+                        d.profile.Slots[8].Target=id;
+                        d.OnPacket(Packet.Decode(0x4000e8,true,0));
+                        Check(Math.Abs(d.incoming[8].Value-64/127f)<.001f,"Monitor fader moves");
+                        d.OnPacket(Packet.Decode(0x4210b0,true,0));
+                        var prev=d.incoming[0].Value;
                         d.OnPacket(Packet.Decode(0x7f2090,true,0));
                         d.OnPacket(Packet.Decode(0x0310b0,true,0));
+                        Check(d.incoming[0].Value>prev,"Monitor encoder moves");
                         Check(d.audio.Read(id).Muted==original.Muted && d.audio.Read(id).Value==original.Value,"Monitor is passive");
                         d.monitor=false;
+                        d.ResetInput();
+                        d.audio.Write(id,.5f,null);
+                        d.OnPacket(Packet.Decode(0x2000e8,true,0));
+                        Check(d.waiting[8] && Math.Abs(d.audio.Read(id).Value-.5f)<.001f,"Show input while waiting for pickup");
+                        d.OnPacket(Packet.Decode(0x4000e8,true,0));
+                        Check(!d.waiting[8] && Math.Abs(d.audio.Read(id).Value-64/127f)<.001f,"Fader captures");
                         d.audio.Write(id,.5f,null);
                         d.OnPacket(Packet.Decode(0x4310b0,true,0));
                         Check(Math.Abs(d.audio.Read(id).Value-.47f)<.001f,"MC reverse direction");
@@ -197,6 +262,10 @@ namespace MiVol {
                         if(++ticks>100) throw new Exception("Startup timeout");
                         if(d.first || d.trayIcon==null || d.midi.Status=="Ricerca MIDI…") return;
                         Check(!d.Visible && d.trayIcon.Visible,"Hidden startup");
+                        d.AssumeMC();d.PortChanged(false,"Offline");d.PortChanged(true,"X-TOUCH MINI");
+                        Check(d.mackie,"Keep explicit MC across USB reconnection");
+                        d.PortChanged(false,"Offline");d.PortChanged(true,"Other MIDI");
+                        Check(!d.mackie,"Never assume MC for a different controller");
                         d.profile=Profile.Factory(true);
                         d.touched=-61000;
                         d.UpdateLevels();

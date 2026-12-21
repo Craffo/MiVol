@@ -82,7 +82,7 @@ namespace MiVol {
 
     static class Hotkey {
         [StructLayout(LayoutKind.Sequential)]
-        struct Keyboard { public ushort key, scan; public uint flags, time; public UIntPtr extra; }
+        internal struct Keyboard { public ushort key, scan; public uint flags, time; public UIntPtr extra; }
         [StructLayout(LayoutKind.Sequential)]
         struct Mouse { public int x,y; public uint data, flags, time; public UIntPtr extra; }
         [StructLayout(LayoutKind.Explicit)]
@@ -90,6 +90,10 @@ namespace MiVol {
         [StructLayout(LayoutKind.Sequential)]
         struct Input { public uint type; public Payload payload; }
         [DllImport("user32.dll",SetLastError=true)] static extern uint SendInput(uint count,Input[] items,int size);
+        [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+        [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr window,out uint pid);
+        [DllImport("user32.dll")] static extern IntPtr GetKeyboardLayout(uint thread);
+        [DllImport("user32.dll")] static extern uint MapVirtualKeyExW(uint key,uint mode,IntPtr layout);
         static readonly Dictionary<string,Keys> modifiers = new Dictionary<string,Keys>(StringComparer.OrdinalIgnoreCase) {
             {"Ctrl",Keys.LControlKey},{"Alt",Keys.LMenu},{"Shift",Keys.LShiftKey},{"Win",Keys.LWin}
         };
@@ -113,18 +117,44 @@ namespace MiVol {
             }
             return result.ToArray();
         }
-        public static bool Send(string text) {
-            Keys[] keys=Parse(text); if(keys==null) return false;
-            var inputs=new Input[keys.Length*2];
-            for(int i=0;i<inputs.Length;i++) {
-                bool up=i>=keys.Length;
-                int vk=(int)keys[up ? inputs.Length-i-1 : i];
-                bool ext=(vk>=33 && vk<=46) || vk==91 || (vk>=166 && vk<=183);
-                inputs[i].type=1;
-                inputs[i].payload.kb.key=(ushort)vk;
-                inputs[i].payload.kb.flags=(uint)((up?2:0)|(ext?1:0));
+        internal static Keyboard[] Build(Keys[] keys,bool virtualOnly,IntPtr layout) {
+            var packets=new Keyboard[keys.Length*2];
+            for(int i=0;i<keys.Length;i++) {
+                uint vk=(uint)keys[i];
+                uint mapped=MapVirtualKeyExW(vk,4,layout);
+                bool media=vk>=166 && vk<=183;
+                bool ext=(mapped>>8)==0xe0 || media || vk==91 || (vk>=33 && vk<=40) || vk==45 || vk==46;
+                bool scan=!virtualOnly && !media && mapped!=0 && (mapped>>8)!=0xe1 && vk!=19 && vk!=44;
+                Keyboard kb=new Keyboard { key=(ushort)(scan?0:vk),scan=(ushort)(mapped&255),
+                    flags=(uint)((scan?8:0)|(ext?1:0)) };
+                packets[i]=kb; kb.flags|=2; packets[packets.Length-1-i]=kb;
             }
-            return SendInput((uint)inputs.Length,inputs,Marshal.SizeOf(typeof(Input)))==inputs.Length;
+            return packets;
+        }
+        static int Inject(Keyboard[] packets) {
+            var inputs=new Input[packets.Length];
+            for(int i=0;i<packets.Length;i++) { inputs[i].type=1; inputs[i].payload.kb=packets[i]; }
+            return (int)SendInput((uint)inputs.Length,inputs,Marshal.SizeOf(typeof(Input)));
+        }
+        public static string Send(string text,bool virtualOnly,IntPtr mixer) {
+            Keys[] keys=Parse(text);
+            if(keys==null) return "Combinazione non valida · "+text;
+            var target=GetForegroundWindow(); uint pid;
+            var thread=GetWindowThreadProcessId(target,out pid);
+            if(target==IntPtr.Zero || thread==0)return "Nessuna finestra attiva.";
+            Keys last=keys[keys.Length-1];
+            bool global=keys.Contains(Keys.LWin) || ((int)last>=166 && (int)last<=183) ||
+                (last==Keys.Escape && keys.Contains(Keys.LControlKey));
+            if(target==mixer && !global) return text+"   ·   MiVol è in primo piano. Seleziona prima l’app destinataria.";
+            var packets=Build(keys,virtualOnly,GetKeyboardLayout(thread));
+            if(target!=GetForegroundWindow()) return "Finestra cambiata. Riprova "+text+".";
+            int sent=Inject(packets);
+            if(sent!=packets.Length) {
+                int error=Marshal.GetLastWin32Error();
+                if(sent>0) Inject(packets.Skip(Math.Max(sent,packets.Length-sent)).ToArray());
+                return text+"   ·   Invio incompleto ("+sent+"/"+packets.Length+", Windows "+error+"). Controlla i privilegi.";
+            }
+            return text+"   ·   "+(global?"Inviato a Windows":"Inviato a "+Audio.Foreground());
         }
     }
 

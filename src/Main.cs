@@ -10,7 +10,7 @@ using System.Windows.Forms;
 using Timer=System.Windows.Forms.Timer;
 using System.Reflection;
 [assembly: AssemblyTitle("MiVol")]
-[assembly: AssemblyVersion("0.2.0.0")]
+[assembly: AssemblyVersion("0.3.0.0")]
 
 namespace MiVol {
     static class Program {
@@ -44,6 +44,9 @@ namespace MiVol {
         Midi midi;
         Audio audio = new Audio();
         Level[] levels = new Level[9];
+        readonly float?[] incoming=new float?[66];
+        readonly bool[] waiting=new bool[66];
+        readonly Timer repaint=new Timer { Interval=16 };
         Pickup[] pickups = new Pickup[66];
         readonly HashSet<string> pressed = new HashSet<string>();
         NotifyIcon trayIcon;
@@ -54,8 +57,14 @@ namespace MiVol {
         DateTime until, flashEnd, nextScan;
         Editor editor;
         bool inDialog;
-        bool monitor, mackie;
-        public void AssumeMC() { mackie=true; }
+        bool monitor, mackie, preferMC;
+        public void AssumeMC() { preferMC=mackie=true; }
+        void PortChanged(bool online,string name) {
+            wasOnline=online; connection=name;
+            if(!online) { mackie=false; standard=false; }
+            else if(preferMC && Midi.IsMini(name) && !standard) mackie=true;
+            ResetInput(); Invalidate();
+        }
         readonly LedOutput leds=new LedOutput();
         readonly Stopwatch uptime=Stopwatch.StartNew();
         long touched, nextRules;
@@ -63,6 +72,8 @@ namespace MiVol {
         int rule=-1, effect=-1;
         bool ledActive, standard, pollingRules;
         Lighting preview;
+        LedSequence liveSequence;
+        LedFrame lastLeds;
         int demo=-1;
         string ledCaption="";
         void Touch() {
@@ -73,9 +84,10 @@ namespace MiVol {
         void SyncLights() {
             var cfg=preview??profile.Lights;
             bool ready=cfg.Enabled && midi.Online && Midi.IsMini(midi.Status) &&
-                (mackie || (!standard && (cfg.Instant || demo>=0)));
+                (mackie || (!standard && (cfg.Instant || demo>=0 || liveSequence!=null)));
             string caption;
             if(!ready) {
+                lastLeds=null;
                 if(ledActive) leds.Publish("",null);
                 ledActive=false; effect=-1;
                 caption=!cfg.Enabled?"Disattivati":standard?"Standard":"Attesa MC";
@@ -84,12 +96,27 @@ namespace MiVol {
                 effect=demo>=0?demo:inDialog?0:idle<5000?0:rule>=0?rule:idle>=cfg.Seconds*1000?cfg.Idle:0;
                 ledActive=true;
                 var frame=LedFrame.Build(profile,layer,levels,audio.Read,cfg,effect);
+                if(liveSequence!=null) frame.Sequence=liveSequence;
+                lastLeds=frame;
                 leds.Publish(midi.Status,frame);
-                caption=leds.Status=="Collegati"?Lighting.Patterns[effect]:leds.Status;
+                caption=leds.Status=="Collegati"?cfg.Title(effect):leds.Status;
                 if(effect==0 && !inDialog && rule<0 && cfg.Idle>0 && leds.Status=="Collegati")
                     caption="Mixer · "+Math.Max(0,cfg.Seconds-idle/1000)+" s";
             }
             if(caption!=ledCaption) { ledCaption=caption; Invalidate(); }
+        }
+        void OpenSequences() {
+            inDialog=true; ResetInput();
+            try {
+                using(var window=new SequenceEditor(profile,seq=>{ liveSequence=seq; SyncLights(); },
+                    ()=>lastLeds,()=>!profile.Lights.Enabled?"LED disattivati":standard?"Richiede MC":
+                    !midi.Online?"Offline":!Midi.IsMini(midi.Status)?"Porta non MC":leds.Status)) {
+                    if(window.ShowDialog(this)==DialogResult.OK) {
+                        triggers=new Triggers(); nextRules=0; rule=-1;
+                        Say("Sequenze salvate. Puoi usarle in Luci ed effetti.");
+                    }
+                }
+            } finally { liveSequence=null; inDialog=false; Touch(); UpdateLevels(); Invalidate(); }
         }
         void OpenLights() {
             inDialog=true; ResetInput();
@@ -123,6 +150,7 @@ namespace MiVol {
             }
             profile=profile??Profile.Factory(false);
             midi=new Midi(data=>Post(()=>OnPacket(Packet.Decode(data,Midi.IsMini(midi.Status),layer))));
+            repaint.Tick+=delegate { repaint.Stop(); UpdateLevels(); };
             timer.Tick+=delegate { Tick(); };
             Resize+=delegate {
                 if (WindowState==FormWindowState.Minimized) Hide();
@@ -150,6 +178,7 @@ namespace MiVol {
             if (trayIcon!=null) return;
             var menu=new ContextMenuStrip();
             menu.Items.Add("Apri MiVol",null,delegate { Restore(); });
+            menu.Items.Add("Editor LED",null,delegate { if(!inDialog) { Restore(); OpenSequences(); } });
             menu.Items.Add("Luci ed effetti",null,delegate { if(!inDialog) { Restore(); OpenLights(); } });
             menu.Items.Add("Ricollega MIDI",null,delegate { midi.Reconnect(profile.Port); leds.Reset(); ResetInput(); });
             menu.Items.Add("Esci",null,delegate { quit=true; Close(); });
@@ -164,7 +193,7 @@ namespace MiVol {
         }
         protected override void Dispose(bool disposing) {
             if (disposing && !IsDisposed) {
-                quit=true; timer.Dispose(); midi.Dispose(); leds.Dispose(); audio.Dispose();
+                quit=true; timer.Dispose(); repaint.Dispose(); midi.Dispose(); leds.Dispose(); audio.Dispose();
                 if (trayIcon!=null) { trayIcon.Visible=false; trayIcon.ContextMenuStrip.Dispose(); trayIcon.Dispose(); }
                 foreach (Font f in fonts.Values) f.Dispose();
             }
@@ -200,13 +229,19 @@ namespace MiVol {
                 })) fresh.Dispose();
             });
         }
-        void ResetInput() { Array.Clear(pickups,0,pickups.Length); pressed.Clear(); }
+        void ResetInput() {
+            Array.Clear(pickups,0,pickups.Length); pressed.Clear();
+            Array.Clear(incoming,0,incoming.Length); Array.Clear(waiting,0,waiting.Length);
+        }
+        static float Position(Packet p,Binding s,float start) {
+            if(!p.Step.HasValue && s.Mode!="Relative") return (s.Reverse?127-p.Value:p.Value)/127f;
+            int delta=p.Step??(p.Value==64?0:p.Value>64?p.Value-128:p.Value);
+            return Math.Max(0,Math.Min(1,start+delta*s.Step*(s.Reverse?-1:1)/100f));
+        }
         void Tick() {
             timer.Interval=midi.Online && profile.Lights.Enabled ? 250 : Visible ? 400 : 1250;
             if (wasOnline!=midi.Online || connection!=midi.Status) {
-                wasOnline=midi.Online; connection=midi.Status;
-                if(!wasOnline && connection!="Ricerca MIDI…") mackie=standard=false;
-                ResetInput(); Invalidate();
+                PortChanged(midi.Online,midi.Status);
                 trayIcon.Text="MiVol · "+connection.Substring(0,Math.Min(45,connection.Length));
             }
             if ((first || DateTime.UtcNow>=nextScan) && (Visible || midi.Online) && drag<0) Scan();
@@ -239,7 +274,16 @@ namespace MiVol {
         void ChangeLayer(int bank) { drag=-1; Capture=false; layer=bank; UpdateLevels(); Invalidate(); }
         bool Apply(string target,float? volume,bool? mute) {
             if (!audio.Write(target,volume,mute)) { Say("Sorgente non disponibile. Avvia la riproduzione nell’app."); return false; }
-            if(Visible || ledActive) UpdateLevels();
+            if(Visible || ledActive) {
+                var now=audio.Read(target);
+                for(int i=0;i<9;i++) {
+                    string assigned=profile.Slots[layer*33+i].Target;
+                    if(String.Equals(assigned,target,StringComparison.OrdinalIgnoreCase) ||
+                        (assigned=="focus" && target==audio.Focus)) levels[i]=now;
+                }
+                Invalidate();
+                if(!repaint.Enabled) repaint.Start();
+            }
             return true;
         }
         bool Toggle(string target) {
@@ -251,7 +295,7 @@ namespace MiVol {
         internal void OnPacket(Packet p) {
             if(p==null) return;
             if(p.Physical!=null) { mackie=true; standard=false; }
-            else if(p.Input!=null && p.Input.Contains(":11:")) { standard=true; mackie=false; }
+            else if(p.Input!=null && p.Input.Contains(":11:")) { standard=true; mackie=preferMC=false; }
             Touch();
             if(!ledActive && mackie) SyncLights();
             if(p.Bank.HasValue) {
@@ -267,8 +311,17 @@ namespace MiVol {
             int index=profile.Match(p.Input);
             if(index<0) { Say(p.Input+"   ·   Non assegnato. Usa Modifica e poi MIDI Learn."); return; }
             int bank=index/33;
+            Binding s=profile.Slots[index];
+            if(bank!=layer && (p.Press || Profile.IsDial(index))) ChangeLayer(bank);
+            if(Profile.IsDial(index)) {
+                var level=levels[index%33];
+                float start=incoming[index]??(level==null?.5f:level.Value);
+                incoming[index]=Position(p,s,start);
+                flash=index%33; flashEnd=DateTime.UtcNow.AddMilliseconds(450);
+                Invalidate();
+            }
             if(monitor) {
-                if(bank!=layer) ChangeLayer(bank);
+                if(bank!=layer)return;
                 flash=index%33; flashEnd=DateTime.UtcNow.AddMilliseconds(450);
                 string value=p.Step.HasValue?p.Step.Value.ToString("+0;-0;0"):
                     Profile.IsDial(index)?p.Value+" / 127":p.Press?"premuto":"rilasciato";
@@ -276,29 +329,34 @@ namespace MiVol {
                 return;
             }
             if (!Profile.IsDial(index) && !p.Press) return;
-            if(bank!=layer) ChangeLayer(bank);
-            Binding s=profile.Slots[index];
             if (Profile.IsDial(index)) {
                 string id=s.Target=="focus"?audio.Focus:s.Target;
                 Level now=audio.Read(id);
-                if (now==null) { Say(s.Name+"   ·   Nessuna sessione audio attiva"); return; }
+                if (now==null) { Say(s.Name+"   ·   Segnale MIDI ricevuto. Avvia la riproduzione nell’app."); return; }
                 Pickup pickup=pickups[index]??(pickups[index]=new Pickup());
-                int delta=p.Step??(p.Value==64?0:p.Value>64?p.Value-128:p.Value);
                 float? value=p.Step.HasValue || s.Mode=="Relative" ?
-                    Math.Max(0,Math.Min(1,now.Value+delta*s.Step*(s.Reverse?-1:1)/100f)) :
+                    Position(p,s,now.Value) :
                     pickup.Move(s.Reverse?127-p.Value:p.Value,now.Value,s.Mode,id);
+                waiting[index]=!value.HasValue;
                 if (!value.HasValue) {
-                    Say(s.Name+"   ·   Porta il controllo al "+Math.Round(now.Value*100)+"% per agganciarlo. Ora è al "+Math.Round(p.Value*100/127f)+"%.");
+                    Say(s.Name+"   ·   Porta il controllo al "+Math.Round(now.Value*100)+"% per agganciarlo. Ora è al "+Math.Round(incoming[index].Value*100)+"%.");
                     return;
                 }
+                incoming[index]=value;
                 if(!Apply(id,value,null)) return;
+                Say(s.Name+"    /    "+Math.Round(value.Value*100)+"%   ·   "+key);
+                return;
             } else {
                 if (!pressed.Add(key)) return;
                 if (s.Target.StartsWith("channel:")) {
                     if(!Toggle(profile.Slots[33*bank+int.Parse(s.Target.Substring(8))].Target)) return;
                 }
                 else if (s.Target.StartsWith("mute:")) { if(!Toggle(s.Target.Substring(5))) return; }
-                else if (s.Target.StartsWith("key:") && !Hotkey.Send(s.Target.Substring(4))) { Say("Scorciatoia rifiutata da Windows."); return; }
+                else if (s.Target.StartsWith("key:")) {
+                    flash=index%33; flashEnd=DateTime.UtcNow.AddMilliseconds(450);
+                    Say(Hotkey.Send(s.Target.Substring(4),s.VirtualKeys,Handle));
+                    return;
+                }
             }
             flash=index%33; flashEnd=DateTime.UtcNow.AddMilliseconds(350);
             Say(key+"    /    "+s.Name+"    ·    "+(p.Step.HasValue?p.Step.Value.ToString("+0;-0;0"):p.Value.ToString()));
