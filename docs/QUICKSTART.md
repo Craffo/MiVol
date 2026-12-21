@@ -34,7 +34,7 @@ If Windows only switches between silence and 100%, choose **Edit → Fader → S
 
 **Lower the hardware volume before exiting.** When switching outputs the fader keeps its value. Sessions still playing on the previous output may remain attenuated. To restore them, make that output the default again, reopen the affected apps and move the software fader to 100%. Exiting normally or removing the last software master restores the available, recognized channels.
 
-After an interruption, MiVol retries recovery as apps return. If a session is ambiguous or its channel balance was changed externally, MiVol skips it. Keep the local `channel-levels.json` and any `.v1.bak` until recovery is complete. Older builds cannot read the v2 file. Back it up separately before reverting.
+After an interruption, MiVol retries recovery as apps return. If a session is ambiguous or its channel balance was changed externally, MiVol skips it. Keep the local `channel-levels.json` and any `.v1.bak` until recovery is complete. Older builds cannot read the v2 file. Back it up separately before reverting. Periodic saves run in the background. New sessions, returning to 100% and quitting can still wait for storage. Changes since the last completed save may be unavailable after a crash.
 
 ## Optional volume overlay
 

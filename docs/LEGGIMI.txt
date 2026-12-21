@@ -35,6 +35,10 @@ Le app nuove possono emettere i primi suoni al livello originale.
 Al cambio di uscita il fader mantiene il suo valore. I canali della vecchia
 uscita possono restare attenuati. Per ripristinarli, riseleziona quella
 uscita e riapri le app. I canali ambigui o modificati vengono esclusi.
+Durante l’uso il salvataggio periodico avviene in background. Le nuove
+sessioni, il ritorno al 100% e l’uscita possono attendere il disco.
+Se MiVol si interrompe durante un salvataggio e trova valori discordanti,
+lascia i canali interessati invariati. Controlla l’avviso nella finestra.
 Al 100% o uscendo da MiVol si ripristinano i canali riconosciuti e disponibili.
 Abbassa il volume fisico prima di uscire. Dopo un'interruzione riapri le app
 sulla stessa uscita e porta Master app al 100% per recuperare i livelli.
