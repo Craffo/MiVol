@@ -292,6 +292,7 @@ namespace MiVol {
             return false;
         }
         bool first=true;
+        string lastMasterWarning;
         AppCatalog factoryApps;
         bool triedCatalog,defaultsReady;
         void FilterDefaults() {
@@ -313,9 +314,9 @@ namespace MiVol {
                 if (!Post(delegate {
                     refreshing=false;
                     var old=audio;
-                    fresh.TakeOver(old); audio=fresh; old.Dispose();
-                    if(first && !monitor && profile.Slots.Any(s=>s.Target=="softmaster"))
-                        audio.Software.Resume(audio.Channels);
+                    bool followMaster=!monitor && profile.Slots.Any(s=>s.Target=="softmaster");
+                    fresh.TakeOver(old,followMaster);
+                    audio=fresh; old.Dispose();
                     if ((!inDialog || guide!=null) && profile.Slots[0].Target=="focus" && !File.Exists(Profile.PathName)
                         && audio.Read("sonar:Media")!=null) {
                         profile=Profile.Factory(true); triedCatalog=defaultsReady=false; ResetInput();
@@ -324,9 +325,11 @@ namespace MiVol {
                     first=false;
                     nextScan=DateTime.UtcNow.AddSeconds(audio.Software.Gain<1 ? 1 : Visible ? 3 : 5);
                     UpdateLevels();
+                    string warning=followMaster ? audio.Software.Error : null;
                     if (audio.Error!="") Say("Audio Windows  ·  "+audio.Error);
-                    else if (!String.IsNullOrEmpty(audio.Software.Error))
-                        Say(L.T("Master app   ·   ","App master   ·   ")+audio.Software.Error);
+                    else if (!String.IsNullOrEmpty(warning) && warning!=lastMasterWarning)
+                        Say(L.T("Master app   ·   ","App master   ·   ")+warning);
+                    lastMasterWarning=warning;
                     Invalidate();
                 })) fresh.Dispose();
             });

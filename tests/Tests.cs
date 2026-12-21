@@ -251,6 +251,7 @@ namespace MiVol {
                 }
                 Logic(); LightTests(); SequenceTests(); InterfaceLogic(); QuickLogic();
                 OutputChangeTests.Run(false);
+                OutputChangeTests.Recovery();
                 if(args.Contains("--desktop")) {DesktopTest(); QuickDesktop();}
                 if(args.Contains("--audio")) SilentSession();
                 Console.WriteLine("OK - "+checks+" checks"); return 0;

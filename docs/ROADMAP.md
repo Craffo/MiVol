@@ -458,7 +458,7 @@ P0 protegge comportamento, dati e funzioni essenziali. P1 completa i criteri di 
 - **Accettazione** — A fader fermo al 20%, Master app conserva il 20% senza passaggi al 50% o al 100%. Nessun aumento automatico sulle sessioni della vecchia uscita ancora attive, nessuna doppia attenuazione. Mute e bilanciamento invariati, errori parziali visibili.
 - **Completamento** — Il test D2 ha fallito prima della modifica con guadagno 1 invece di 0,2. Dopo la modifica, 160 casi superati, più due ordini con errore parziale sulla nuova uscita, fader senza uscita e 14 valori di prova ripartiti sui due layer. Nessun dispositivo fisico coinvolto. Vale anche il criterio comune.
 
-### A11 · Recuperare sessioni tardive
+### A11 · Recuperare sessioni tardive · Completata sul banco
 
 **Fase 2 · P0 · L · Rischio alto · 3–6 giornate-persona**
 
@@ -471,7 +471,7 @@ P0 protegge comportamento, dati e funzioni essenziali. P1 completa i criteri di 
 - **Consegna** — Registro di recupero versionato e prova di riavvio.
 - **Verifica** — 5 interruzioni controllate con app prima e dopo, due ID concorrenti.
 - **Accettazione** — Nessun raddoppio di guadagno e nessuna sovrascrittura di dati ambigui.
-- **Completamento** — Copia di recupero conservata fino a riconciliazione verificata. Vale anche il criterio comune.
+- **Completamento** — Cinque riavvii simulati, due istanze riordinate, sessioni tardive, avvio passivo, modifica esterna, errore di lettura dopo una scrittura e salvataggio interrotto verificati in `tests/RecoveryTests.cs`. Le sessioni ambigue restano escluse e conservano le basi di recupero. Vale anche il criterio comune.
 
 ### M10 · Definire l’evento portabile
 
@@ -1265,4 +1265,10 @@ Verificato su Windows build 26300. I 1.081 controlli di base sono passati. Una c
 
 **Protocollo per le finestre successive.** Ripetere la sequenza con una sola scheda. Leggere solo il contesto cambiato e i file pertinenti. Al passo 5 implementare esclusivamente il perimetro autorizzato. Motivare ogni dipendenza aggiuntiva. Se manca tempo, scegliere prima una prova più piccola e autonoma o chiudere con un checkpoint coerente. Non lasciare percorsi a metà attivi.
 
-**Checkpoint attuale.** Piano approvato, D1–D6 confermate. R00 e A10 concluse sul banco. Restano aperte le prove fisiche di K01 e la politica di firma. Il commit di A10 è reversibile separatamente dai test storici di R00. Nessuna pubblicazione.
+### A11 · Recupero con sessioni simulate
+
+Prima della modifica, il test falliva al riavvio senza sessioni visibili. Ora la scansione riprova al ritorno delle app. La chiave combina uscita, ID logico e [istanza della sessione](https://learn.microsoft.com/en-us/windows/win32/api/audiopolicy/nf-audiopolicy-iaudiosessioncontrol2-getsessioninstanceidentifier). Con due istanze non identificabili in modo univoco, MiVOL conserva i dati senza intervenire sulla sessione dubbia.
+
+Il registro v2 conserva la base prima della prima scrittura e raggruppa le variazioni successive fino alla scansione. Se un arresto interrompe questa finestra e i valori divergono, MiVOL evita il recupero automatico della sessione. Il test copre anche il passaggio dal vecchio file con salvataggio della copia v1, la rimozione dei dati risolti e sei esempi di file danneggiati o incompatibili.
+
+**Checkpoint attuale.** Piano approvato, D1–D6 confermate. R00, A10 e A11 concluse sul banco. Restano aperte le prove fisiche di K01, il comportamento con driver reali e la politica di firma. Per tornare alla beta conservare separatamente il registro v2 e la copia v1. Le prove non hanno toccato dati personali o dispositivi. Nessuna pubblicazione.

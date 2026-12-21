@@ -81,11 +81,12 @@ namespace MiVol {
         public SoftMaster Software;
         string outputId="";
         public bool HasOutput { get { return !String.IsNullOrEmpty(outputId); } }
-        public void TakeOver(Audio old) {
+        public void TakeOver(Audio old,bool active=true) {
             Software=old.Software;
-            if(Software==null)return;
+            if(Software==null || !active)return;
             // A switch is not an exit. The old device may still be playing.
             // Keep its per-endpoint baselines, and only write to the new snapshot.
+            Software.Resume(Channels);
             Software.Follow(Channels);
         }
         [DllImport("kernel32.dll")] static extern SafeProcessHandle OpenProcess(uint access,bool inherit,int id);
@@ -159,14 +160,18 @@ namespace MiVol {
                         if (id != "system") Names[id] = name + ".exe";
                         if(current && item is ChannelVolume) {
                             try {
-                                string session; s.Identifier(out session);
-                                string key=SoftMaster.Key(outputId,session);
-                                if(Channels.ContainsKey(key)) {
-                                    s.Instance(out session); key=SoftMaster.Key(outputId,session);
+                                string session,instance; s.Identifier(out session); s.Instance(out instance);
+                                if(String.IsNullOrEmpty(session) || String.IsNullOrEmpty(instance))
+                                    Error=L.T("Sessione senza identificativo. Master app escluso per questa sessione.",
+                                        "Missing session ID. App master skipped this session.");
+                                else {
+                                    string key=SoftMaster.SessionKey(outputId,session,instance);
+                                    if(!Channels.ContainsKey(key))Channels.Add(key,(ChannelVolume)item);
+                                    if(pid==self)OwnChannel=(ChannelVolume)item;
                                 }
-                                Channels[key]=(ChannelVolume)item;
-                                if(pid==self)OwnChannel=(ChannelVolume)item;
-                            } catch(COMException) {}
+                            } catch(COMException) {
+                                Error=L.T("Identità della sessione non disponibile.","Session identity unavailable.");
+                            }
                         }
                         Bind(id, item); held.Add(item); item = null;
                     } catch (COMException) { }

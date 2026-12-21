@@ -25,7 +25,10 @@ Se l’uscita passa solo da zero al 100%, scegli Modifica, Fader, Master softwar
 Diretto e Salva. Ripeti sull'altro layer. Il master software riduce i canali
 delle sessioni condivise. Il cursore di Windows resta al valore hardware.
 Le app nuove possono emettere i primi suoni al livello originale.
-Al 100% o uscendo da MiVol si ripristinano i canali disponibili.
+Al cambio di uscita il fader mantiene il suo valore. I canali della vecchia
+uscita possono restare attenuati. Per ripristinarli, riseleziona quella
+uscita e riapri le app. I canali ambigui o modificati vengono esclusi.
+Al 100% o uscendo da MiVol si ripristinano i canali riconosciuti e disponibili.
 Abbassa il volume fisico prima di uscire. Dopo un'interruzione riapri le app
 sulla stessa uscita e porta Master app al 100% per recuperare i livelli.
 

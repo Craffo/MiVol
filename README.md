@@ -81,6 +81,8 @@ Il riquadro compare per volume e mute comandati da MiVol, anche in background. L
 
 ## Master software e cuffie USB
 
+**Nel codice successivo alla Beta 4** il fader conserva il suo valore anche cambiando uscita. I canali ancora attivi sulla vecchia uscita possono restare attenuati. Per recuperarli, riseleziona l’uscita, riapri le app e porta il fader al 100% con il volume fisico basso. MiVol non sovrascrive i canali ambigui o modificati esternamente. Il registro di recupero v2 è locale. Prima di tornare alla Beta 4 conserva a parte `channel-levels.json` e l’eventuale `.v1.bak`. Le versioni precedenti non leggono il formato v2.
+
 Se il volume di Windows cambia solo fra zero e cento, apri **Modifica → Fader → Master software → Diretto → Salva**. Ripeti sull’altro layer se necessario. Windows resta al livello hardware. Il fader riduce il volume dei canali delle sessioni condivise dell’uscita predefinita, mantenendo il bilanciamento e i cursori delle singole app. Il mute del fader usa l’uscita di Windows. Le due assegnazioni condividono lo stesso livello.
 
 - Parti con le cuffie a volume basso. Al 100% il master software restituisce il livello originale. Anche **Esci** e la rimozione dell’ultima assegnazione ripristinano i canali disponibili. **In background** mantiene la regolazione.

@@ -26,6 +26,9 @@ namespace MiVol {
             float[] levels={.30f,.60f};
             int mute;
             public bool Reject;
+            public bool FailVerification;
+            public bool EditAfterRead;
+            bool unreadable;
             public int Attempts;
             public void External(float left,float right) { levels=new[]{left,right}; }
             public string Levels { get { return Number(levels[0])+"/"+Number(levels[1]); } }
@@ -34,7 +37,11 @@ namespace MiVol {
                 Id=id; mute=muted?1:0; writes=trace;
             }
             public void Count(out uint count) { count=2; }
-            public void GetAll(uint count,float[] values) { Array.Copy(levels,values,2); }
+            public void GetAll(uint count,float[] values) {
+                if(unreadable) { unreadable=false; throw new COMException("Synthetic readback failure"); }
+                Array.Copy(levels,values,2);
+                if(EditAfterRead) { EditAfterRead=false; External(.15f,.4f); }
+            }
             public void SetAll(uint count,float[] values,ref Guid context) {
                 Require(count==2 && values.Length==2,"stereo write");
                 Attempts++;
@@ -42,6 +49,7 @@ namespace MiVol {
                     Id,Levels,Number(values[0]),Number(values[1]));
                 if(Reject) throw new COMException("Synthetic write failure");
                 levels=(float[])values.Clone();
+                unreadable=FailVerification;
             }
             public void GetOne() { throw new NotSupportedException(); }
             public void SetOne() { throw new NotSupportedException(); }
@@ -71,7 +79,7 @@ namespace MiVol {
                 if(reverse) Array.Reverse(sessions,0,count);
                 for(int i=0;i<count;i++) {
                     var session=sessions[i];
-                    audio.Channels.Add(SoftMaster.Key(id,session.Id),session);
+                    audio.Channels.Add(SoftMaster.SessionKey(id,session.Id,session.Id+".instance"),session);
                     Bind.Invoke(audio,new object[]{"app:"+session.Id,session});
                 }
                 return audio;
