@@ -21,7 +21,11 @@ namespace MiVol {
         public string Error { get; private set; }
         readonly ChannelRecovery recovery;
         bool releaseRequested;
-        public SoftMaster(string path) { recovery=new ChannelRecovery(path); Gain=1; }
+        public SoftMaster(string path,Action<string,string> writer=null) {
+            recovery=new ChannelRecovery(path,writer);
+            Gain=1;
+        }
+        internal void SavePending() { recovery.Flush(false); }
         public static string Key(string endpoint,string session) {
             using(var sha=SHA256.Create())
                 return Convert.ToBase64String(sha.ComputeHash(Encoding.UTF8.GetBytes(endpoint+"\n"+session)));
@@ -161,7 +165,8 @@ namespace MiVol {
                         Applied++;
                     } catch(COMException) { Missing(); }
                 }
-                if(checkpoint || value==1)recovery.Flush(false);
+                if(value==1)SavePending();
+                else if(checkpoint)recovery.Checkpoint();
                 return Applied>0 || Error=="";
             } catch(Exception e) { Error=e.Message;return false; }
             finally { pending.Clear(); }

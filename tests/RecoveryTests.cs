@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Threading;
 using System.Web.Script.Serialization;
 
 namespace MiVol {
@@ -14,7 +15,7 @@ namespace MiVol {
             var first=new SoftMaster(file);
             var before=One(key,active);
             Require(first.Set(before,.2f),"first fader");
-            first.Follow(before);
+            first.Follow(before); first.SavePending();
             active.Expect(.06f,.12f);
             Require(File.Exists(file),"interrupted run has no file");
             var resumed=new SoftMaster(file);
@@ -42,7 +43,7 @@ namespace MiVol {
             var channels=One(first,a); channels.Add(second,b);
             var owner=new SoftMaster(file);
             Require(owner.Set(channels,.25f),"concurrent channels");
-            owner.Follow(channels);
+            owner.Follow(channels); owner.SavePending();
             var reverse=One(second,b); reverse.Add(first,a);
             owner=new SoftMaster(file);
             owner.Resume(reverse); owner.Follow(reverse);
@@ -70,7 +71,7 @@ namespace MiVol {
             old.Add(SoftMaster.SessionKey("out","app","2"),b);
             var owner=new SoftMaster(file);
             Require(owner.Set(old,.3f),"same app setup");
-            owner.Follow(old);
+            owner.Follow(old); owner.SavePending();
             var after=One(SoftMaster.SessionKey("out","app","3"),a);
             var recovered=new SoftMaster(file);
             recovered.Resume(after); recovered.Follow(after);
@@ -137,7 +138,7 @@ namespace MiVol {
                 Require(!master.Set(group,.25f),"unwritable recovery file accepted");
                 Require(live.Attempts==0,"write without saved baseline");
             } finally { Directory.Delete(file+".tmp"); }
-            master.Follow(group);
+            master.Follow(group); master.SavePending();
             live.Expect(.075f,.15f);
             Require(File.Exists(file) && live.Attempts==1,"failed to resume after I/O error");
             string before=File.ReadAllText(file);
@@ -164,7 +165,7 @@ namespace MiVol {
                 initial.Software=new SoftMaster(file);
                 passive.TakeOver(initial,false);
                 Require(other.Live.Attempts==0 && Near(passive.Software.Gain,1),"passive startup applied gain");
-                active.TakeOver(passive,true);
+                active.TakeOver(passive,true); active.Software.SavePending();
                 other.Live.Expect(.06f,.12f);
                 Require(other.Live.Attempts==1 && other.Muted.Attempts==1,"late activation");
             }
@@ -173,7 +174,7 @@ namespace MiVol {
             var empty=new Dictionary<string,ChannelVolume>();
             var owner=new SoftMaster(file);
             Require(owner.Set(empty,0),"offline silence");
-            owner.Follow(empty);
+            owner.Follow(empty); owner.SavePending();
             var next=new SoftMaster(file);
             next.Resume(empty);
             var a=new SessionDouble("new",false,null);
@@ -212,12 +213,107 @@ namespace MiVol {
             // An external mixer silencing a quiet session must win, including after a crash.
             quiet.External(.3f,.6f);
             Require(owner.Set(pair,.0001f),"low gain");
-            owner.Follow(pair);
+            owner.Follow(pair); owner.SavePending();
             quiet.External(0,0);
             var resumed=new SoftMaster(file);
             resumed.Resume(pair); resumed.Follow(pair); resumed.Restore(pair);
             quiet.Expect(0,0);
             Require(!String.IsNullOrEmpty(resumed.Error) && File.Exists(file),"external silence ignored");
+        }
+        static void SlowCheckpoint(string file) {
+            var a=new SessionDouble("slow",false,null);
+            var pair=One("a",a);
+            int writes=0,active=0,overlap=0;
+            using(var started=new ManualResetEventSlim())
+            using(var release=new ManualResetEventSlim()) {
+                var master=new SoftMaster(file,delegate(string path,string text) {
+                    if(Interlocked.Increment(ref active)>1)Interlocked.Increment(ref overlap);
+                    try {
+                        if(Interlocked.Increment(ref writes)==2) {
+                            started.Set();
+                            if(!release.Wait(5000))throw new IOException("test writer timeout");
+                        }
+                        File.WriteAllText(path,text);
+                    } finally {Interlocked.Decrement(ref active);}
+                });
+                Require(master.Set(pair,.2f) && writes==1,"baseline did not precede first write");
+                try {
+                    master.Follow(pair);
+                    Require(started.Wait(3000),"checkpoint did not start");
+                    for(int i=1;i<=128;i++) {
+                        Require(master.Set(pair,i/200f),"movement while saving");
+                        master.Follow(pair);
+                    }
+                    a.Expect(.192f,.384f);
+                    Require(writes==2 && active==1 && overlap==0,"queued work or blocked mixer");
+                } finally {release.Set();}
+                master.SavePending();
+                Require(writes==3 && active==0 && overlap==0,"missed coalesced level");
+                var restarted=new SoftMaster(file);
+                restarted.Resume(pair); restarted.Follow(pair);
+                Require(Near(restarted.Gain,.64f) && String.IsNullOrEmpty(restarted.Error),"saved obsolete level");
+                restarted.Restore(pair);
+                Require(!File.Exists(file),"late checkpoint recreated deleted journal");
+            }
+        }
+        static void BarrierDuringSave(string file,bool exiting) {
+            var a=new SessionDouble("first",false,null);
+            var b=new SessionDouble("second",false,null);
+            var pair=One("a",a);
+            int writes=0,active=0,overlap=0;
+            using(var started=new ManualResetEventSlim())
+            using(var release=new ManualResetEventSlim()) {
+                var master=new SoftMaster(file,delegate(string path,string text) {
+                    if(Interlocked.Increment(ref active)>1)Interlocked.Increment(ref overlap);
+                    try {
+                        if(Interlocked.Increment(ref writes)==2) {
+                            started.Set();
+                            if(!release.Wait(5000))throw new IOException("test writer timeout");
+                        }
+                        if(writes==3)Require(b.Attempts==0,"new session changed before baseline");
+                        File.WriteAllText(path,text);
+                    } finally { Interlocked.Decrement(ref active); }
+                });
+                Require(master.Set(pair,.2f),"barrier setup");
+                master.Follow(pair);
+                Require(started.Wait(3000),"writer startup");
+                // Delay storage independently of the simulated audio owner.
+                var unblock=new Thread(new ThreadStart(delegate {Thread.Sleep(60);release.Set();}));
+                unblock.Start();
+                try {
+                    if(exiting)master.Restore(pair);
+                    else {
+                        pair.Add("b",b);
+                        Require(master.Set(pair,.4f),"new baseline failed");
+                        b.Expect(.12f,.24f);
+                    }
+                    Require(active==0 && overlap==0 && writes==(exiting ? 2 : 3),"save order violated");
+                } finally {unblock.Join();}
+                if(!exiting)master.Restore(pair);
+                Require(!File.Exists(file) && !File.Exists(file+".tmp"),"late save survived exit");
+            }
+        }
+        static void FailedCheckpoint(string file) {
+            var a=new SessionDouble("fault",false,null);
+            var pair=One("a",a);
+            int writes=0;
+            var master=new SoftMaster(file,delegate(string path,string text) {
+                if(Interlocked.Increment(ref writes)==2)throw new IOException("synthetic I/O failure");
+                File.WriteAllText(path,text);
+            });
+            Require(master.Set(pair,.25f),"fault setup");
+            master.Follow(pair);
+            Require(SpinWait.SpinUntil(delegate {
+                master.Follow(pair);
+                return !String.IsNullOrEmpty(master.Error);
+            },3000),"missing checkpoint failure warning");
+            Require(master.Set(pair,.33f),"movement after failed checkpoint");
+            master.Follow(pair);
+            master.SavePending();
+            var again=new SoftMaster(file);
+            again.Resume(pair); again.Follow(pair);
+            Require(Near(again.Gain,.33f) && String.IsNullOrEmpty(again.Error),"no retry after I/O failure");
+            again.Restore(pair);
         }
         public static void Recovery() {
             string path=Path.Combine(Path.GetTempPath(),"MiVol-Synthetic-"+Guid.NewGuid().ToString("N"));
@@ -231,11 +327,15 @@ namespace MiVol {
                 NoDeviceAndSilent(Path.Combine(path,"silent.json"));
                 InvalidData(Path.Combine(path,"invalid.json"));
                 SilenceBoundary(Path.Combine(path,"quiet.json"));
+                SlowCheckpoint(Path.Combine(path,"slow.json"));
+                FailedCheckpoint(Path.Combine(path,"fault.json"));
+                BarrierDuringSave(Path.Combine(path,"new.json"),false);
+                BarrierDuringSave(Path.Combine(path,"exit.json"),true);
                 PassiveStartup(Path.Combine(path,"passive.json"));
                 InterruptedSave(Path.Combine(path,"write.json"));
                 ConcurrentEdit(Path.Combine(path,"during.json"));
                 ReadbackFailure(Path.Combine(path,"read.json"));
-                Console.WriteLine("OK - 5 simulated restarts, late sessions, reordered IDs, conflicts and recovery files");
+                Console.WriteLine("OK - 5 simulated restarts, late sessions, reordered IDs, conflicts and recovery files, slow writes and retries");
             } finally {
                 foreach(string file in Directory.GetFiles(path)) File.Delete(file);
                 Directory.Delete(path);

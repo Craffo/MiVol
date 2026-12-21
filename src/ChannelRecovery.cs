@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Web.Script.Serialization;
+using System.Threading.Tasks;
 
 namespace MiVol {
     // All keys are endpoint-scoped hashes. The v1 format used only a baseline,
@@ -24,7 +25,12 @@ namespace MiVol {
         Snapshot data;
         bool dirty, legacy, needBaseline;
 
-        public ChannelRecovery(string path) { file=path; }
+        readonly Action<string,string> writeText;
+        Task<Exception> saving;
+        public ChannelRecovery(string path,Action<string,string> writer) {
+            file=path;
+            writeText=writer ?? File.WriteAllText;
+        }
         public bool Loaded { get {return data!=null;} }
         public bool HasEntries { get {return data.Entries.Count!=0;} }
         public float? Gain { get {return data.Gain;} }
@@ -99,22 +105,55 @@ namespace MiVol {
             entry.Pending=false;
             entry.Unverified=null;
         }
-        // Persist baselines before the first write. Coalesce ordinary fader
-        // movements into one checkpoint on the next audio scan.
-        public bool Flush(bool baselinesOnly) {
-            if(!dirty || (baselinesOnly && !needBaseline))return false;
-            if(file!=null) {
-                if(!HasEntries && data.Gain==1) {
-                    File.Delete(file);
-                } else {
-                    Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(file)));
-                    string temp=file+".tmp";
-                    var json=new JavaScriptSerializer();
-                    File.WriteAllText(temp,json.Serialize(data));
-                    if(File.Exists(file))File.Replace(temp,file,legacy ? file+".v1.bak" : null);
-                    else File.Move(temp,file);
-                }
+        void Save(Snapshot state,bool backup) {
+            if(state.Entries.Count==0 && state.Gain==1) {
+                File.Delete(file);
+                return;
             }
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(file)));
+            string temp=file+".tmp";
+            writeText(temp,new JavaScriptSerializer().Serialize(state));
+            if(File.Exists(file))File.Replace(temp,file,backup ? file+".v1.bak" : null);
+            else File.Move(temp,file);
+        }
+
+        // Only the owner thread accesses data. The worker receives a frozen copy.
+        // At most one save in progress. A busy scan leaves newer changes dirty
+        // for the next scan, with no queue of intermediate fader positions.
+        public void Checkpoint() {
+            if(file==null || needBaseline || legacy) { Flush(false);return; }
+            if(saving!=null) {
+                if(!saving.IsCompleted)return;
+                Exception failure=Finish();
+                if(failure!=null)throw new IOException(L.T("Salvataggio non riuscito. Riprovo alla scansione.",
+                    "Checkpoint failed. Retrying on the next scan."),failure);
+            }
+            if(!dirty)return;
+            var copy=new Snapshot{Version=data.Version,Gain=data.Gain,Entries=new Dictionary<string,Entry>()};
+            foreach(var pair in data.Entries) {
+                var e=pair.Value;
+                // Baseline arrays never change after capture. No COM references cross threads.
+                copy.Entries.Add(pair.Key,new Entry{Baseline=e.Baseline,Factor=e.Factor,Pending=e.Pending});
+            }
+            saving=Task.Run<Exception>(delegate {
+                try { Save(copy,false); return null; }
+                catch(Exception e) { return e; }
+            });
+            dirty=false;
+        }
+        Exception Finish() {
+            var failure=saving.Result;
+            saving=null;
+            if(failure!=null)dirty=true;
+            return failure;
+        }
+        // Never let an older checkpoint land after a new baseline or cleanup.
+        // An ordinary movement neither waits for storage nor starts another writer.
+        public bool Flush(bool baselinesOnly) {
+            if(baselinesOnly && !needBaseline)return false;
+            if(saving!=null)Finish();
+            if(!dirty)return false;
+            if(file!=null)Save(data,legacy);
             dirty=needBaseline=legacy=false;
             return file!=null;
         }
