@@ -55,7 +55,7 @@ Apri **Luci ed effetti** in basso a destra. Premi **Prova inattività** per una 
 | --- | --- |
 | Anelli | Barra o punto per il volume corrente. Un canale assente o a zero resta spento. Puoi oscurare gli anelli dei canali silenziati. |
 | Spie mute | Accese quando il canale è muto, accese quando è attivo o lampeggianti se muto. La spia mostra lo stato letto da Windows. |
-| Inattività | L’impostazione iniziale è Onda dopo 60 secondi. Scegli tra 5 e 3600 secondi e velocità dal 25 al 200%. |
+| Inattività | L’impostazione iniziale è Onda dopo 60 secondi. Il conto alla rovescia riparte quando usi il controller o il mixer di MiVol. Le variazioni audio esterne non lo azzerano. Scegli tra 5 e 3600 secondi e velocità dal 25 al 200%. |
 | Effetti | Onda, Respiro, Scanner, Orbita e Cascata. Mixer mantiene i livelli, Buio spegne l’animazione. Le spie assegnate al mute e al layer restano disponibili. |
 | Giochi e programmi | Scegli un file .exe o digita il nome del processo. Seleziona un evento e l’effetto, poi Aggiungi e Salva. Si conserva soltanto il nome. MiVol non avvia il programma. |
 

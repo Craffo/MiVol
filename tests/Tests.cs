@@ -197,6 +197,14 @@ namespace MiVol {
                         if(++ticks>100) throw new Exception("Startup timeout");
                         if(d.first || d.trayIcon==null || d.midi.Status=="Ricerca MIDI…") return;
                         Check(!d.Visible && d.trayIcon.Visible,"Hidden startup");
+                        d.profile=Profile.Factory(true);
+                        d.touched=-61000;
+                        d.UpdateLevels();
+                        Check(d.touched==-61000,"Audio polling leaves idle timer intact");
+                        d.monitor=true;
+                        d.OnPacket(Packet.Decode(0x0110b0,true,0));
+                        Check(d.touched>=0,"Physical activity resets idle timer");
+                        d.monitor=false;
                         d.Restore(); Check(d.Visible,"Restore");
                         d.Close(); Check(!d.Visible && !d.IsDisposed,"Minimize to tray");
                         d.profile=Profile.Factory(true);

@@ -86,6 +86,8 @@ namespace MiVol {
                 var frame=LedFrame.Build(profile,layer,levels,audio.Read,cfg,effect);
                 leds.Publish(midi.Status,frame);
                 caption=leds.Status=="Collegati"?Lighting.Patterns[effect]:leds.Status;
+                if(effect==0 && !inDialog && rule<0 && cfg.Idle>0 && leds.Status=="Collegati")
+                    caption="Mixer · "+Math.Max(0,cfg.Seconds-idle/1000)+" s";
             }
             if(caption!=ledCaption) { ledCaption=caption; Invalidate(); }
         }
@@ -228,9 +230,6 @@ namespace MiVol {
             for(int i=0;i<9;i++) {
                 Level before=levels[i], now=audio.Read(profile.Slots[layer*33+i].Target);
                 levels[i]=now;
-                if(!inDialog && before!=null && now!=null && (Math.Abs(before.Value-now.Value)>.001f ||
-                    before.Muted!=now.Muted) && profile.Slots[layer*33+i].Target!="focus")
-                    touched=uptime.ElapsedMilliseconds;
                 if ((before==null)!=(now==null) || (now!=null && before!=null &&
                     (before.Value!=now.Value || before.Muted!=now.Muted))) Invalidate();
             }

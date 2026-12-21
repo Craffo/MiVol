@@ -191,7 +191,10 @@ namespace MiVol {
             if(hit!=hover) { hover=hit; Cursor=hit<0?Cursors.Default:Cursors.Hand; Invalidate(); }
             if(drag<0) return;
             if(Math.Abs(p.Y-y0)>2) moved=true;
-            if(moved) Apply(profile.Slots[layer*33+drag].Target,drag==8?(475-p.Y)/240:initial+(y0-p.Y)/175,null);
+            if(moved) {
+                Touch();
+                Apply(profile.Slots[layer*33+drag].Target,drag==8?(475-p.Y)/240:initial+(y0-p.Y)/175,null);
+            }
         }
         protected override void OnMouseLeave(EventArgs e) { hover=-1; Invalidate(); }
         protected override void OnMouseCaptureChanged(EventArgs e) { if(!Capture) drag=-1; }
