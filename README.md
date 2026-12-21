@@ -40,11 +40,36 @@ Il profilo generico parte con app in primo piano, Chrome, Spotify, Discord, Team
 - Con **Aggancio** il volume segue il controllo dopo che questo ha raggiunto o attraversato il valore corrente. È la scelta iniziale. **Assoluto immediato** applica subito 0–127, con possibili salti. **Relativo** usa 1 per aumentare e 127 per diminuire.
 - Le impostazioni sono locali in `%LOCALAPPDATA%\MiVol\profile.json`. Dopo un nuovo salvataggio, la copia precedente rimane in `profile.json.bak`. Per ripartire dai preset, esci da MiVol e rinomina il file principale.
 
-## Supporto MIDI nella versione 0.1.1
+- Per controllare più app con una manopola, scegli **Gruppo di app**. Inserisci nomi separati da virgola, ad esempio `brave.exe, firefox.exe`. Le sessioni attive ricevono lo stesso livello e lo stesso mute. Il concetto di gruppo è ispirato a [deej](https://github.com/omriharel/deej).
+- Puoi invertire la direzione e scegliere un passo relativo da 1 a 10 punti percentuali per unità MIDI. Dal menu impostazioni usa **Esporta profilo** e **Carica profilo** per conservare configurazioni separate. Al caricamento premi **Salva**. Le assegnazioni entrano in Prova MIDI per consentire il controllo delle scorciatoie. Usa solo profili di provenienza affidabile.
+
+## Luci ed effetti
+
+![Anteprima con due regole di esempio](docs/lights.png)
+
+In modalità MC premi A o B per iniziare. MiVol usa l’uscita X-TOUCH MINI con lo stesso nome dell’ingresso. Per accendere le luci subito dopo l’avvio, abilita **Invia subito all’avvio** se il dispositivo rimane in MC. L’opzione `--mc` presume MC per la sessione corrente. Nessuna delle due opzioni modifica il firmware, i preset o la modalità del controller.
+
+Apri **Luci ed effetti** in basso a destra. Premi **Prova inattività** per una dimostrazione fisica e una simulazione a schermo. **Ferma prova** interrompe la dimostrazione. **Salva** applica le modifiche. **Prova MIDI** lascia attive le luci ma sospende volume e scorciatoie.
+
+| Impostazione | Funzione |
+| --- | --- |
+| Anelli | Barra o punto per il volume corrente. Un canale assente o a zero resta spento. Puoi oscurare gli anelli dei canali silenziati. |
+| Spie mute | Accese quando il canale è muto, accese quando è attivo o lampeggianti se muto. La spia mostra lo stato letto da Windows. |
+| Inattività | L’impostazione iniziale è Onda dopo 60 secondi. Scegli tra 5 e 3600 secondi e velocità dal 25 al 200%. |
+| Effetti | Onda, Respiro, Scanner, Orbita e Cascata. Mixer mantiene i livelli, Buio spegne l’animazione. Le spie assegnate al mute e al layer restano disponibili. |
+| Giochi e programmi | Scegli un file .exe o digita il nome del processo. Seleziona un evento e l’effetto, poi Aggiungi e Salva. Si conserva soltanto il nome. MiVol non avvia il programma. |
+
+Le regole si applicano in ordine dall’alto. **In primo piano** segue la finestra attiva. **In esecuzione** vale anche in background. **All’avvio** riproduce un’introduzione di 8 secondi alla comparsa di un processo dopo la prima scansione. Per esempio, metti Scanner all’avvio di un gioco sopra Respiro quando lo stesso gioco è in primo piano. Ogni tocco del controller interrompe l’effetto e mostra il mixer per almeno 5 secondi. Se nessuna regola è attiva, vale il tempo di inattività. Il controllo dei processi rimane locale e si attiva solo se sono presenti regole.
+
+Con **Modifica** puoi scegliere lo stile di ogni anello e la spia di ogni tasto. Un tasto può mantenere la sua scorciatoia e indicare il mute di una manopola, del fader, del microfono o dell’uscita. Con **Automatico** un tasto mute segue la propria sorgente. Un normale shortcut non comunica a Windows lo stato del mute interno di un’app.
+
+Il protocollo MC usa CC 48–55 per gli anelli e Note sul canale 1 per tasti e layer. MiVol invia solo le variazioni. Riferimenti tecnici [xtouchmini](https://github.com/walfie/xtouchmini) e [Bome](https://forum.bome.com/t/behringer-x-touch-mini/5124). In caso di riavvio del controller premi A o B. Se le luci restano spente, usa **Ricollega MIDI** nell’area di notifica.
+
+## Supporto MIDI nella versione 0.2.0
 
 ### X-TOUCH MINI in Mackie Control
 
-MiVol riconosce i messaggi MC sulle porte X-TOUCH MINI. Premi A o B per scegliere il layer. Le manopole regolano il volume attuale di un punto percentuale per unità MIDI. Con una rotazione veloce il controller può inviare più unità in un solo messaggio. Il fader conserva l’aggancio al volume attuale. Le luci fisiche non vengono sincronizzate, quindi il layer attivo è indicato sullo schermo.
+MiVol riconosce i messaggi MC sulle porte X-TOUCH MINI. Premi A o B per scegliere il layer. Le manopole regolano il volume attuale di un punto percentuale per unità MIDI con le impostazioni iniziali. Con una rotazione veloce il controller può inviare più unità in un solo messaggio. Il fader conserva l’aggancio al volume attuale.
 
 | Controllo | Messaggio MC |
 | --- | --- |
@@ -66,7 +91,7 @@ MiVol converte i segnali MC negli indirizzi del profilo Standard. Le due modalit
 
 Il preset usa il canale MIDI 11. Riferimenti per la mappa di fabbrica [guida X-TOUCH MINI, pp. 14–15](https://img.audiomania.ru/data/behringer_x-touch_mini.pdf#page=8) e [tabella dei controlli](https://openaudiovisual.com/controllers/behringer-x-touch-mini/).
 
-Una porta MIDI di ingresso alla volta. MIDI Learn riconosce CC a 7 bit per le manopole e Note o CC momentanei per i tasti. I tasti devono inviare un rilascio, Note Off o valore 0. Il supporto MC e Pitch Bend è specifico per X-TOUCH MINI. SysEx, MIDI a 14 bit e ritorno LED non sono gestiti. MiVol non cambia la configurazione del controller.
+Una porta MIDI di ingresso alla volta. MIDI Learn riconosce CC a 7 bit per le manopole e Note o CC momentanei per i tasti. I tasti devono inviare un rilascio, Note Off o valore 0. MC, Pitch Bend e feedback LED sono specifici per X-TOUCH MINI in MC. SysEx e MIDI a 14 bit non sono gestiti.
 
 ## Compilazione e verifiche
 

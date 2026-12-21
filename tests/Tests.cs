@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Media;
 using System.Windows.Forms;
@@ -32,7 +33,11 @@ namespace MiVol {
                 Check(Packet.Decode(0x7f01ca)==null,"Program change ignored");
                 var f=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,Guid.NewGuid()+".json");
                 try {
-                    p.Save(f); p.Slots[0].Name="È"; p.Save(f);
+                    p.Save(f); p.Slots[0].Name="È";
+                    p.Lights.Rules.Add(new Cue { App="Game1",Effect=3,Trigger=2 });
+                    p.Slots[1].Step=3; p.Slots[21].Lamp=7; p.Save(f);
+                    var q=Profile.Load(f);
+                    Check(q.Lights.Rules[0].App=="Game1" && q.Slots[21].Lamp==7 && q.Slots[1].Step==3,"Lighting round trip");
                     Check(Profile.Load(f).Slots[0].Name=="È","Round trip");
                     Check(Profile.Load(f+".bak").Slots[0].Name!="È","Backup");
                     p.Slots[1].Input=p.Slots[0].Input;
@@ -71,9 +76,51 @@ namespace MiVol {
                 }
             }
         }
+        static void LightTests() {
+            var p=Profile.Factory(true);
+            Lighting s=p.Lights;
+            Level[] levels=Enumerable.Range(0,9).Select(i=>new Level {Value=i/8f,Muted=i==7}).ToArray();
+            Func<string,Level> read=id=>id=="mic"?levels[7]:id=="master"?levels[8]:null;
+            LedFrame f=LedFrame.Build(p,0,levels,read,s,0);
+            Check(f.Values[0]==0 && f.Values[4]==38 && f.Values[7]==42,"Volume to bar");
+            Check(f.Values[8]==127 && f.Values[9]==0 && f.Protected[0] && f.Protected[1],"Microphone and master LEDs");
+            Check(f.Values[24]==127 && f.Values[25]==0 && LedFrame.Build(p,1,levels,read,s,0).Values[25]==127,"Bank lights");
+            Check(LedFrame.Message(0,43)==0x2b30b0 && LedFrame.Message(8,127)==0x7f5990,"Physical MIDI messages");
+            Check(LedFrame.Ring(null,1,false)==0 && LedFrame.Ring(levels[8],1,false)==43,"Unavailable and max");
+            Check(LedFrame.Ring(levels[7],2,false)==10 && LedFrame.Ring(levels[7],1,true)==0,"Dot and mute");
+            var output=new int[26];
+            for(int effect=0;effect<Lighting.Patterns.Length;effect++) {
+                f.Effect=effect;
+                bool ok=true;
+                for(int time=0;time<8000;time+=91) {
+                    f.Render(time,output);
+                    ok &= output[8]==127 && output[9]==0 && output[24]==127 && output[25]==0;
+                    ok &= output.Take(8).All(v=>v>=0 && v<=43);
+                }
+                Check(ok,"Effect preserves mute states");
+            }
+            p.Slots[20].Lamp=9; s.Mute=2;
+            f=LedFrame.Build(p,0,levels,read,s,1);
+            Check(f.Values[11]==1 && f.Protected[3],"Custom mute with blink");
+            s.Mute=1; f=LedFrame.Build(p,0,levels,read,s,0);
+            Check(f.Values[8]==0 && f.Values[9]==127,"Inverted indicator");
+            p.Slots[0].Input="CC:11:2"; p.Slots[1].Input="CC:11:1";
+            Check(LedFrame.Build(p,0,levels,read,s,0).Values[0]==33,"Follow remapped encoder");
+            var t=new Triggers();
+            var running=new Dictionary<string,int>();
+            s.Rules.Add(new Cue {App="game",Trigger=2,Effect=3});
+            s.Rules.Add(new Cue {App="game",Trigger=0,Effect=2});
+            s.Rules.Add(new Cue {App="game",Trigger=1,Effect=4});
+            Check(t.Select(s,"",running,0)==-1,"No rule");
+            running.Add("game",123);
+            Check(t.Select(s,"GAME",running,1500)==3,"Start priority");
+            Check(t.Select(s,"game",running,9500)==2,"Foreground after intro");
+            Check(t.Select(s,"editor",running,9800)==4,"Background rule");
+            running.Clear();Check(t.Select(s,"",running,11000)==-1,"Process exit");
+        }
         [STAThread] static int Main(string[] args) {
             try {
-                Logic();
+                Logic(); LightTests();
                 if(args.Contains("--desktop")) DesktopTest();
                 if(args.Contains("--audio")) SilentSession();
                 Console.WriteLine("OK - "+checks+" checks"); return 0;
@@ -100,6 +147,9 @@ namespace MiVol {
                     }
                     var original=d.audio.Read(id); Check(original!=null,"Missing test session");
                     try {
+                        string group="group:"+id.Substring(4)+",__nonexistent__";
+                        Check(d.audio.Write(group,.6f,null) && Math.Abs(d.audio.Read(group).Value-.6f)<.001f,"Group with inactive member");
+                        d.audio.Write(id,original.Value,null);
                         d.monitor=true;
                         d.OnPacket(Packet.Decode(0x7f2090,true,0));
                         d.OnPacket(Packet.Decode(0x0310b0,true,0));
@@ -108,6 +158,11 @@ namespace MiVol {
                         d.audio.Write(id,.5f,null);
                         d.OnPacket(Packet.Decode(0x4310b0,true,0));
                         Check(Math.Abs(d.audio.Read(id).Value-.47f)<.001f,"MC reverse direction");
+                        d.profile.Slots[0].Reverse=true; d.profile.Slots[0].Step=2;
+                        d.OnPacket(Packet.Decode(0x0110b0,true,0));
+                        Check(Math.Abs(d.audio.Read(id).Value-.45f)<.001f,"Custom step and reverse");
+                        d.OnPacket(Packet.Decode(0x4110b0,true,0));
+                        d.profile.Slots[0].Reverse=false; d.profile.Slots[0].Step=1;
                         d.OnPacket(Packet.Decode(0x0310b0,true,0));
                         Check(Math.Abs(d.audio.Read(id).Value-.5f)<.001f,"MC forward direction");
                         d.OnPacket(Packet.Decode(0x2401ba));

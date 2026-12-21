@@ -95,8 +95,10 @@ namespace MiVol {
             TextAt("\uE9D9",30,634,24,16,Mint,"icon");
             string status=notice!=""?notice:editing?"Modalità modifica    /    Le assegnazioni vengono salvate su questo PC.":
                 midi.Online?"In ascolto    /    "+midi.Status:"Collega X-TOUCH MINI in modalità Standard o MC, oppure seleziona un ingresso.";
-            TextAt(status,64,634,946,14,Dim,"regular",false);
-            TextAt("v0.1.1",1042,635,82,13,Faint,"mono");
+            TextAt(status,64,634,786,14,Dim,"regular",false);
+            Box(865,617,259,34,8,hover==106?Edge:Panel,Edge);
+            Dot(883,634,4,ledActive?Amber:Faint);
+            TextAt("Luci ed effetti   /   "+ledCaption,895,633,222,14,ledActive?Amber:Ink,"bold",false);
             g=null;
         }
         void DrawChannel(int i) {
@@ -149,7 +151,7 @@ namespace MiVol {
             int x=32+(i%8)*121,y=437+(i/8)*77;
             var s=profile.Slots[layer*33+i+17];
             bool hot=hover==i+17 || flash==i+17;
-            bool mute=s.Target.StartsWith("mute:");
+            bool mute=s.Target.StartsWith("mute:") || s.Target.StartsWith("channel:");
             string hint=mute?"Mute":s.Target.StartsWith("key:")?s.Target.Substring(4):"—";
             if(hint=="MediaPlayPause") hint="▶  Ⅱ";
             if(hint=="MediaPreviousTrack") hint="|◀";
@@ -157,7 +159,7 @@ namespace MiVol {
             Box(x,y,111,67,10,hot?C(0x29343a):Panel,hot?Mint:Edge);
             TextAt((i+1).ToString("00"),x+9,y+15,24,11,Faint,"mono",false);
             if(mute) {
-                string target=s.Target.Substring(5);
+                string target=s.Target.StartsWith("channel:")?profile.Slots[layer*33+s.Target[8]-'0'].Target:s.Target.Substring(5);
                 for(int channel=0;channel<9;channel++) {
                     if(profile.Slots[layer*33+channel].Target==target && levels[channel]!=null) {
                         Dot(x+96,y+15,3,levels[channel].Muted?Red:Mint); break;
@@ -170,6 +172,7 @@ namespace MiVol {
         PointF Local(MouseEventArgs e) { return new PointF((e.X-ox)/scale,(e.Y-oy)/scale); }
         int Hit(PointF p) {
             float x=p.X,y=p.Y;
+            if(x>=865 && x<=1124 && y>=617 && y<=651) return 106;
             if(y>=20&&y<=65) {
                 if((x>=205&&x<=468)||(x>=1080&&x<=1125)) return 101;
                 if(x>=479&&x<=635) return 105;
@@ -194,6 +197,8 @@ namespace MiVol {
         protected override void OnMouseCaptureChanged(EventArgs e) { if(!Capture) drag=-1; }
         protected override void OnMouseDown(MouseEventArgs e) {
             PointF p=Local(e); int h=Hit(p); if(h<0) return;
+            Touch();
+            if(h==106) { OpenLights(); return; }
             if(h==101) { Edit(-1); return; }
             if(h==102||h==103) { ChangeLayer(h-102); return; }
             if(h==105) {
@@ -206,7 +211,8 @@ namespace MiVol {
             if(h==99) { if(editing) Edit(layer*33+8); else Toggle(profile.Slots[layer*33+8].Target); return; }
             if(editing||e.Button==MouseButtons.Right||h>=17) { Edit(layer*33+h); return; }
             if(h>=9) {
-                if(profile.Slots[layer*33+h].Target.StartsWith("channel:")) Toggle(profile.Slots[layer*33+h-9].Target);
+                string target=profile.Slots[layer*33+h].Target;
+                if(target.StartsWith("channel:")) Toggle(profile.Slots[layer*33+target[8]-'0'].Target);
                 else Edit(layer*33+h);
                 return;
             }
@@ -224,6 +230,7 @@ namespace MiVol {
             }
         }
         protected override void OnMouseWheel(MouseEventArgs e) {
+            Touch();
             int h=Hit(Local(e));
             if(!monitor && !editing && h>=0 && h<=8 && levels[h]!=null)
                 Apply(profile.Slots[layer*33+h].Target,levels[h].Value+.02f*(e.Delta/120f),null);

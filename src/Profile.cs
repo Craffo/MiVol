@@ -8,11 +8,14 @@ using System.Windows.Forms;
 namespace MiVol {
     public class Binding {
         public string Name = "", Target = "", Input = "", Mode = "Pickup";
+        public int Ring, Lamp, Step=1;
+        public bool Reverse;
         public override string ToString() { return Name; }
         public Binding Copy() { return (Binding)MemberwiseClone(); }
     }
     public class Profile {
         public int Version = 1;
+        public Lighting Lights=new Lighting();
         public string Port = "";
         public Binding[] Slots = new Binding[66];
         public static string PathName {
@@ -42,6 +45,8 @@ namespace MiVol {
         public static bool IsDial(int index) { return index%33 < 9; }
         public int Match(string input) { return Array.FindIndex(Slots, x=>x.Input == input && input != ""); }
         public void Validate() {
+            if(Lights==null) Lights=new Lighting();
+            Lights.Validate();
             if (Version != 1 || Slots == null || Slots.Length != 66 || Port == null) throw new InvalidDataException("Profilo incompatibile.");
             var seen = new HashSet<string>();
             foreach (Binding s in Slots) {
@@ -49,6 +54,8 @@ namespace MiVol {
                     throw new InvalidDataException("Assegnazione non valida o duplicata.");
                 if (s.Target.StartsWith("channel:") && (s.Target.Length!=9 || s.Target[8]<'0' || s.Target[8]>'7'))
                     throw new InvalidDataException("Numero di canale non valido.");
+                if(s.Ring<0 || s.Ring>3 || s.Lamp<0 || s.Lamp>12 || s.Step<1 || s.Step>10)
+                    throw new InvalidDataException("Valori dei controlli non validi.");
             }
         }
         public static Profile Load(string file) {
@@ -71,9 +78,9 @@ namespace MiVol {
         public bool Press;
         public string Physical;
         public int? Step, Bank;
-        static readonly int[] Pads={89,90,40,41,42,43,44,45,87,88,91,92,86,93,94,95};
+        internal static readonly int[] Pads={89,90,40,41,42,43,44,45,87,88,91,92,86,93,94,95};
         // Normalize X-TOUCH MINI Mackie controls onto the existing two-bank profile.
-        // No mode switch, preset writes or LED output are sent to the device.
+        // LED feedback runs separately and never switches modes.
         public static Packet Decode(int data,bool mini,int bank) {
             int status=data&255, number=(data>>8)&127, v=(data>>16)&127;
             if(!mini) return Decode(data);

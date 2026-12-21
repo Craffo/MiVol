@@ -73,6 +73,10 @@ namespace MiVol {
             try { using (Process p = Process.GetProcessById(pid)) return p.ProcessName; }
             catch (Exception) { return ""; }
         }
+        public static string Foreground() {
+            int pid; GetWindowThreadProcessId(GetForegroundWindow(),out pid);
+            return pid==0?"":ProcessName(pid);
+        }
         public string Focus {
             get {
                 int pid; GetWindowThreadProcessId(GetForegroundWindow(), out pid);
@@ -164,9 +168,21 @@ namespace MiVol {
             } catch (Exception ex) { Error = ex.Message; }
             finally { Drop(devices); }
         }
+        bool Resolve(string id,out List<object> items) {
+            if(id.StartsWith("group:") && !groups.ContainsKey(id)) {
+                var combined=new List<object>();
+                foreach(string name in id.Substring(6).Split(',')) {
+                    List<object> apps;
+                    if(groups.TryGetValue("app:"+name.Trim(),out apps))
+                        foreach(var item in apps) if(!combined.Contains(item)) combined.Add(item);
+                }
+                groups[id]=combined;
+            }
+            return groups.TryGetValue(id=="focus"?Focus:id,out items) && items.Count>0;
+        }
         public Level Read(string id) {
             List<object> items;
-            if (!groups.TryGetValue(id == "focus" ? Focus : id, out items)) return null;
+            if (!Resolve(id,out items)) return null;
             Level level = null;
             foreach (object obj in items) {
                 try {
@@ -182,7 +198,7 @@ namespace MiVol {
         }
         public bool Write(string id, float? volume, bool? mute) {
             List<object> items;
-            if (!groups.TryGetValue(id == "focus" ? Focus : id, out items)) return false;
+            if (!Resolve(id,out items)) return false;
             Guid context = Guid.Empty; bool ok = false;
             foreach (object obj in items) {
                 try {
