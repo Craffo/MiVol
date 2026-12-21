@@ -1,4 +1,4 @@
-param([string]$Version = '0.6.1-beta.4')
+param([string]$Version = '0.6.1-local.1')
 $ErrorActionPreference = 'Stop'
 if($Version -notmatch '^\d+\.\d+\.\d+(-[a-z]+\.\d+)?$'){ throw 'Invalid version' }
 Push-Location $PSScriptRoot
@@ -12,7 +12,8 @@ try {
     Copy-Item -LiteralPath $exe.FullName, 'LICENSE', 'docs\QUICKSTART.md' -Destination $dir.FullName -Force
     $launcher = Join-Path $dir.FullName 'Prova MIDI.cmd'
     [IO.File]::WriteAllText($launcher, '@start "" "%~dp0MiVol.exe" --monitor' + [Environment]::NewLine, [Text.Encoding]::ASCII)
-    Copy-Item -LiteralPath 'docs\LEGGIMI.txt' -Destination $dir.FullName -Force
+    $readme = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'docs\LEGGIMI.txt'))
+    [IO.File]::WriteAllText((Join-Path $dir.FullName 'LEGGIMI.txt'),$readme.Replace('MiVol  |  Windows',"MiVol $Version  |  Windows"),[Text.Encoding]::UTF8)
     $files = 'MiVol.exe','LICENSE','QUICKSTART.md','Prova MIDI.cmd','LEGGIMI.txt' | ForEach-Object {Join-Path $dir.FullName $_}
     Compress-Archive -LiteralPath $files -DestinationPath $zip -Force
     $hash=(Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()

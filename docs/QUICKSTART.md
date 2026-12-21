@@ -18,6 +18,8 @@ Use Tab or Shift+Tab to select a control, Enter to edit, Space to mute a channel
 
 ## First connection
 
+**Local development ZIP** · If the filename contains `-local.`, close Beta 4 from its tray menu and back up `%LOCALAPPDATA%\MiVol` first. Both versions use this folder. Check the SHA-256 file next to the ZIP and start at step 2. To return to Beta 4, restore the affected channels with the hardware volume low, exit MiVol, and move `channel-levels.json` and any `channel-levels.json.v1.bak` to a separate backup folder.
+
 1. Download the Windows ZIP from [Releases](https://github.com/Craffo/MiVol/releases). Compare the published SHA-256 with the output of `Get-FileHash .\MiVol-0.6.1-beta.4-win-x64.zip` in PowerShell. This beta is unsigned. If you have doubts about the file, build from the tagged source.
 2. Extract into a permanent folder. Close other MIDI tools using the same port. Use the X-TOUCH MINI in Mackie Control mode for LED feedback. MiVol never writes firmware or changes controller presets.
 3. Before sending commands, run **Prova MIDI.cmd** with MiVol closed. It launches `MiVol.exe --monitor`. If MiVol is already running, click **MIDI test** in the mixer. Verify the orange **End test** button is visible. Turn a knob and move the fader. Check the blue values.

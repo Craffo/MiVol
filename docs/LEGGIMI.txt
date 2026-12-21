@@ -1,4 +1,11 @@
-MiVol 0.6.1 beta 4  |  Windows 10 e 11 x64  |  .NET Framework 4.8
+MiVol  |  Windows 10 e 11 x64  |  .NET Framework 4.8
+
+Questa build di sviluppo è successiva alla Beta 4. Usa la stessa cartella
+%LOCALAPPDATA%\MiVol. Prima della prova chiudi la beta dal menu e salva
+una copia della cartella. Esportare il profilo non salva i livelli dei canali.
+Per tornare alla Beta 4, ripristina i livelli delle uscite usate con volume
+fisico basso. Chiudi MiVol e conserva a parte channel-levels.json e l'eventuale
+channel-levels.json.v1.bak. La Beta 4 non legge il registro v2.
 
 Estrai tutti i file in una cartella stabile. La beta non è firmata digitalmente.
 MiVol.exe apre la guida al primo avvio. F1 la riapre in qualsiasi momento.

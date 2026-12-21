@@ -359,7 +359,7 @@ Ricognizione del 21 dicembre 2026. Le versioni sotto sono pubblicazioni o pagine
 
 ## Roadmap e backlog
 
-**Stato del piano.** Piano approvato. R00 conclusa. Le altre milestone sono pianificate e non avviate. Le fasi raggruppano responsabilità. La sequenza di esecuzione segue le dipendenze, perciò l’audio urgente precede parte della fase MIDI.
+**Stato del piano.** Piano approvato. R00, R02, A10 e A11 concluse su dati sintetici. R01 in misurazione. Il rilascio richiede prove su dispositivi fisici. Le fasi raggruppano responsabilità. La sequenza di esecuzione segue le dipendenze, perciò l’audio urgente precede parte della fase MIDI.
 
 | Fase | Entro 1.0 | Opzioni successive | Condizione di uscita |
 | --- | --- | --- | --- |
@@ -413,7 +413,7 @@ P0 protegge comportamento, dati e funzioni essenziali. P1 completa i criteri di 
 - **Accettazione** — Stesso esito per la stessa traccia, primo punto di divergenza identificato o ipotesi smentita.
 - **Completamento** — Esito verificato su due compilazioni isolate. Difetto confermato in 5 delle 8 tracce. Correzione in A10.
 
-### R01 · Misurare la Beta 4
+### R01 · Misurare la Beta 4 · In misurazione
 
 **Fase 0 · P0 · M · Rischio medio · 2–4 giornate-persona**
 
@@ -1149,7 +1149,7 @@ Valutazioni proposte prima delle mitigazioni. Le responsabilità indicano ruoli 
 
 | ID e gravità | Segnale o causa | Contenimento e verifica | Responsabile |
 | --- | --- | --- | --- |
-| K01 · Critica | Confermato su banco. Master app perde il livello o ripristina un’uscita ancora attiva | A10 e A11. Separare intenzione e copie per uscita, iniziare su banco silenzioso, sospendere le scritture ambigue | Audio |
+| K01 · Critica | Perdita del guadagno confermata nella Beta 4 e corretta sul banco locale. Resta la prova fisica | A10 e A11. Verificare su due uscite reali con sessioni attive e mute, incluse le modifiche esterne | Audio |
 | K02 · Critica | Una nuova sessione suona prima dell’attenuazione | A13. Misurare il ritardo, dichiarare il limite del mixer. Evitare promesse di protezione acustica | Audio |
 | K03 · Alta | Due porte omonime si scambiano dopo lo standby | M13. Generazioni, conferma manuale e prova con ordine invertito | MIDI |
 | K04 · Alta | Il log, i LED o la UI bloccano i comandi e si perdono rilasci | M15 e Q10. Code limitate, priorità ai rilasci, contatori e annullamento controllato | Runtime |
@@ -1183,13 +1183,13 @@ Valutazioni proposte prima delle mitigazioni. Le responsabilità indicano ruoli 
 
 **D6 · Approvata.** Includere nella 1.0 un editor grafico di macro locali con azioni, ritardi e condizioni. Rinviare plugin, API pubbliche, script e integrazioni esterne. L’avvio di app autorizzate in D12 rende possibile l’esempio con OBS.
 
-**Decisioni operative successive.** Concordare le soglie con R01, reclutare tester solo con autorizzazione, ottenere un via libera per ogni distribuzione. La prima finestra autorizzata comprende solo R00.
+**Decisioni operative successive.** Concordare le soglie con R01, reclutare tester solo con autorizzazione, ottenere un via libera per ogni distribuzione. Alla caratterizzazione R00 è seguita una finestra autonoma di due ore per lo sviluppo e le prove locali.
 
 ## Criteri di rilascio
 
 | Passaggio | Condizioni minime | Se manca la prova |
 | --- | --- | --- |
-| Beta di manutenzione | R00–R02, A10 se necessario, A11. Ripetere le verifiche di base del tag, la sessione silenziosa e dieci cambi fra due uscite con bilanciamento e mute invariati | Conservare la Beta 4 disponibile e descrivere il limite |
+| Beta di manutenzione | R00–R02, A10, A11. Ripetere le verifiche di base del tag, la sessione silenziosa e dieci cambi fra due uscite con bilanciamento e mute invariati | Conservare la Beta 4 disponibile e descrivere il limite |
 | Alpha interna | Confrontare affiancati i risultati di vecchio e nuovo motore senza doppio invio. Profilo v1 recuperabile e input generico funzionante senza definizione | Restare in sola lettura per il nuovo percorso |
 | Beta esterna | Q10, U11, U12 e U13. Autorizzazione alla distribuzione. Primo volume e mute entro due minuti con preset o cinque senza, secondo il campione U11 | Correggere il primo punto di blocco e ripetere la prova |
 | Candidata | Q11. Controller e PC distinti, shell e modalità dichiarate, migrazione e rollback verificati. Congelare codice, contratto dati e dipendenze | Ridurre esplicitamente le dichiarazioni di compatibilità o riprovare |
@@ -1202,7 +1202,7 @@ Valutazioni proposte prima delle mitigazioni. Le responsabilità indicano ruoli 
 
 **Assistenza.** Usare i modelli esistenti per [problema](https://github.com/Craffo/MiVol/blob/4cbe506f3a6edd559fed636d93c5133953fc2ed1/.github/ISSUE_TEMPLATE/bug.md) e [controller](https://github.com/Craffo/MiVol/blob/4cbe506f3a6edd559fed636d93c5133953fc2ed1/.github/ISSUE_TEMPLATE/controller.md) dalla [pagina delle segnalazioni](https://github.com/Craffo/MiVol/issues/new/choose). Chiedere versione, build OS, modalità, uscita, primo passo fallito, risultato manuale e riproducibilità. Oscurare nomi privati, seriali, percorsi, app estranee e payload. Trasformare i casi riproducibili in tracce di regressione prima della chiusura.
 
-## Risultati R00 e A10 · Cambio di uscita
+## Risultati e prove del mixer
 
 **A10 completata sul banco.** Il fader conserva il 20% in tutte le 160 ripetizioni, senza alzare i vecchi canali. Il guadagno viene applicato alle nuove sessioni disponibili. Una scrittura respinta su una sessione in arrivo è segnalata e ritentata, senza riscrivere quella già regolata. Il cambio di uscita non richiama più il ripristino esplicito. Gli output non più predefiniti possono conservare l’attenuazione. I test sintetici usano il percorso audio effettivo e due layer MC con valori MIDI discreti. La verifica hardware resta separata.
 
@@ -1210,7 +1210,7 @@ Il comando `./build.ps1 -Test` esegue le regressioni. Per leggere le sequenze de
 
 ### R00 · Situazione prima della correzione
 
-**R00 completata.** Nel cambio simulato da cuffie a casse, Master app passa dal 20% al 100% durante il ripristino della vecchia uscita. Il difetto è riproducibile nel codice della Beta 4. La correzione è prevista in A10.
+**R00 completata.** Nel cambio simulato da cuffie a casse, Master app passa dal 20% al 100% durante il ripristino della vecchia uscita. Il difetto è riproducibile nel codice della Beta 4. A10 conserva il test come regressione.
 
 ### Risultati sul banco isolato
 
@@ -1246,7 +1246,7 @@ Get-Content trace.txt -Tail 1
 
 Verificato su Windows build 26300. I 1.081 controlli di base sono passati. Una compilazione da archivio del tag con i soli file di test aggiornati e una da copia del workspace hanno prodotto tracce identiche. Il file riporta ogni sequenza una volta dopo aver confrontato dieci ripetizioni. Il risultato OK conferma la riproduzione del difetto della Beta 4. Quando si implementerà A10, gli attesi dovranno diventare quelli di D2.
 
-**Ripristino e prossima finestra.** Nessuna modifica ai sorgenti di prodotto o alle impostazioni. Per escludere la caratterizzazione basta omettere `--r00`. La prossima scheda candidata è A10, con separazione del valore desiderato dal ripristino dei vecchi canali e verifica dei fallimenti parziali. A10 non è avviata.
+**Checkpoint storico R00.** La caratterizzazione iniziale non modificava l’audio o i sorgenti di prodotto. A10 ha successivamente reso obbligatoria la verifica di D2 nella suite standard. Il parametro `--r00` abilita la traccia dettagliata.
 
 ### Protocollo eseguito per R00
 
