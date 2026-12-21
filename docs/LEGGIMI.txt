@@ -1,8 +1,14 @@
 MiVol  |  Windows 10 e 11 x64  |  .NET Framework 4.8
 
-Questa build di sviluppo è successiva alla Beta 4. Usa la stessa cartella
-%LOCALAPPDATA%\MiVol. Prima della prova chiudi la beta dal menu e salva
-una copia della cartella. Esportare il profilo non salva i livelli dei canali.
+Beta 5 per tester. Manca la prova dei dieci cambi tra due uscite fisiche.
+Tieni basso il volume di entrambe le uscite. In caso di salto del volume,
+interrompi la prova. Il fader non protegge dai picchi delle nuove sessioni.
+
+Se aggiorni dalla Beta 4, le due versioni usano la stessa cartella
+%LOCALAPPDATA%\MiVol. Con volume fisico basso chiudi la vecchia versione
+dal menu e salva una copia della cartella. Esportare il profilo non salva
+i livelli dei canali. Se hai attivato l’avvio con Windows, disattivalo
+prima di spostare l’app e riattivalo dalla nuova cartella.
 Per tornare alla Beta 4, ripristina i livelli delle uscite usate con volume
 fisico basso. Chiudi MiVol e conserva a parte channel-levels.json e l'eventuale
 channel-levels.json.v1.bak. La Beta 4 non legge il registro v2.

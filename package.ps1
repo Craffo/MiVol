@@ -1,4 +1,4 @@
-param([string]$Version = '0.6.1-local.2')
+param([string]$Version = '0.6.2-beta.5')
 $ErrorActionPreference = 'Stop'
 if($Version -notmatch '^\d+\.\d+\.\d+(-[a-z]+\.\d+)?$'){ throw 'Invalid version' }
 Push-Location $PSScriptRoot
@@ -6,6 +6,7 @@ try {
     & .\build.ps1 -Test
     $exe = Get-Item -LiteralPath 'bin\MiVol.exe'
     if($exe.VersionInfo.FileVersion -ne (($Version -split '-')[0]+'.0')){throw 'Version mismatch'}
+    if($exe.VersionInfo.ProductVersion -ne $Version){throw 'Prerelease label mismatch'}
     $name = "MiVol-$Version-win-x64"
     $dir = New-Item -ItemType Directory -Force -Path "dist\$name"
     $zip = Join-Path $dir.Parent.FullName "$name.zip"

@@ -2,15 +2,19 @@
 
 **Turn your X-TOUCH MINI into a Windows mixer.** Adjust app volumes without switching windows, map shortcuts and draw LED sequences on the controller. One native Windows executable. Choose English or Italian in the mixer. Press **F1** for setup or **F2** for live MIDI diagnostics.
 
-**New in Beta 4** · Focus an app and hold a knob for one second. Release to assign it or turn while holding to cancel. A short tap toggles mute on release. Undo the last assignment from the tray menu.
+**Assign an app without opening the mixer** · Focus an app and hold a knob for one second. Release to assign it or turn while holding to cancel. A short tap toggles mute on release. Undo the last assignment from the tray menu.
 
-[**Download Beta 4 for Windows x64**](https://github.com/Craffo/MiVol/releases/download/v0.6.1-beta.4/MiVol-0.6.1-beta.4-win-x64.zip) · [English quick start](docs/QUICKSTART.md) · [Release notes and SHA-256](https://github.com/Craffo/MiVol/releases/tag/v0.6.1-beta.4) · [Report a problem](https://github.com/Craffo/MiVol/issues/new/choose)
+[**Download Beta 5 for Windows x64**](https://github.com/Craffo/MiVol/releases/download/v0.6.2-beta.5/MiVol-0.6.2-beta.5-win-x64.zip) · [English quick start](docs/QUICKSTART.md) · [Release notes and SHA-256](https://github.com/Craffo/MiVol/releases/tag/v0.6.2-beta.5) · [Report a problem](https://github.com/Craffo/MiVol/issues/new/choose)
+
+**Beta 5 for testers** keeps the software fader level across output changes, retries late sessions and saves periodic recovery data in the background. **Ten switches between two physical outputs are still pending.** Keep hardware volume low. Back up `%LOCALAPPDATA%\MiVol` before upgrading. [Test checklist](docs/BETA5.md) · [Beta 4 and rollback](https://github.com/Craffo/MiVol/releases/tag/v0.6.1-beta.4)
 
 Windows 10 or 11 x64 · .NET Framework 4.8 · MIT · no installer or telemetry
 
 ## Guida italiana
 
-[**Scarica MiVol 0.6.1 beta 4**](https://github.com/Craffo/MiVol/releases/download/v0.6.1-beta.4/MiVol-0.6.1-beta.4-win-x64.zip). Estrai lo ZIP in una cartella stabile. La beta è priva di firma digitale. Confronta il file con il checksum della release o compila dai sorgenti. Per la prima prova avvia **Prova MIDI.cmd**, poi premi A sul controller. Con **Termina prova** abiliti le azioni reali.
+[**Scarica MiVol 0.6.2 beta 5**](https://github.com/Craffo/MiVol/releases/download/v0.6.2-beta.5/MiVol-0.6.2-beta.5-win-x64.zip). Prima di aggiornare, abbassa il volume fisico, esci dalla versione precedente e salva una copia di `%LOCALAPPDATA%\MiVol`. Estrai lo ZIP in una cartella stabile. La beta è priva di firma digitale. Confronta il file con il checksum della release o compila dai sorgenti. Per la prima prova avvia **Prova MIDI.cmd**, poi premi A sul controller. Con **Termina prova** abiliti le azioni reali.
+
+**Pre-release per tester.** Restano da verificare dieci cambi tra due uscite fisiche. Tieni il volume basso su entrambe e leggi la [procedura di prova e ripristino](docs/BETA5.md).
 
 MiVol collega un controller MIDI ai volumi e alle scorciatoie di Windows. Le manopole regolano app e dispositivi, la pressione attiva il mute e i tasti inviano combinazioni alla finestra in primo piano.
 
@@ -81,7 +85,7 @@ Il riquadro compare per volume e mute comandati da MiVol, anche in background. L
 
 ## Master software e cuffie USB
 
-**Nel codice successivo alla Beta 4** il fader conserva il suo valore anche cambiando uscita. I canali ancora attivi sulla vecchia uscita possono restare attenuati. Per recuperarli, riseleziona l’uscita, riapri le app e porta il fader al 100% con il volume fisico basso. MiVol non sovrascrive i canali ambigui o modificati esternamente. Il registro di recupero v2 è locale. Prima di tornare alla Beta 4 conserva a parte `channel-levels.json` e l’eventuale `.v1.bak`. Le versioni precedenti non leggono il formato v2.
+**Nella Beta 5** il fader conserva il suo valore anche cambiando uscita. I canali ancora attivi sulla vecchia uscita possono restare attenuati. Per recuperarli, riseleziona l’uscita, riapri le app e porta il fader al 100% con il volume fisico basso. MiVol non sovrascrive i canali ambigui o modificati esternamente. Il registro di recupero v2 è locale. Prima di tornare alla Beta 4 conserva a parte `channel-levels.json` e l’eventuale `.v1.bak`. Le versioni precedenti non leggono il formato v2.
 
 Se il volume di Windows cambia solo fra zero e cento, apri **Modifica → Fader → Master software → Diretto → Salva**. Ripeti sull’altro layer se necessario. Windows resta al livello hardware. Il fader riduce il volume dei canali delle sessioni condivise dell’uscita predefinita, mantenendo il bilanciamento e i cursori delle singole app. Il mute del fader usa l’uscita di Windows. Le due assegnazioni condividono lo stesso livello.
 
@@ -182,7 +186,7 @@ Con **Modifica** puoi scegliere lo stile di ogni anello e la spia di ogni tasto.
 
 Il protocollo MC usa CC 48–55 per gli anelli e Note sul canale 1 per tasti e layer. MiVol invia solo le variazioni. Riferimenti tecnici [xtouchmini](https://github.com/walfie/xtouchmini) e [Bome](https://forum.bome.com/t/behringer-x-touch-mini/5124). In caso di riavvio del controller premi A o B. Se le luci restano spente, usa **Ricollega MIDI** nell’area di notifica.
 
-## Supporto MIDI nella versione 0.6.1
+## Supporto MIDI nella versione 0.6.2
 
 ### X-TOUCH MINI in Mackie Control
 
@@ -223,7 +227,7 @@ Il primo comando compila `bin\MiVol.exe` e verifica mappe, messaggi, aggancio, c
 
 Il codice usa WinForms e GDI+ per la superficie, WinMM per l’ingresso MIDI, Core Audio per dispositivi e sessioni e SendInput per le scorciatoie. Il rilevamento MIDI e la scansione audio avvengono in background. Quando la finestra è nascosta e il controller è scollegato, la scansione audio periodica si ferma.
 
-La compilazione locale crea un pacchetto con suffisso `-local.2` tramite `.\package.ps1`. I [banchi del master](tests/bench/README.md) sono facoltativi e usano sessioni simulate. Non fanno parte dell’eseguibile. Consulta le [misure locali e i limiti delle prove](docs/R01.md).
+La compilazione locale crea un pacchetto con suffisso `-beta.5` tramite `.\package.ps1`. I [banchi del master](tests/bench/README.md) sono facoltativi e usano sessioni simulate. Non fanno parte dell’eseguibile. Consulta le [misure locali e i limiti delle prove](docs/R01.md).
 
 [Licenza MIT](LICENSE) · [Roadmap](docs/ROADMAP.md) · [Contribuire](CONTRIBUTING.md)
 
