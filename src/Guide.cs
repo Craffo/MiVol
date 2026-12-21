@@ -240,7 +240,7 @@ namespace MiVol {
                 ledTest.Text=desk.demo<0?L.T("Prova LED · 4 s","Test LEDs · 4 s"):L.T("Ferma prova","End test");
                 status.Width=Px(canTest?415:570);
                 if(page==0) {
-                    var list=m.Ports;
+                    var list=m.Ports.Where(n=>desk.profile.Available(n,-1)).ToArray();
                     if(!input.DroppedDown && (ports==null || !ports.SequenceEqual(list))) {
                         ports=list;input.Items.Clear();input.Items.Add(L.T("Automatico   ·   X-TOUCH MINI","Automatic   ·   X-TOUCH MINI"));
                         input.Items.AddRange(ports);
@@ -292,7 +292,7 @@ namespace MiVol {
                         p.Port=port;p.Slots[8]=a;p.Slots[41]=b;
                         MessageBox.Show(this,e.Message,"MiVol");return;
                     }
-                    if(!p.Slots.Any(s=>s.Target=="softmaster"))desk.audio.Software.Restore(desk.audio.Channels);
+                    if(!p.Bindings.Any(s=>s.Target=="softmaster"))desk.audio.Software.Restore(desk.audio.Channels);
                 }
                 Dismissed=true; Close();
             }

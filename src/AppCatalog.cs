@@ -117,6 +117,7 @@ namespace MiVol {
         public int RemoveUnavailable(Profile profile) {
             int removed=0;
             IEnumerable<Binding> all=profile.Slots;
+            foreach(var extra in profile.Additional)if(extra!=null)all=all.Concat(extra.Items.Select(cell=>cell.Map));
             if(profile.Layout!=null)all=all.Concat(profile.Layout.Items.Select(cell=>cell.Map));
             foreach(var binding in all) {
                 if(Names(binding.Target).Any(k=>!Has(k))) {

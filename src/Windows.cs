@@ -64,7 +64,18 @@ namespace MiVol {
     }
 
     sealed class Midi : IDisposable {
-        readonly AutoResetEvent signal=new AutoResetEvent(false);
+        readonly AutoResetEvent signal;
+        readonly Midi[] children;
+        internal Midi Attach(int slot,Func<bool> wake,IMidiInput driver=null) {
+            var child=new Midi(wake,driver,this);
+            child.Port=CustomPort("");
+            lock(changes) {
+                if(stopping || children[slot]!=null)throw new InvalidOperationException();
+                child.suspended=suspended;
+                Volatile.Write(ref children[slot],child);
+            }
+            return child;
+        }
         readonly object changes=new object();
         readonly Thread thread;
         readonly IMidiInput input;
@@ -91,9 +102,13 @@ namespace MiVol {
             }
             return index;
         }
-        public Midi(Func<bool> wake,IMidiInput driver=null) {
+        public Midi(Func<bool> wake,IMidiInput driver=null):this(wake,driver,null) {}
+        Midi(Func<bool> wake,IMidiInput driver,Midi owner) {
+            signal=owner==null?new AutoResetEvent(false):owner.signal;
             Inbox=new MidiInbox(wake);
             input=driver??new WinMidiInput(Inbox);
+            if(owner!=null)return;
+            children=new Midi[Profile.ExtraCount];
             thread=new Thread(Loop){IsBackground=true,Name="MIDI ports"};
         }
         public void Start(string port) {Port=port;thread.Start();}
@@ -110,17 +125,19 @@ namespace MiVol {
             lock(changes) {
                 if(stopping || value==suspended)return;
                 suspended=value;revision++;Invalidate();
+                if(children!=null)foreach(var child in children)if(child!=null)child.Suspend(value);
                 Status=value?L.T("MIDI sospeso","MIDI suspended"):L.T("Ricerca MIDI…","Scanning MIDI…");
                 signal.Set();
             }
         }
         // Run only on the owning worker. Neither Open nor Close holds the
         // changes lock. A newer connection request always invalidates this one.
-        internal void Poll() {
+        internal void Poll() { Poll(null); }
+        void Poll(string[] sharedNames) {
             int ticket;string desired;bool paused;
             lock(changes) {ticket=revision;desired=Port;paused=suspended || stopping;}
             if(paused){input.Close();return;}
-            var names=input.Devices();
+            var names=sharedNames??input.Devices();
             int index=Resolve(desired,names);
             string match=index>=0?names[index]:null;
             lock(changes) {
@@ -133,7 +150,8 @@ namespace MiVol {
                 if(index==Ambiguous) {
                     uncertain.Add(desired);NeedsConfirmation=true;
                 }
-                if(index>=0 && NeedsConfirmation) {
+                if(desired=="\0")Status=L.T("Seleziona ingresso MIDI","Select MIDI input");
+                else if(index>=0 && NeedsConfirmation) {
                     index=-1;
                     Status=L.T("Conferma con F2 → Ricollega","Confirm with F2 → Reconnect");
                 }
@@ -164,20 +182,42 @@ namespace MiVol {
             }
             input.Close();
         }
+        // All configured inputs share one enumeration, one worker and one wakeup.
+        // Each handle retains its own callback, generation and bounded inbox.
+        internal bool PollAll() {
+            var names=suspended?new string[0]:input.Devices();
+            Poll(names);
+            bool ready=Online || Port=="\0";
+            for(int i=0;i<children.Length;i++) {
+                var child=Volatile.Read(ref children[i]);
+                if(child==null)continue;
+                child.Poll(names);
+                if(!child.Online && child.Port!="\0")ready=false;
+            }
+            return ready;
+        }
+        void CloseAll() {
+            input.Close();
+            foreach(var child in children)if(child!=null)child.input.Close();
+        }
         void Loop() {
             try {
                 while(!stopping) {
-                    Poll();
-                    signal.WaitOne(suspended?Timeout.Infinite:Online?6000:2500);
+                    bool ready=PollAll();
+                    signal.WaitOne(suspended?Timeout.Infinite:ready?6000:2500);
                 }
-            } finally {input.Close();}
+            } finally {CloseAll();}
         }
         public void Dispose() {
             lock(changes) {
                 if(stopping)return;
-                stopping=true;revision++;Invalidate();signal.Set();
+                stopping=true;revision++;Invalidate();
+                foreach(var child in children)if(child!=null) {
+                    lock(child.changes){child.stopping=true;child.revision++;child.Invalidate();}
+                }
+                signal.Set();
             }
-            if(!thread.IsAlive) {input.Close();signal.Dispose();}
+            if(!thread.IsAlive) {CloseAll();signal.Dispose();}
             else if(thread.Join(400))signal.Dispose();
         }
     }
@@ -266,13 +306,13 @@ namespace MiVol {
         public static bool Enabled {
             get {
                 using(var k=Registry.CurrentUser.OpenSubKey(Run))
-                    return k!=null && string.Equals(k.GetValue("MiVol-Preview") as string,
+                    return k!=null && string.Equals(k.GetValue("MiVol-Preview08") as string,
                         Command(Application.ExecutablePath),StringComparison.OrdinalIgnoreCase);
             }
             set {
                 using (var k=Registry.CurrentUser.CreateSubKey(Run)) {
-                    if (value) k.SetValue("MiVol-Preview",Command(Application.ExecutablePath),RegistryValueKind.String);
-                    else k.DeleteValue("MiVol-Preview",false);
+                    if (value) k.SetValue("MiVol-Preview08",Command(Application.ExecutablePath),RegistryValueKind.String);
+                    else k.DeleteValue("MiVol-Preview08",false);
                 }
             }
         }

@@ -15,6 +15,10 @@ $compiler=Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 $root=(Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $exe=Join-Path $out 'FaderBench.exe'
 $sources=Get-ChildItem -LiteralPath (Join-Path $root 'src') -Filter '*.cs' -File | Sort-Object Name
+if (Test-Path (Join-Path $root 'engine/Cargo.toml')) {
+    & (Join-Path $root 'build.ps1')
+    Copy-Item (Join-Path $root 'bin/mivol_engine.dll') $out
+}
 $bench=Join-Path $PSScriptRoot 'FaderBench.cs'
 & $compiler /nologo /codepage:65001 /optimize+ /platform:x64 /warnaserror+ /r:System.Web.Extensions.dll /main:MiVol.FaderBench /target:exe "/out:$exe" $sources.FullName $bench
 if ($LASTEXITCODE) {throw 'Build failed'}

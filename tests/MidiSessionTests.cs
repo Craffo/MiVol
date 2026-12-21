@@ -8,7 +8,8 @@ namespace MiVol {
     partial class Desk {
         sealed class FakeInput:IMidiInput {
             public string[] Inputs=new[]{"Desk"};
-            public string[] Devices(){return Inputs;}
+            public int Scans;
+            public string[] Devices(){Scans++;return Inputs;}
             public int Opens,Starts,Closes,Error,StartError,Index;
             public uint Token;
             public Action Opening;

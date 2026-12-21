@@ -53,7 +53,9 @@ namespace MiVol {
             b.FlatAppearance.BorderSize=0; b.Click+=click; return b;
         }
         void Add(string caption,string id) { choices.Items.Add(new Option {Caption=caption,Id=id}); }
-        public Editor(Profile p,int slot,Audio a,Midi m,Action<IWin32Window> overlay=null) {
+        readonly bool draftOnly;
+        public Editor(Profile p,int slot,Audio a,Midi m,Action<IWin32Window> overlay=null,bool draft=false) {
+            draftOnly=draft;
             profile=p; index=slot; midi=m;
             Font=new Font("Segoe UI",10); BackColor=Color.FromArgb(22,25,30); ForeColor=Color.WhiteSmoke;
             FormBorderStyle=FormBorderStyle.FixedDialog; MinimizeBox=MaximizeBox=ShowInTaskbar=false;
@@ -64,7 +66,7 @@ namespace MiVol {
                 Text=L.T("MiVol   /   Impostazioni","MiVol   /   Settings");
                 Caption(L.T("Ingresso MIDI","MIDI input"),16); ports=List(46);
                 ports.Items.Add(p.Custom?L.T("Seleziona ingresso MIDI","Select MIDI input"):L.T("Automatico   ·   X-TOUCH MINI","Automatic   ·   X-TOUCH MINI"));
-                ports.Items.AddRange(m.Ports);
+                ports.Items.AddRange(m.Ports.Where(n=>p.Available(n,-1)).ToArray());
                 if(p.CurrentPort!="" && !ports.Items.Contains(p.CurrentPort)) ports.Items.Add(p.CurrentPort);
                 ports.SelectedIndex=p.CurrentPort==""?0:ports.Items.IndexOf(p.CurrentPort);
                 startup=Place(new CheckBox {Text=L.T("Avvia con Windows in background","Start in the background with Windows")},26,89,438,31);
@@ -217,7 +219,9 @@ namespace MiVol {
                 if(checkingImport || dlg.ShowDialog(this)!=DialogResult.OK)return;
                 try {
                     imported=Profile.Load(dlg.FileName);
-                    ports.Items[0]=imported.Custom?L.T("Seleziona ingresso MIDI","Select MIDI input"):L.T("Automatico   ·   X-TOUCH MINI","Automatic   ·   X-TOUCH MINI");
+                    ports.Items.Clear();
+                    ports.Items.Add(imported.Custom?L.T("Seleziona ingresso MIDI","Select MIDI input"):L.T("Automatico   ·   X-TOUCH MINI","Automatic   ·   X-TOUCH MINI"));
+                    ports.Items.AddRange(midi.Ports.Where(n=>imported.Available(n,-1)).ToArray());
                     if(imported.CurrentPort!="" && !ports.Items.Contains(imported.CurrentPort)) ports.Items.Add(imported.CurrentPort);
                     ports.SelectedIndex=imported.CurrentPort==""?0:ports.Items.IndexOf(imported.CurrentPort);
                     checkingImport=true; message.Text=L.T("Controllo delle app su questo PC…","Checking apps on this PC…");
@@ -238,11 +242,11 @@ namespace MiVol {
             string port=profile.Port;
             int version=profile.Version;
             var oldLayout=profile.Layout==null?null:profile.Layout.Copy();
-            var oldLights=profile.Lights;
+            var oldLights=profile.Lights;var oldAdditional=profile.Additional;
             var snapshot=profile.Slots.Select(s=>s.Copy()).ToArray();
             try {
                 if(index<0) {
-                    if(imported!=null) { profile.Port=imported.Port;profile.Layout=imported.Layout;profile.Version=imported.Version; profile.Lights=imported.Lights; profile.Slots=imported.Slots; }
+                    if(imported!=null) { profile.Additional=imported.Additional;profile.Port=imported.Port;profile.Layout=imported.Layout;profile.Version=imported.Version; profile.Lights=imported.Lights; profile.Slots=imported.Slots; }
                     profile.CurrentPort=ports.SelectedIndex==0?"":ports.Text;
                 } else {
                     string target=((Option)choices.SelectedItem).Id;
@@ -265,10 +269,11 @@ namespace MiVol {
                         Target=target,Input=input,Mode=!dial||modes.SelectedIndex==0?"Pickup":modes.SelectedIndex==1?"Direct":"Relative" });
                 }
                 if(index<0 && startup.Enabled && startup.Checked!=Startup.Enabled) Startup.Enabled=startup.Checked;
-                if(index>=0 || imported!=null || (oldLayout!=null && oldLayout.Enabled?oldLayout.Port:port)!=profile.CurrentPort) profile.Save(Profile.PathName);
+                if(draftOnly)profile.Validate();
+                else if(index>=0 || imported!=null || (oldLayout!=null && oldLayout.Enabled?oldLayout.Port:port)!=profile.CurrentPort) profile.Save(Profile.PathName);
                 Loaded=imported!=null;
                 DialogResult=DialogResult.OK;
-            } catch(Exception e) { profile.Layout=oldLayout;profile.Version=version;profile.Port=port; profile.Lights=oldLights; profile.Slots=snapshot; message.Text=e.Message; }
+            } catch(Exception e) { profile.Additional=oldAdditional;profile.Layout=oldLayout;profile.Version=version;profile.Port=port; profile.Lights=oldLights; profile.Slots=snapshot; message.Text=e.Message; }
         }
     }
 }

@@ -1,8 +1,19 @@
-name: Windows
+name: MiVol
 on: [push, pull_request]
 permissions:
   contents: read
 jobs:
+  engine:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: cargo test --locked --manifest-path engine/Cargo.toml
   test:
     runs-on: windows-latest
     steps:
@@ -19,4 +30,6 @@ jobs:
           $expected = (Get-Content "$($zip.FullName).sha256").Split(' ')[0]
           if ((Get-FileHash $zip.FullName).Hash -ne $expected) { throw 'Checksum mismatch' }
           Expand-Archive $zip.FullName unpacked
-          if ((Get-FileHash unpacked/MiVol.exe).Hash -ne (Get-FileHash bin/MiVol.exe).Hash) { throw 'Binary mismatch' }
+          foreach ($binary in 'MiVol.exe', 'mivol_engine.dll') {
+            if ((Get-FileHash "unpacked/$binary").Hash -ne (Get-FileHash "bin/$binary").Hash) { throw 'Binary mismatch' }
+          }

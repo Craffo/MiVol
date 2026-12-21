@@ -246,16 +246,25 @@ namespace MiVol {
         [STAThread] static int Main(string[] args) {
             Profile.DataDirectory=Path.Combine(Path.GetTempPath(),"MiVol.Tests."+Guid.NewGuid().ToString("N"));
             try {
+                Check(Engine.Compatible(),"Engine ABI");
+                if(args.Length==2 && args[0]=="--bench-inputs") {
+                    benchInputs=int.Parse(args[1]);
+                    if(benchInputs<1 || benchInputs>4)throw new ArgumentOutOfRangeException();
+                    SilentSession();return 0;
+                }
                 if(args.Length==1 && args[0]=="--r00") {
                     OutputChangeTests.Run(true);
                     return 0;
                 }
-                Logic(); LightTests(); SequenceTests(); InterfaceLogic(); LayoutLogic(); LibraryLogic(); QuickLogic(); MidiSessionTests();
+                Logic(); LightTests(); SequenceTests(); InterfaceLogic(); LayoutLogic(); LibraryLogic(); QuickLogic(); MidiSessionTests(); MultiLogic();
                 OutputChangeTests.Run(false);
                 OutputChangeTests.Recovery();
                 Compatibility(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"..","tests","fixtures","v1"));
+                if(args.Contains("--desktop"))Application.EnableVisualStyles();
+                // The desktop test shuts down its STA message loop. Exercise the
+                // real silent session before that shutdown so queued MIDI can run.
+                if(args.Contains("--audio"))SilentSession();
                 if(args.Contains("--desktop")) {DesktopTest(); QuickDesktop();}
-                if(args.Contains("--audio")) SilentSession();
                 Console.WriteLine("OK - "+checks+" checks"); return 0;
             } catch(Exception e) { Console.Error.WriteLine(e); return 1; }
         }
@@ -281,6 +290,7 @@ namespace MiVol {
                     }
                     var original=d.audio.Read(id); Check(original!=null,"Missing test session");
                     try {
+                        if(benchInputs>0){BenchmarkInputs(d,id);return;}
                         var ch=d.audio.OwnChannel;
                         Check(ch!=null,"Test session channel control missing");
                         uint channels; ch.Count(out channels);
@@ -402,6 +412,7 @@ namespace MiVol {
                         var rect=d.grid.Cells[7];
                         d.DragBoard(7,rect.Bottom-74-(rect.Height-134)*.25f);
                         Check(Math.Abs(d.audio.Read(id).Value-.25f)<.001f,"Custom mouse fader uses visible track");
+                        MultiAudio(d,id);
                     } finally {
                         d.audio.Write(id,original.Value,original.Muted); sound.Stop();
                     }
@@ -409,8 +420,7 @@ namespace MiVol {
             }
         }
         static void DesktopTest() {
-            Application.EnableVisualStyles();
-            MidiSessionDesktop();
+            MidiSessionDesktop(); MultiDesktop();
             using(var d=new Desk(true))
             using(var clock=new System.Windows.Forms.Timer {Interval=100}) {
                 // Keep this test isolated from physical MIDI hardware.

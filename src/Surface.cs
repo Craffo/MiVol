@@ -60,7 +60,7 @@ namespace MiVol {
         void Heading(string label,int y,string hint) {
             TextAt(label,32,y,195,20,Ink,"bold",false);
             if(focusId>=0 && y==122)hint=L.T("Invio per modificare  ·  Spazio per mute  ·  ↑ ↓ per il volume","Enter to edit  ·  Space to mute  ·  ↑ ↓ for volume");
-            TextAt(hint,178,y,y==122?410:551,14,Dim,"regular",false);
+            TextAt(hint,178,y,y==122?263:551,14,Dim,"regular",false);
         }
         protected override void OnPaint(PaintEventArgs e) {
             g=e.Graphics; g.Clear(Bg);
@@ -96,7 +96,8 @@ namespace MiVol {
             Line(Edge,1,0,86,W,86);
             Heading("Mixer",122,monitor?L.T("Solo MIDI   ·   L’audio resta invariato","MIDI only   ·   Audio stays unchanged"):
                 editing?L.T("Seleziona un controllo da configurare","Choose a control to configure"):
-                L.T("Trascina per il volume   ·   Clic destro per configurare","Drag for volume   ·   Right-click to configure"));
+                L.T("Trascina o usa il clic destro","Drag or right-click to edit"));
+            Tool(115,447,144,L.T("Controller","Controllers"),"F4");
             Tool(112,600,128,"Layout","F3");
             Tool(109,737,123,L.T("Guida","Setup"),"F1");
             Tool(110,869,158,L.T("Diagnostica","Diagnostics"),"F2");
@@ -221,6 +222,7 @@ namespace MiVol {
         int Hit(PointF p) {
             float x=p.X,y=p.Y;
             if(y>=104 && y<=140) {
+                if(x>=447 && x<=591)return 115;
                 if(x>=600 && x<=728)return 112;
                 if(x>=737 && x<=860)return 109;
                 if(x>=869 && x<=1027)return 110;

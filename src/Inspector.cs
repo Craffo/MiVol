@@ -18,7 +18,7 @@ namespace MiVol {
 
         void SetMonitor(bool enabled) {
             if(monitor && !enabled && !profile.Bindings.Any(b=>b.Target=="softmaster"))audio.Software.Restore(audio.Channels);
-            midi.Inbox.DiscardPending();
+            midi.Inbox.DiscardPending();DiscardExtras();
             monitor=enabled;editing=false;drag=-1;Capture=false;ResetInput();
             Say(monitor?L.T("Prova MIDI   ·   Muovi o premi un controllo.","MIDI test   ·   Move or press a control."):
                 L.T("Prova terminata   ·   Mixer e scorciatoie attivi.","Test ended   ·   Mixer and shortcuts active."));
@@ -46,22 +46,23 @@ namespace MiVol {
             sealed class Entry {
                 public string Time,Input,Route,Outcome,ShortInput,ShortRoute,Signal;
                 public uint Session;
+                public int Port;
                 public bool Release,Warning;
                 public override string ToString() {return Time+"    "+Input+"    "+Route+"    "+Outcome;}
             }
             readonly Queue<Entry> pending=new Queue<Entry>(Limit);
-            readonly Label info,mode,summary,description,transport;
+            readonly Label info,mode,summary,description,transport,performance;
             readonly Button pause,test;
             readonly ListBox history;
             int total;
             Entry latest;
-            public Inspector(Desk d):base(d,778,559,100) {
+            public Inspector(Desk d):base(d,778,598,100) {
                 Text="MiVol   /   "+L.T("Diagnostica","Diagnostics");
                 LineOfText(L.T("Diagnostica MIDI","MIDI diagnostics"),23,16,240,40,Ink,2);
                 ActionButton(L.T("Resoconto","Report"),277,19,128,ShowReport);
                 pause=ActionButton("",414,19,116,delegate{Paused=!Paused;RefreshLive();});
                 ActionButton(L.T("Pulisci","Clear"),539,19,90,Clear);
-                ActionButton(L.T("Ricollega","Reconnect"),638,19,116,delegate{d.Reconnect(d.ActivePort,true);});
+                ActionButton(L.T("Ricollega","Reconnect"),638,19,116,delegate{d.ReconnectAll(true);});
                 info=LineOfText("",23,64,730,26,Dim,1);
                 mode=LineOfText("",23,98,546,28,Mint,1);
                 test=ActionButton("",580,94,174,delegate{d.SetMonitor(!d.monitor);RefreshLive();});
@@ -88,9 +89,10 @@ namespace MiVol {
                 };
                 history.SelectedIndexChanged+=delegate{if(history.SelectedItem!=null)Detail((Entry)history.SelectedItem);};
                 transport=LineOfText("",23,456,730,31,Dim,1);
+                performance=LineOfText("",23,488,730,31,Mint,1);
                 LineOfText(L.T("64 eventi in memoria. «Inviato» conferma l’invio, non l’esecuzione nell’app.",
-                    "64 events in memory. Sent means dispatched. The app may still ignore it."),23,505,603,36,Dim,1);
-                ActionButton(L.T("Chiudi","Close"),638,505,116,Close);
+                    "64 events in memory. Sent means dispatched. The app may still ignore it."),23,544,603,36,Dim,1);
+                ActionButton(L.T("Chiudi","Close"),638,544,116,Close);
                 pulse.Tick+=delegate {RefreshLive();}; Clear();pulse.Start();
             }
             void Cell(DrawItemEventArgs e,string text,int x,int w,Color color) {
@@ -107,11 +109,11 @@ namespace MiVol {
                     "Use MIDI test to check input without changing volume or sending shortcuts.");
                 RefreshLive();
             }
-            public void Unsupported(int data) {
+            public void Unsupported(int data,ExtraInput extra=null) {
                 var address=(data&255).ToString("X2")+" "+((data>>8)&127).ToString("X2");
                 if((data&0xf0)!=0xc0 && (data&0xf0)!=0xd0)address+=" "+((data>>16)&127).ToString("X2");
                 Add(new Entry{Input=address,ShortInput=address,Signal="ignored",Route="—",ShortRoute="—",Warning=true,
-                    Outcome=desk.profile.Custom?L.T("Usa Note, CC o Pitch Bend.","Use Note, CC or Pitch Bend."):L.T("Messaggio MIDI ignorato. Usa Note o CC.","MIDI message ignored. Use Note or CC.")});
+                    Outcome=extra!=null || desk.profile.Custom?L.T("Usa Note, CC o Pitch Bend.","Use Note, CC or Pitch Bend."):L.T("Messaggio MIDI ignorato. Usa Note o CC.","MIDI message ignored. Use Note or CC.")},extra);
             }
             public void Record(Packet p) {
                 var d=desk;
@@ -144,8 +146,23 @@ namespace MiVol {
                     ShortInput=(p.Physical??p.Input)+" ["+value+"]",ShortRoute=route.Split('·')[0],
                     Route=route,Outcome=result,Release=release && Result==null,Warning=warning});
             }
-            void Add(Entry item) {
-                item.Session=desk.midi.Inbox.State.Session;
+            public void RecordExtra(ExtraInput extra,Packet p,int index) {
+                var cell=index<0?null:extra.Layout.Items[index];
+                bool release=!p.Press && (cell==null?p.Input.StartsWith("Note:"):!cell.Continuous);
+                string address=p.Input+" ["+p.Value+"]";
+                string label=cell==null?L.T("Non assegnato","Unmapped"):cell.Map.Name==""?cell.Caption:cell.Map.Name;
+                string result=release?L.T("Rilascio","Release"):cell==null || cell.Map.Target==""?
+                    L.T("Configura con F4","Configure in F4"):desk.monitor?L.T("Prova MIDI","MIDI test"):
+                    Result??L.T("Pressione ripetuta ignorata","Repeated press ignored");
+                Add(new Entry{Input=address,ShortInput=address,ShortRoute=label,
+                    Route=label+(cell==null?"":"   ·   "+cell.Map.Target),Outcome=result,Release=release,
+                    Signal=cell==null?"unmapped":cell.Continuous?"continuous":release?"button up":"button down",
+                    Warning=cell==null || cell.Map.Target==""},extra);
+            }
+            void Add(Entry item,ExtraInput extra=null) {
+                item.Port=extra==null?1:extra.Slot+2;
+                item.Session=(extra==null?desk.midi:extra.Midi).Inbox.State.Session;
+                item.ShortRoute="IN "+item.Port+"   /   "+item.ShortRoute;
                 item.Time=DateTime.Now.ToString("HH:mm:ss.fff");
                 if(pending.Count==Limit)pending.Dequeue();
                 pending.Enqueue(item);total++;
@@ -160,13 +177,19 @@ namespace MiVol {
                 text.AppendLine((desk.midi.Online?"Online":"Offline")+" | "+
                     (desk.profile.Custom?"Custom layout":"X-TOUCH MINI layout")+" | "+
                     (desk.monitor?"MIDI test":"Mixer")+(desk.midi.NeedsConfirmation?" | Ambiguous input":""));
-                text.AppendLine("Session "+stats.Session+" | Queue "+stats.Pending+" | Peak "+stats.Peak+
+                text.AppendLine("IN 1 | Session "+stats.Session+" | Queue "+stats.Pending+" | Peak "+stats.Peak+
                     " | Stale "+stats.Stale+" | Cancelled "+stats.Cancelled+" | Overflows "+stats.Overruns);
+                foreach(var e in desk.extras)if(e!=null && e.Layout!=null) {
+                    var q=e.Midi.Inbox.State;
+                    text.AppendLine("IN "+(e.Slot+2)+(e.Midi.Online?" Online":" Offline")+
+                        (e.Midi.NeedsConfirmation?" Ambiguous":"")+" | Session "+q.Session+" | Queue "+q.Pending+
+                        " | Peak "+q.Peak+" | Stale "+q.Stale+" | Cancelled "+q.Cancelled+" | Overflows "+q.Overruns);
+                }
                 text.AppendLine();
                 text.AppendLine("Recent events (oldest first)");
                 for(int i=history.Items.Count-1;i>=0;i--) {
                     var item=(Entry)history.Items[i];
-                    text.AppendLine("#"+item.Session+"  "+item.ShortInput+"  "+item.Signal);
+                    text.AppendLine("#"+item.Port+"."+item.Session+"  "+item.ShortInput+"  "+item.Signal);
                 }
                 if(history.Items.Count==0)text.AppendLine("No events recorded.");
                 return text.ToString();
@@ -175,25 +198,55 @@ namespace MiVol {
                 using(var window=new ReportWindow(desk,ReportText()))window.ShowDialog(this);
             }
             void Detail(Entry item) {
-                summary.Text=item.Time+"     "+item.Input+"     "+item.Route;
+                summary.Text="IN "+item.Port+"   /   "+item.Time+"     "+item.Input+"     "+item.Route;
                 description.ForeColor=item.Warning?Amber:Dim;
                 description.Text=item.Outcome;
             }
+            long sampleTime=-1;
+            double processTime;
+            string cpu="…";
+            void SamplePerformance() {
+                long now=desk.uptime.ElapsedMilliseconds;
+                if(sampleTime>=0 && now-sampleTime<1000)return;
+                using(var process=System.Diagnostics.Process.GetCurrentProcess()) {
+                    double busy=process.TotalProcessorTime.TotalMilliseconds;
+                    if(sampleTime>=0)cpu=((busy-processTime)*100/((now-sampleTime)*Environment.ProcessorCount)).ToString("0.00")+"%";
+                    sampleTime=now;processTime=busy;
+                    var samples=new List<long>(desk.midi.Inbox.Samples());
+                    foreach(var extra in desk.extras)if(extra!=null && extra.Layout!=null)samples.AddRange(extra.Midi.Inbox.Samples());
+                    var times=samples.ToArray();Array.Sort(times);
+                    performance.Text="CPU "+cpu+"   /   RAM "+(process.WorkingSet64/1048576.0).ToString("0.0")+" MiB   /   "+
+                        L.T("MIDI → fine gestione","MIDI → dispatch end")+
+                        (times.Length==0?"   —":"   p50 "+MidiInbox.Percentile(times,.5).ToString("0.00")+
+                        "   p95 "+MidiInbox.Percentile(times,.95).ToString("0.00")+" ms");
+                }
+            }
             public void RefreshLive() {
+                SamplePerformance();
                 var d=desk;
                 var stats=d.midi.Inbox.State;
-                transport.ForeColor=stats.Overruns!=0 || d.midi.NeedsConfirmation?Amber:Dim;
-                transport.Text=d.midi.NeedsConfirmation?L.T("Lascia collegato solo il controller desiderato, verifica la porta e premi Ricollega.","Keep only the intended controller connected, verify the input, then press Reconnect."):
-                    L.T("Sessione ","Session ")+stats.Session+
+                bool uncertain=d.midi.NeedsConfirmation;
+                int online=d.midi.Online?1:0,configured=1;
+                foreach(var e in d.extras)if(e!=null && e.Layout!=null) {
+                    var other=e.Midi.Inbox.State;configured++;
+                    if(e.Midi.Online)online++;
+                    uncertain|=e.Midi.NeedsConfirmation;
+                    stats.Overruns+=other.Overruns;stats.Pending+=other.Pending;
+                    stats.Cancelled+=other.Cancelled;stats.Stale+=other.Stale;
+                    stats.Peak=Math.Max(stats.Peak,other.Peak);
+                }
+                transport.ForeColor=stats.Overruns!=0 || uncertain?Amber:Dim;
+                transport.Text=uncertain?L.T("Lascia collegato solo il controller desiderato, verifica la porta e premi Ricollega.","Keep only the intended controller connected, verify the input, then press Reconnect."):
+                    (configured>1?online+" / "+configured+" online":L.T("Sessione ","Session ")+stats.Session)+
                     L.T("    /    Coda ","    /    Queue ")+stats.Pending+" · "+L.T("picco ","peak ")+stats.Peak+
                     L.T("    /    Scartati ","    /    Discarded ")+(stats.Cancelled+stats.Stale)+
                     L.T("    /    Saturazioni ","    /    Overflows ")+stats.Overruns;
-                info.Text=d.midi.Status+(d.profile.Custom?"   ·   MIDI":(d.mackie?"   ·   MC":d.standard?"   ·   Standard":"")+"      /      LED   "+d.ledCaption)+
+                info.Text=(configured>1?"IN 1   /   ":"")+d.midi.Status+(d.profile.Custom?"   ·   MIDI":(d.mackie?"   ·   MC":d.standard?"   ·   Standard":"")+"      /      LED   "+d.ledCaption)+
                     (d.audio.FixedVolume?"      /      "+L.T("Volume fisso","Fixed volume"):String.IsNullOrEmpty(d.audio.MasterName)?"":"      /      "+d.audio.MasterName);
                 pause.Text=Paused?L.T("Riprendi","Resume"):L.T("Pausa","Pause");
                 test.Text=d.monitor?L.T("Termina prova","End MIDI test"):L.T("Prova MIDI","MIDI test");
                 mode.ForeColor=d.monitor||Paused?Amber:Mint;
-                mode.Text=(Paused?L.T("REGISTRO IN PAUSA","LOG PAUSED"):d.midi.Online?"LIVE":"OFFLINE")+"    /    "+total+
+                mode.Text=(Paused?L.T("REGISTRO IN PAUSA","LOG PAUSED"):d.AnyOnline?"LIVE":"OFFLINE")+"    /    "+total+
                     "    /    "+(d.inDialog?"EDITOR":d.monitor?L.T("PROVA MIDI","MIDI TEST"):L.T("AZIONI ATTIVE","ACTIONS ACTIVE"));
                 if(pending.Count==0)return;
                 history.BeginUpdate();

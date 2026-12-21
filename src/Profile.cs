@@ -16,6 +16,22 @@ namespace MiVol {
     public class Profile {
         public int Version = 1;
         public ControlLayout Layout;
+        internal const int ExtraCount=3;
+        public ControlLayout[] Additional=new ControlLayout[ExtraCount];
+        internal int Schema {get{return Additional.Any(x=>x!=null)?3:Layout==null?1:2;}}
+        internal bool Available(string name,int except) {
+            if(String.IsNullOrWhiteSpace(name) || name.IndexOf('\0')>=0)return false;
+            if(except>=0 && (String.Equals(name,CurrentPort,StringComparison.OrdinalIgnoreCase) ||
+                (!Custom && Port=="" && Midi.IsMini(name))))return false;
+            for(int i=0;i<ExtraCount;i++)
+                if(i!=except && Additional[i]!=null && String.Equals(Additional[i].Port,name,StringComparison.OrdinalIgnoreCase))return false;
+            return true;
+        }
+        internal void SaveAdditional(int slot,ControlLayout layout) {
+            var old=Additional[slot];int version=Version;
+            try { Additional[slot]=layout;Version=Schema;Save(PathName); }
+            catch {Additional[slot]=old;Version=version;throw;}
+        }
         internal bool Custom { get {return Layout!=null && Layout.Enabled;} }
         internal string CurrentPort {
             get {return Custom?Layout.Port:Port;}
@@ -27,7 +43,10 @@ namespace MiVol {
             if(Custom)Layout.Items[index].Map=map;else Slots[index]=map;
         }
         internal IEnumerable<Binding> Bindings {
-            get {return Custom?Layout.Items.Select(cell=>cell.Map):Slots;}
+            get {
+                foreach(var map in Custom?Layout.Items.Select(cell=>cell.Map):Slots)yield return map;
+                foreach(var layout in Additional)if(layout!=null)foreach(var cell in layout.Items)yield return cell.Map;
+            }
         }
         internal string LabelAt(int index) {
             var name=L.Label(At(index));
@@ -36,7 +55,7 @@ namespace MiVol {
         public Lighting Lights=new Lighting();
         public string Port = "";
         public Binding[] Slots = new Binding[66];
-        internal static string DataDirectory=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"MiVol-Preview");
+        internal static string DataDirectory=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"MiVol-Preview08");
         public static string PathName {
             get { return Path.Combine(DataDirectory,"profile.json"); }
         }
@@ -73,7 +92,15 @@ namespace MiVol {
             if(Lights==null) Lights=new Lighting();
             Lights.Validate();
             if(Layout!=null)Layout.Validate();
-            if (Version != (Layout==null?1:2) || Slots == null || Slots.Length != 66 || Port == null) throw new InvalidDataException(L.T("Profilo incompatibile.","Incompatible profile."));
+            if(Additional==null || Additional.Length!=ExtraCount)throw new InvalidDataException("MIDI inputs");
+            for(int i=0;i<Additional.Length;i++) {
+                var extra=Additional[i];
+                if(extra==null)continue;
+                if(!extra.Enabled || !Available(extra.Port,i))throw new InvalidDataException(
+                    L.T("Scegli una porta diversa per ciascun controller.","Choose a distinct port for each controller."));
+                extra.Validate();
+            }
+            if (Version != Schema || Slots == null || Slots.Length != 66 || Port == null) throw new InvalidDataException(L.T("Profilo incompatibile.","Incompatible profile."));
             var seen = new HashSet<string>();
             foreach (Binding s in Slots) {
                 if (s == null || s.Target == null || s.Name == null || s.Input == null || (s.Input != "" && !seen.Add(s.Input)))
@@ -105,46 +132,9 @@ namespace MiVol {
         public string Physical;
         public int? Step, Bank;
         internal static readonly int[] Pads={89,90,40,41,42,43,44,45,87,88,91,92,86,93,94,95};
-        // Normalize X-TOUCH MINI Mackie controls onto the existing two-bank profile.
-        // LED feedback runs separately and never switches modes.
-        public static Packet Decode(int data,bool mini,int bank) {
-            int status=data&255, number=(data>>8)&127, v=(data>>16)&127;
-            if(!mini) return Decode(data);
-            if(status==0xe8) return new Packet {
-                Physical="Pitch 9", Input="CC:11:"+(9+bank), Value=v, Press=v>0
-            };
-            if(status==0xb0 && number>=16 && number<=23) {
-                int step=v&63;
-                if(step==0) return null;
-                return new Packet { Physical="CC 1/"+number, Input="CC:11:"+(number-15+10*bank),
-                    Value=v, Press=true, Step=v>=64?-step:step };
-            }
-            if(status==0x90 || status==0x80) {
-                bool down=status==0x90 && v!=0;
-                string physical="Note 1/"+number;
-                if(number==84 || number==85) return new Packet {
-                    Physical=physical, Bank=number-84, Press=down, Value=v
-                };
-                int pad=Array.IndexOf(Pads,number);
-                int pos=number>=32 && number<=39?number-32:pad>=0?8+pad:-1;
-                if(pos>=0) return new Packet { Physical=physical, Input="Note:11:"+(24*bank+pos),
-                    Value=down?v:0, Press=down };
-            }
-            return Decode(data);
-        }
-        // Generic mode reads the wire address, even on a Mini. Preserve the high
-        // seven bits of pitch bend for the existing volume path.
-        public static Packet Universal(int data) {
-            if((data&240)!=224)return Decode(data);
-            int v=(data>>16)&127;
-            return new Packet{Input="Pitch:"+(1+(data&15))+":0",Value=v,Press=v!=0};
-        }
-        public static Packet Decode(int data) {
-            int type = data & 240, n = (data >> 8)&127, v = (data >> 16)&127;
-            if (type != 176 && type != 144 && type != 128) return null;
-            return new Packet {Input = (type == 176 ? "CC:" : "Note:") + (1+(data&15)) + ":" + n,
-                Value = type==128 ? 0 : v, Press = v>0 && type!=128};
-        }
+        public static Packet Decode(int data,bool mini,int bank) {return Engine.Decode(data,mini?1u:0u,bank);}
+        public static Packet Universal(int data) {return Engine.Decode(data,2,0);}
+        public static Packet Decode(int data) {return Engine.Decode(data,0,0);}
     }
     class Pickup {
         float? previous, last;

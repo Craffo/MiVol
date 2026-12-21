@@ -5,6 +5,13 @@ try {
     $compiler = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
     if (!(Test-Path -LiteralPath $compiler)) { throw 'Windows x64 with .NET Framework 4.8 required' }
     New-Item -ItemType Directory -Force -Path bin | Out-Null
+    if ($Test -or $Desktop -or $AudioTest) {
+        & cargo test --locked --manifest-path engine/Cargo.toml
+        if ($LASTEXITCODE) { throw 'Engine tests failed' }
+    }
+    & cargo rustc --locked --release --lib --manifest-path engine/Cargo.toml --target-dir engine/target -- -C target-feature=+crt-static
+    if ($LASTEXITCODE) { throw 'Engine build failed' }
+    Copy-Item -LiteralPath 'engine/target/release/mivol_engine.dll' -Destination bin -Force
     $flags = @('/nologo','/codepage:65001','/optimize+','/platform:x64','/warnaserror+','/r:System.Web.Extensions.dll','/win32icon:src\MiVol.ico')
     foreach ($profile in Get-ChildItem -LiteralPath profiles -Filter '*.mivol.json' -File | Sort-Object Name) {
         $flags += "/resource:$($profile.FullName),Controllers.$($profile.Name)"

@@ -13,9 +13,10 @@ namespace MiVol {
         bool sleeping;
         [DllImport("user32.dll")] static extern bool PostMessage(IntPtr hwnd,int message,IntPtr w,IntPtr l);
 
-        bool WakeMidi() {
+        bool WakeMidi() {return WakePort(0);}
+        bool WakePort(int slot) {
             IntPtr target=Interlocked.CompareExchange(ref midiWindow,IntPtr.Zero,IntPtr.Zero);
-            return target!=IntPtr.Zero && PostMessage(target,MidiReady,IntPtr.Zero,IntPtr.Zero);
+            return target!=IntPtr.Zero && PostMessage(target,MidiReady+slot,IntPtr.Zero,IntPtr.Zero);
         }
         protected override void OnHandleDestroyed(EventArgs e) {
             Interlocked.Exchange(ref midiWindow,IntPtr.Zero);
@@ -27,7 +28,7 @@ namespace MiVol {
         }
         void PowerChange(bool suspend) {
             if(sleeping==suspend)return;
-            sleeping=suspend;midi.Suspend(suspend);
+            sleeping=suspend;midi.Suspend(suspend);DiscardExtras();
             StopFeedback();ResetInput();CheckConnection();
             if(!suspend)nextScan=DateTime.MinValue;
         }

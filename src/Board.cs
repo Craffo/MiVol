@@ -29,7 +29,7 @@ namespace MiVol {
         void ShowPage(int next) {
             if(grid==null || next<0 || next>=grid.Pages || (page==next && pageOrder!=null))return;
             page=next;drag=focusId=hover=-1;Capture=false;
-            var ids=new List<int>{109,110,111,112,105,104,101};
+            var ids=new List<int>{109,110,111,112,115,105,104,101};
             for(int i=grid.Starts[page];i<grid.Starts[page+1];i++)ids.Add(200+i);
             ids.Add(108);
             if(page>0)ids.Add(113);

@@ -41,12 +41,18 @@ namespace MiVol {
             int selected,origin=-1,over=-1;
             bool updating,learning;
             int Current {get{return model.PageOf(selected);}}
-            public LayoutWindow(Desk d):base(d,912,654,350) {
+            internal readonly Midi Source;
+            readonly int slot;
+            Editor assignment;
+            public LayoutWindow(Desk d,int extra=-1):base(d,912,654,350) {
+                slot=extra;
+                Source=slot<0?d.midi:d.Extra(slot).Midi;
+                var saved=slot<0?d.profile.Layout:d.profile.Additional[slot];
                 Text="MiVol   /   Layout MIDI";
-                draft=d.profile.Layout==null?ControlLayout.Create(5,0,3):d.profile.Layout.Copy();
-                autoSelect=draft.Port=="";autoFill=d.profile.Layout==null;
+                draft=saved==null?ControlLayout.Create(5,0,3):saved.Copy();
+                autoSelect=draft.Port=="";autoFill=saved==null;
                 ActionButton(L.T("Libreria","Library"),358,16,158,OpenLibrary).ForeColor=Mint;
-                LineOfText(L.T("Il tuo controller","Your controller"),24,13,340,43,Ink,2);
+                LineOfText(slot<0?L.T("Il tuo controller","Your controller"):"IN 0"+(slot+2)+"   /   Layout MIDI",24,13,340,43,Ink,2);
                 ports=Put(new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList,FlatStyle=FlatStyle.Flat,
                     BackColor=Panel,ForeColor=Ink,AccessibleName=L.T("Ingresso MIDI","MIDI input")},534,21,354,32);
                 ports.DrawMode=DrawMode.OwnerDrawFixed;ports.ItemHeight=Px(26);
@@ -59,7 +65,7 @@ namespace MiVol {
                 ports.SelectedIndexChanged+=delegate {
                     if(updating || ports.SelectedIndex<0)return;
                     draft.Port=ports.SelectedIndex==0?"":ports.Text;
-                    autoSelect=false;learning=false;Recognize();desk.Reconnect(Midi.CustomPort(draft.Port));RefreshSelection();
+                    autoSelect=false;learning=false;Recognize();SelectPort(true);RefreshSelection();
                 };
                 status=LineOfText("",24,57,864,26,Dim,1);
                 ActionButton("+  Fader",24,97,111,delegate {Append("Fader");});
@@ -96,13 +102,16 @@ namespace MiVol {
                 right=ActionButton("→",342,453,47,delegate {MoveItem(selected+1);});
                 left.AccessibleName=L.T("Sposta prima","Move earlier");
                 right.AccessibleName=L.T("Sposta dopo","Move later");
-                row=Put(new CheckBox{Text=L.T("Nuova riga","New row")},407,453,137,38);
+                row=Put(new CheckBox{ForeColor=Ink,Text=L.T("Nuova riga","New row")},407,453,137,38);
                 row.CheckedChanged+=delegate {if(!updating){autoFill=false;draft.Items[selected].NewRow=row.Checked;Reflow(selected);}};
                 remove=ActionButton(L.T("Rimuovi","Remove"),548,453,114,RemoveItem);
                 remove.ForeColor=Red;
                 learn=ActionButton("MIDI Learn",674,453,214,ToggleLearn);
                 hint=LineOfText("",24,499,864,60,Dim);
-                if(d.profile.Custom)ActionButton(L.T("Torna a X-TOUCH MINI","Return to X-TOUCH MINI"),24,590,216,delegate {Commit(false);});
+                if(slot>=0) {
+                    ActionButton(L.T("Assegna app o azione","Assign app or action"),24,590,216,Assign).ForeColor=Mint;
+                    canvas.DoubleClick+=delegate {Assign();};
+                } else if(d.profile.Custom)ActionButton(L.T("Torna a X-TOUCH MINI","Return to X-TOUCH MINI"),24,590,216,delegate {Commit(false);});
                 var presets=new ContextMenuStrip();
                 Disposed+=delegate {presets.Dispose();};
                 presets.Items.Add(L.T("Un fader","One fader"),null,delegate {NewLayout(1,0,0);});
@@ -111,22 +120,39 @@ namespace MiVol {
                 presets.Items.Add(L.T("5 fader + 3 tasti","5 faders + 3 buttons"),null,delegate {NewLayout(5,0,3);});
                 presets.Items.Add(L.T("8 fader + 8 manopole + 8 tasti","8 faders + 8 knobs + 8 buttons"),null,delegate {NewLayout(8,8,8);});
                 presets.Items.Add(L.T("16 tasti","16 buttons"),null,delegate {NewLayout(0,0,16);});
-                int x=d.profile.Custom?250:24;
+                int x=slot>=0 || d.profile.Custom?250:24;
                 ActionButton(L.T("Riparti da…","Start from…"),x,590,158,delegate {presets.Show(this,new Point(Px(x),Px(590)));});
                 ActionButton(L.T("Annulla","Cancel"),514,590,124,Close);
                 ActionButton(L.T("Salva e prova","Save and test"),650,590,238,delegate {Commit(true);},true);
                 Reflow(0);RefreshPorts();
                 pulse.Tick+=delegate {RefreshPorts();};pulse.Start();
-                Shown+=delegate {if(desk.midi.Port!=Midi.CustomPort(draft.Port))desk.Reconnect(Midi.CustomPort(draft.Port));};
+                Shown+=delegate {if(Source.Port!=Midi.CustomPort(draft.Port))SelectPort(false);};
+            }
+            void SelectPort(bool confirm) {
+                if(slot<0)desk.Reconnect(Midi.CustomPort(draft.Port),confirm);
+                else Source.Reconnect(Midi.CustomPort(draft.Port),confirm);
+            }
+            void Assign() {
+                learning=autoFill=autoSelect=false;RefreshSelection();
+                var temp=Profile.Factory(false);
+                temp.Layout=draft.Copy();temp.Layout.Enabled=true;temp.Version=2;
+                pulse.Stop();
+                try {
+                    using(assignment=new Editor(temp,selected,desk.audio,Source,null,true)) {
+                        if(assignment.ShowDialog(this)==DialogResult.OK) {
+                            draft=temp.Layout;Reflow(selected);
+                        }
+                    }
+                } finally {assignment=null;pulse.Start();}
             }
             internal ControlLayout Draft {get{return draft;}}
             internal void RefreshPorts() {
-                var current=desk.midi.Ports;
+                var current=desk.midi.Ports.Where(port=>desk.profile.Available(port,slot)).ToArray();
                 if(devices==null || !devices.SequenceEqual(current)) {
                     devices=current;
                     if(autoSelect && (draft.Port=="" || (autoFill && !current.Contains(draft.Port)))) {
                         draft.Port=library.Detect(current);
-                        if(Visible && desk.midi.Port!=Midi.CustomPort(draft.Port))desk.Reconnect(Midi.CustomPort(draft.Port));
+                        if(Visible && Source.Port!=Midi.CustomPort(draft.Port))SelectPort(false);
                     }
                     updating=true;
                     ports.Items.Clear();ports.Items.Add(L.T("Seleziona ingresso MIDI","Select MIDI input"));
@@ -135,8 +161,8 @@ namespace MiVol {
                     ports.SelectedIndex=draft.Port==""?0:ports.Items.IndexOf(draft.Port);
                     updating=false;Recognize();
                 }
-                status.Text=(recognition!=""?recognition:desk.midi.Status)+
-                    (desk.midi.Online && desk.midi.Status==draft.Port?"":L.T("   ·   Offline","   ·   Offline"))+
+                status.Text=(recognition!=""?recognition:Source.Status)+
+                    (Source.Online && Source.Status==draft.Port?"":L.T("   ·   Offline","   ·   Offline"))+
                     L.T("    /    Azioni sospese   ·   Trascina per riordinare","    /    Actions paused   ·   Drag to reorder");
             }
             void Recognize() {
@@ -214,6 +240,8 @@ namespace MiVol {
                 hint.Text=learning?(cell.Continuous?L.T("Muovi il controllo evidenziato (CC o Pitch Bend).","Move the highlighted control (CC or Pitch Bend)."):
                     L.T("Premi il tasto evidenziato (Nota o CC).","Press the highlighted button (Note or CC)."))+
                     L.T(" Si passa al prossimo controllo libero. Esc annulla le modifiche."," MiVol advances to the next free control. Esc discards changes."):
+                    slot>=0?L.T("Seleziona un controllo e premi Assegna app o azione. MIDI Learn collega i segnali in sequenza. Salva e prova conferma tutte le modifiche.",
+                        "Select a control and choose Assign app or action. MIDI Learn links controls in sequence. Save and test confirms all changes."):
                     L.T("MIDI Learn collega i controlli in sequenza. Dopo «Salva e prova», scegli app e azioni dal mixer con un clic destro.",
                         "MIDI Learn links controls in sequence. After Save and test, right-click in the mixer to choose apps and actions.");
                 updating=false;canvas.Invalidate();
@@ -221,6 +249,8 @@ namespace MiVol {
             int lastLearned=-1;
             void ToggleLearn() {autoFill=false;lastLearned=-1;learning=!learning;RefreshSelection();}
             public void Observe(Packet p) {
+                if(assignment!=null){assignment.Learn(p);return;}
+                if(slot>=0 && (!Source.Online || !String.Equals(draft.Port,Source.Status,StringComparison.OrdinalIgnoreCase)))return;
                 if(!learning)return;
                 if(!draft.Learn(selected,p)) {
                     int used=draft.Match(p.Input);
@@ -276,8 +306,13 @@ namespace MiVol {
             }
             void Commit(bool enabled) {
                 var p=desk.profile;
+                if(slot>=0) {
+                    try {draft.Enabled=true;p.SaveAdditional(slot,draft);}
+                    catch(Exception ex){hint.Text=ex.Message;hint.ForeColor=Red;return;}
+                    DialogResult=DialogResult.OK;return;
+                }
                 int version=p.Version;var old=p.Layout;
-                draft.Enabled=enabled;p.Layout=draft;p.Version=2;
+                draft.Enabled=enabled;p.Layout=draft;p.Version=p.Schema;
                 try {p.Save(Profile.PathName);}
                 catch(Exception ex) {p.Layout=old;p.Version=version;hint.Text=ex.Message;hint.ForeColor=Red;return;}
                 DialogResult=DialogResult.OK;

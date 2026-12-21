@@ -7,6 +7,24 @@ namespace MiVol {
     sealed class MidiInbox {
         internal const int Capacity=1024, BatchSize=64;
         readonly int[] ring=new int[Capacity];
+        readonly long[] enqueued=new long[Capacity];
+        // Written and sampled only by the single consumer. No timer or sorting in the MIDI path.
+        readonly long[] elapsed=new long[512];
+        internal long Completed {get;private set;}
+        internal void CopySamples(System.Collections.Generic.List<long> result,ref long position) {
+            if(Completed-position>elapsed.Length)throw new InvalidOperationException("Latency sample window exceeded");
+            while(position<Completed)result.Add(elapsed[position++%elapsed.Length]);
+        }
+        internal long[] Samples() {
+            int length=(int)Math.Min(Completed,elapsed.Length);
+            var result=new long[length];
+            Array.Copy(elapsed,result,length);
+            Array.Sort(result);
+            return result;
+        }
+        internal static double Percentile(long[] sorted,double fraction) {
+            return sorted.Length==0?0:1000.0*sorted[(int)Math.Ceiling(sorted.Length*fraction)-1]/Stopwatch.Frequency;
+        }
         readonly Func<bool> notify;
         readonly object gate=new object();
         uint current,last;
@@ -41,6 +59,7 @@ namespace MiVol {
             if(!posted && (count!=0 || overflow))posted=notify();
         }
         internal void Push(uint session,int data) {
+            long now=Stopwatch.GetTimestamp();
             lock(gate) {
                 if(session==0 || current!=session){stale++;return;}
                 if(count==Capacity) {
@@ -50,7 +69,8 @@ namespace MiVol {
                 }
                 if(overflow)cancelled++;
                 else {
-                    ring[(head+count)%Capacity]=data;
+                    int index=(head+count)%Capacity;
+                    ring[index]=data;enqueued[index]=now;
                     count++;if(count>peak)peak=count;
                 }
                 SignalLocked();
@@ -68,17 +88,21 @@ namespace MiVol {
             long start=Stopwatch.GetTimestamp();
             try {
                 for(int n=0;n<BatchSize;n++) {
-                    int data=0; uint session;
+                    int data=0; uint session;long sent=0;
                     lock(gate) {
                         if(overflow) {overflow=false;session=0;}
                         else {
                             if(count==0)break;
-                            session=current;data=ring[head];
+                            session=current;data=ring[head];sent=enqueued[head];
                             head=(head+1)%Capacity;count--;
                         }
                     }
                     if(session==0)quarantine();
-                    else deliver(session,data);
+                    else {
+                        deliver(session,data);
+                        elapsed[Completed%elapsed.Length]=Stopwatch.GetTimestamp()-sent;
+                        Completed++;
+                    }
                     if(Stopwatch.GetTimestamp()-start>=Stopwatch.Frequency/250)break;
                 }
             } finally {

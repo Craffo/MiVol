@@ -5,7 +5,7 @@ using System.Windows.Forms;
 namespace MiVol {
     partial class Desk {
         int focusId=-1;
-        static readonly int[] order={109,110,111,112,105,102,103,104,101,0,1,2,3,4,5,6,7,8,
+        static readonly int[] order={109,110,111,112,115,105,102,103,104,101,0,1,2,3,4,5,6,7,8,
             9,10,11,12,13,14,15,16,99,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,108,107,106};
         void Tool(int id,int x,int w,string label,string key,bool icon=false) {
             bool active=id==110 && inspector!=null;
@@ -27,6 +27,7 @@ namespace MiVol {
                 case 110:OpenInspector();break;
                 case 111:SwitchLanguage();break;
                 case 112:OpenLayout();break;
+                case 115:OpenInputs();break;
                 case 113:case 114:ShowPage(page+(id==113?-1:1));break;
             }
         }
@@ -58,6 +59,7 @@ namespace MiVol {
         protected override bool ProcessCmdKey(ref Message msg,Keys keys) {
             if(inDialog)return base.ProcessCmdKey(ref msg,keys);
             switch(keys) {
+                case Keys.F4:OpenInputs();return true;
                 case Keys.F3:OpenLayout();return true;
                 case Keys.PageUp:case Keys.PageDown:if(profile.Custom){ShowPage(page+(keys==Keys.PageUp?-1:1));return true;} break;
                 case Keys.F1:OpenGuide();return true;
@@ -97,6 +99,7 @@ namespace MiVol {
                 case 108:return new Rectangle(540,617,150,34);
                 case 109:return new Rectangle(737,105,123,34);
                 case 110:return new Rectangle(869,105,158,34);
+                case 115:return new Rectangle(447,105,144,34);
                 case 112:return new Rectangle(600,105,128,34);
                 case 113:return new Rectangle(946,617,50,34);
                 case 114:return new Rectangle(1074,617,50,34);
@@ -121,6 +124,7 @@ namespace MiVol {
                 case 109:return L.T("Guida F1","Setup F1");
                 case 110:return L.T("Diagnostica F2","Diagnostics F2");
                 case 112:return "Layout F3";
+                case 115:return L.T("Controller F4","Controllers F4");
                 case 113:return L.T("Pagina precedente","Previous page");
                 case 114:return L.T("Pagina successiva","Next page");
                 case 111:return L.T("Lingua, passa a English","Language, switch to Italiano");
