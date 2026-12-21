@@ -1,0 +1,25 @@
+{
+  "Format": "MiVol.Controller/1",
+  "Model": "16 pads",
+  "Mode": "Notes 36–51 · CH 1",
+  "Ports": [],
+  "Columns": 4,
+  "Controls": [
+    {"Kind":"Button","Input":"Note:1:48"},
+    {"Kind":"Button","Input":"Note:1:49"},
+    {"Kind":"Button","Input":"Note:1:50"},
+    {"Kind":"Button","Input":"Note:1:51"},
+    {"Kind":"Button","Input":"Note:1:44"},
+    {"Kind":"Button","Input":"Note:1:45"},
+    {"Kind":"Button","Input":"Note:1:46"},
+    {"Kind":"Button","Input":"Note:1:47"},
+    {"Kind":"Button","Input":"Note:1:40"},
+    {"Kind":"Button","Input":"Note:1:41"},
+    {"Kind":"Button","Input":"Note:1:42"},
+    {"Kind":"Button","Input":"Note:1:43"},
+    {"Kind":"Button","Input":"Note:1:36"},
+    {"Kind":"Button","Input":"Note:1:37"},
+    {"Kind":"Button","Input":"Note:1:38"},
+    {"Kind":"Button","Input":"Note:1:39"}
+  ]
+}

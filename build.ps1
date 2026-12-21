@@ -6,6 +6,9 @@ try {
     if (!(Test-Path -LiteralPath $compiler)) { throw 'Windows x64 with .NET Framework 4.8 required' }
     New-Item -ItemType Directory -Force -Path bin | Out-Null
     $flags = @('/nologo','/codepage:65001','/optimize+','/platform:x64','/warnaserror+','/r:System.Web.Extensions.dll','/win32icon:src\MiVol.ico')
+    foreach ($profile in Get-ChildItem -LiteralPath profiles -Filter '*.mivol.json' -File | Sort-Object Name) {
+        $flags += "/resource:$($profile.FullName),Controllers.$($profile.Name)"
+    }
     & $compiler @flags /target:winexe /out:bin\MiVol.exe src\*.cs
     if ($LASTEXITCODE -ne 0) { throw 'Compile failed' }
     if ($Test -or $Desktop -or $AudioTest) {

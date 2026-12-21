@@ -1,14 +1,22 @@
 # MiVol
 
-**Turn your X-TOUCH MINI into a Windows mixer.** Adjust app volumes without switching windows, map shortcuts and draw LED sequences on the controller. One native Windows executable. Choose English or Italian in the mixer. Press **F1** for setup or **F2** for live MIDI diagnostics.
+**Use your MIDI controller as a Windows mixer.** Adjust app volumes without switching windows, map shortcuts and draw LED sequences on the controller. One native Windows executable. Choose English or Italian in the mixer. Press **F1** for setup or **F2** for live MIDI diagnostics.
 
-**Assign an app without opening the mixer** · Focus an app and hold a knob for one second. Release to assign it or turn while holding to cancel. A short tap toggles mute on release. Undo the last assignment from the tray menu.
+**Assign an app without opening the mixer on X-TOUCH MINI** · Focus an app and hold a knob for one second. Release to assign it or turn while holding to cancel. A short tap toggles mute on release. Undo the last assignment from the tray menu.
 
-[**Download Beta 5 for Windows x64**](https://github.com/Craffo/MiVol/releases/download/v0.6.2-beta.5/MiVol-0.6.2-beta.5-win-x64.zip) · [English quick start](docs/QUICKSTART.md) · [Release notes and SHA-256](https://github.com/Craffo/MiVol/releases/tag/v0.6.2-beta.5) · [Report a problem](https://github.com/Craffo/MiVol/issues/new/choose)
+[**Download Beta 5 for Windows x64**](https://github.com/Craffo/MiVol/releases/download/v0.6.2-beta.5/MiVol-0.6.2-beta.5-win-x64.zip) · [Beta 5 quick start](https://github.com/Craffo/MiVol/blob/v0.6.2-beta.5/docs/QUICKSTART.md) · [Release notes and SHA-256](https://github.com/Craffo/MiVol/releases/tag/v0.6.2-beta.5) · [Report a problem](https://github.com/Craffo/MiVol/issues/new/choose)
 
 **Beta 5 for testers** keeps the software fader level across output changes, retries late sessions and saves periodic recovery data in the background. **Ten switches between two physical outputs are still pending.** Keep hardware volume low. Back up `%LOCALAPPDATA%\MiVol` before upgrading. [Test checklist](docs/BETA5.md) · [Beta 4 and rollback](https://github.com/Craffo/MiVol/releases/tag/v0.6.1-beta.4)
 
 Windows 10 or 11 x64 · .NET Framework 4.8 · MIT · no installer or telemetry
+
+## Controller library · 0.7.0 Preview 2
+
+The source on `main` includes customizable layouts, automatic suggestions by MIDI port name and a [community catalogue](profiles/README.md). Run `.\package.ps1` for the preview ZIP, then choose **MIDI controller → Library** or **F3 → Library**. [Preview quick start](docs/QUICKSTART.md). Beta 5 above is a separate download.
+
+**Anteprima 2** · Premi **F3 → Libreria** per cercare un modello, importare un file o esportare la tua disposizione senza app e scorciatoie. Il riconoscimento propone il modello e conserva le assegnazioni esistenti. La libreria locale funziona offline. **Community** consulta GitHub su richiesta. [Guida e contributi](profiles/README.md) · [Istruzioni in italiano](docs/LEGGIMI.txt)
+
+![MiVol controller library with a simulated nanoKONTROL2 input](docs/controller-library.png)
 
 ## Guida italiana
 
@@ -227,7 +235,7 @@ Il primo comando compila `bin\MiVol.exe` e verifica mappe, messaggi, aggancio, c
 
 Il codice usa WinForms e GDI+ per la superficie, WinMM per l’ingresso MIDI, Core Audio per dispositivi e sessioni e SendInput per le scorciatoie. Il rilevamento MIDI e la scansione audio avvengono in background. Quando la finestra è nascosta e il controller è scollegato, la scansione audio periodica si ferma.
 
-La compilazione locale crea un pacchetto con suffisso `-beta.5` tramite `.\package.ps1`. I [banchi del master](tests/bench/README.md) sono facoltativi e usano sessioni simulate. Non fanno parte dell’eseguibile. Consulta le [misure locali e i limiti delle prove](docs/R01.md).
+La compilazione locale crea il pacchetto `0.7.0-preview.2` tramite `.\package.ps1`. I [banchi del master](tests/bench/README.md) sono facoltativi e usano sessioni simulate. Non fanno parte dell’eseguibile. Consulta le [misure locali e i limiti delle prove](docs/R01.md).
 
 [Licenza MIT](LICENSE) · [Roadmap](docs/ROADMAP.md) · [Contribuire](CONTRIBUTING.md)
 

@@ -15,6 +15,12 @@ Lower the hardware volume and exit any running copy from the tray. This unsigned
 
 Generic mode supports CC and Pitch Bend (upper seven bits) for continuous controls and notes or momentary CC with zero on release for buttons. Stream Deck requires a MIDI bridge. Hardware LED output, A/B layers and hold-to-assign are Mini features.
 
+## Profile library and automatic detection
+
+Open **F3 → Library**. MiVol compares MIDI input names with local aliases. A unique match can fill a new draft. Choose a port or variant when more than one matches. Existing layouts stay in place. Check the mode shown against the hardware, then use **Save and test**. For X-TOUCH MINI layers and LEDs use the dedicated Mini option.
+
+**Community** requests the public list on GitHub. Select a model, download its preview, then choose **Use in layout** to keep a local copy. No network connection is needed afterwards. **Import** adds a controller file from disk. **Export layout** creates a shareable `.mivol.json` with MIDI data only. Review the public model, variant and optional port alias. Use **Contribute** for submission instructions. Use Settings for full personal backups and keep them private.
+
 ## Assign an app without opening the mixer
 
 Focus the target app, choose A or B and hold an X-TOUCH MINI knob for one second. Wait for the app name, then release to save. Turn the knob while holding it to cancel. Switching apps or holding for six seconds also cancels. Start playback if the app has no audio session yet. For apps that play through a different process, use the app picker.

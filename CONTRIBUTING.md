@@ -1,5 +1,7 @@
 # Contributing to MiVol
 
+To contribute a controller layout, follow the [profile checklist](profiles/README.md). Export through **F3 → Library**. Personal backups from Settings contain private data.
+
 Start with a small, reproducible issue. English and Italian are welcome. State the expected behavior and whether you tested actual hardware, simulated MIDI or a silent audio session.
 
 Build on Windows x64 with .NET Framework 4.8. Run `./build.ps1 -Test` in PowerShell. The optional `./build.ps1 -Desktop -AudioTest` needs an interactive desktop and a working output. It tests volume changes on its own silent session. Close the running mixer or build in a separate checkout.

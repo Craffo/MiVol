@@ -250,7 +250,7 @@ namespace MiVol {
                     OutputChangeTests.Run(true);
                     return 0;
                 }
-                Logic(); LightTests(); SequenceTests(); InterfaceLogic(); LayoutLogic(); QuickLogic();
+                Logic(); LightTests(); SequenceTests(); InterfaceLogic(); LayoutLogic(); LibraryLogic(); QuickLogic();
                 OutputChangeTests.Run(false);
                 OutputChangeTests.Recovery();
                 Compatibility(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"..","tests","fixtures","v1"));
@@ -426,6 +426,7 @@ namespace MiVol {
                         if(d.first || d.trayIcon==null || d.midi.Status=="Ricerca MIDI…") return;
                         Check(!d.Visible && d.trayIcon.Visible,"Hidden startup");
                         InterfaceDesktop(d); LayoutDesktop(d);
+                        using(var isolated=new Desk(false))LibraryDesktop(isolated);
                         var osdOptions=new OverlayOptions{Enabled=true,Monitor="__removed__"};
                         Check(osdOptions.Display().Primary,"OSD monitor fallback");
                         using(var window=new OverlayEditor(osdOptions,1)) {

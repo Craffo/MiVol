@@ -45,8 +45,15 @@ namespace MiVol {
                     "Arrange faders, knobs and buttons.\nLink them in order with MIDI Learn."),24,160,287,68,Ink);
                 LineOfText(L.T("Usa i layer A e B, i LED in modalità MC e l’assegnazione rapida.",
                     "Use layers A and B, MC lighting and hold-to-assign."),332,160,284,68,Ink);
-                LineOfText(L.T("Configurazione disponibile anche senza un dispositivo collegato.",
-                    "You can also configure your layout offline."),24,247,590,28,Dim,1);
+                var catalog=new ControllerLibrary();
+                string[] inputs=d.midi.Ports;
+                var detected=LineOfText(catalog.Describe(inputs),24,247,590,28,Mint,1);
+                pulse.Tick+=delegate {
+                    if(!inputs.SequenceEqual(d.midi.Ports)) {
+                        inputs=d.midi.Ports;detected.Text=catalog.Describe(inputs);
+                    }
+                };
+                pulse.Start();
             }
         }
 

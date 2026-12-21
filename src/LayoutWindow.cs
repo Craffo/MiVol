@@ -27,6 +27,10 @@ namespace MiVol {
 
         sealed class LayoutWindow:ToolWindow {
             ControlLayout draft;
+            readonly ControllerLibrary library=new ControllerLibrary();
+            readonly NumericUpDown count;
+            bool autoSelect,autoFill;
+            string recognition="";
             readonly PictureBox canvas;
             readonly ComboBox ports;
             readonly CheckBox row;
@@ -40,8 +44,8 @@ namespace MiVol {
             public LayoutWindow(Desk d):base(d,912,654,350) {
                 Text="MiVol   /   Layout MIDI";
                 draft=d.profile.Layout==null?ControlLayout.Create(5,0,3):d.profile.Layout.Copy();
-                if(d.profile.Layout==null)draft.Port=d.profile.Port!="" && !Midi.IsMini(d.profile.Port)?d.profile.Port:
-                    d.midi.Ports.FirstOrDefault(name=>!Midi.IsMini(name))??d.midi.Ports.FirstOrDefault()??"";
+                autoSelect=draft.Port=="";autoFill=d.profile.Layout==null;
+                ActionButton(L.T("Libreria","Library"),358,16,158,OpenLibrary).ForeColor=Mint;
                 LineOfText(L.T("Il tuo controller","Your controller"),24,13,340,43,Ink,2);
                 ports=Put(new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList,FlatStyle=FlatStyle.Flat,
                     BackColor=Panel,ForeColor=Ink,AccessibleName=L.T("Ingresso MIDI","MIDI input")},534,21,354,32);
@@ -55,16 +59,16 @@ namespace MiVol {
                 ports.SelectedIndexChanged+=delegate {
                     if(updating || ports.SelectedIndex<0)return;
                     draft.Port=ports.SelectedIndex==0?"":ports.Text;
-                    learning=false;desk.Reconnect(Midi.CustomPort(draft.Port));RefreshSelection();
+                    autoSelect=false;learning=false;Recognize();desk.Reconnect(Midi.CustomPort(draft.Port));RefreshSelection();
                 };
                 status=LineOfText("",24,57,864,26,Dim,1);
                 ActionButton("+  Fader",24,97,111,delegate {Append("Fader");});
                 ActionButton(L.T("+  Manopola","+  Knob"),143,97,129,delegate {Append("Knob");});
                 ActionButton(L.T("+  Tasto","+  Button"),280,97,111,delegate {Append("Button");});
                 LineOfText(L.T("Colonne max","Max columns"),413,97,104,38,Dim);
-                var count=Put(new NumericUpDown{Minimum=1,Maximum=8,Value=draft.Columns,BackColor=Panel,
+                count=Put(new NumericUpDown{Minimum=1,Maximum=8,Value=draft.Columns,BackColor=Panel,
                     ForeColor=Ink,AccessibleName=L.T("Colonne max","Max columns")},521,103,56,30);
-                count.ValueChanged+=delegate {draft.Columns=(int)count.Value;Reflow(selected);};
+                count.ValueChanged+=delegate {if(updating)return;autoFill=false;draft.Columns=(int)count.Value;Reflow(selected);};
                 previous=ActionButton("←",696,97,48,delegate {Reflow(model.Starts[Current-1]);});
                 counter=LineOfText("",745,97,93,38,Dim,1);
                 counter.TextAlign=ContentAlignment.MiddleCenter;
@@ -74,7 +78,7 @@ namespace MiVol {
                 canvas.MouseDown+=delegate(object sender,MouseEventArgs e) {
                     int i=HitCell(e.Location);
                     if(i<0 || e.Button!=MouseButtons.Left)return;
-                    learning=false;selected=origin=i;canvas.Capture=true;RefreshSelection();
+                    learning=false;autoFill=false;selected=origin=i;canvas.Capture=true;RefreshSelection();
                 };
                 canvas.MouseMove+=delegate(object sender,MouseEventArgs e) {
                     if(origin<0)return;
@@ -93,7 +97,7 @@ namespace MiVol {
                 left.AccessibleName=L.T("Sposta prima","Move earlier");
                 right.AccessibleName=L.T("Sposta dopo","Move later");
                 row=Put(new CheckBox{Text=L.T("Nuova riga","New row")},407,453,137,38);
-                row.CheckedChanged+=delegate {if(!updating){draft.Items[selected].NewRow=row.Checked;Reflow(selected);}};
+                row.CheckedChanged+=delegate {if(!updating){autoFill=false;draft.Items[selected].NewRow=row.Checked;Reflow(selected);}};
                 remove=ActionButton(L.T("Rimuovi","Remove"),548,453,114,RemoveItem);
                 remove.ForeColor=Red;
                 learn=ActionButton("MIDI Learn",674,453,214,ToggleLearn);
@@ -115,18 +119,55 @@ namespace MiVol {
                 pulse.Tick+=delegate {RefreshPorts();};pulse.Start();
                 Shown+=delegate {if(desk.midi.Port!=Midi.CustomPort(draft.Port))desk.Reconnect(Midi.CustomPort(draft.Port));};
             }
-            void RefreshPorts() {
+            internal ControlLayout Draft {get{return draft;}}
+            internal void RefreshPorts() {
                 var current=desk.midi.Ports;
                 if(devices==null || !devices.SequenceEqual(current)) {
-                    devices=current;updating=true;
+                    devices=current;
+                    if(autoSelect && (draft.Port=="" || (autoFill && !current.Contains(draft.Port)))) {
+                        draft.Port=library.Detect(current);
+                        if(Visible && desk.midi.Port!=Midi.CustomPort(draft.Port))desk.Reconnect(Midi.CustomPort(draft.Port));
+                    }
+                    updating=true;
                     ports.Items.Clear();ports.Items.Add(L.T("Seleziona ingresso MIDI","Select MIDI input"));
                     ports.Items.AddRange(current);
                     if(draft.Port!="" && !ports.Items.Contains(draft.Port))ports.Items.Add(draft.Port);
                     ports.SelectedIndex=draft.Port==""?0:ports.Items.IndexOf(draft.Port);
-                    updating=false;
+                    updating=false;Recognize();
                 }
-                status.Text=desk.midi.Status+L.T("    /    Azioni sospese. Trascina per riordinare o usa ← → per selezionare.",
-                    "    /    Actions paused. Drag to reorder or use ← → to select.");
+                status.Text=(recognition!=""?recognition:desk.midi.Status)+
+                    (desk.midi.Online && desk.midi.Status==draft.Port?"":L.T("   ·   Offline","   ·   Offline"))+
+                    L.T("    /    Azioni sospese   ·   Trascina per riordinare","    /    Actions paused   ·   Drag to reorder");
+            }
+            void Recognize() {
+                recognition="";
+                if(draft.Port=="" || !devices.Contains(draft.Port))return;
+                var matches=library.Matches(draft.Port);
+                if(Midi.IsMini(draft.Port))recognition="X-TOUCH MINI   ·   "+L.T("MIDI generico","Generic MIDI");
+                if(matches.Count>1)recognition=L.T("Più profili   ·   Scegli in Libreria","Multiple profiles   ·   Choose in Library");
+                if(matches.Count!=1)return;
+                recognition=matches[0].Title;
+                if(autoFill && !learning && devices.Count(p=>p==draft.Port)==1) {
+                    ApplyTemplate(matches[0]);
+                } else recognition+=L.T("   ·   In Libreria","   ·   In Library");
+            }
+            void ApplyTemplate(ControllerTemplate item) {
+                autoFill=false;
+                draft=item.ApplyTo(draft.Port);
+                updating=true;count.Value=draft.Columns;updating=false;
+                Reflow(0);
+                hint.ForeColor=Mint;
+                hint.Text=item.Title+L.T("   ·   Controlla la modalità del dispositivo. Salva e prova per verificare i segnali.",
+                    "   ·   Check your device mode. Save and test to verify signals.");
+            }
+            void OpenLibrary() {
+                learning=false;RefreshSelection();pulse.Stop();
+                try {
+                    using(var window=new LibraryWindow(desk,library,draft)) {
+                        if(window.ShowDialog(this)!=DialogResult.OK || !ConfirmReplace())return;
+                        ApplyTemplate(window.Chosen);
+                    }
+                } finally {autoFill=false;Recognize();RefreshPorts();pulse.Start();}
             }
             protected override bool ProcessCmdKey(ref Message msg,Keys key) {
                 if(!ports.ContainsFocus && !(ActiveControl is NumericUpDown) && (key==Keys.Left || key==Keys.Right)) {
@@ -136,21 +177,25 @@ namespace MiVol {
                 }
                 return base.ProcessCmdKey(ref msg,key);
             }
-            void NewLayout(int faders,int knobs,int buttons) {
-                if(draft.Items.Any(c=>c.Map.Target!="" || c.Map.Input!="" || c.Map.Name!="") &&
+            bool ConfirmReplace() {
+                return !draft.Items.Any(c=>c.Map.Target!="" || c.Map.Input!="" || c.Map.Name!="") ||
                     MessageBox.Show(this,L.T("Sostituire tutti i controlli personalizzati e le loro assegnazioni?",
                         "Replace all custom controls and mappings?"),"MiVol",MessageBoxButtons.OKCancel,
-                        MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.OK)return;
+                        MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)==DialogResult.OK;
+            }
+            void NewLayout(int faders,int knobs,int buttons) {
+                if(!ConfirmReplace())return;
+                autoFill=false;
                 string port=draft.Port;draft=ControlLayout.Create(faders,knobs,buttons,draft.Columns);draft.Port=port;
                 Reflow(0);
             }
-            void Append(string kind) {draft.Add(kind);Reflow(draft.Items.Count-1);}
-            void MoveItem(int to) {draft.Move(selected,to);Reflow(to);}
+            void Append(string kind) {autoFill=false;draft.Add(kind);Reflow(draft.Items.Count-1);}
+            void MoveItem(int to) {autoFill=false;draft.Move(selected,to);Reflow(to);}
             void RemoveItem() {
                 var map=draft.Items[selected].Map;
                 if((map.Input!="" || map.Target!="") && MessageBox.Show(this,L.T("Rimuovere il controllo e la sua assegnazione?",
                     "Remove this control and its mapping?"),"MiVol",MessageBoxButtons.OKCancel)!=DialogResult.OK)return;
-                draft.Remove(selected);Reflow(Math.Min(selected,draft.Items.Count-1));
+                autoFill=false;draft.Remove(selected);Reflow(Math.Min(selected,draft.Items.Count-1));
             }
             void Reflow(int index) {
                 learning=false;model=new LayoutGrid(draft);selected=index;RefreshSelection();
@@ -174,7 +219,7 @@ namespace MiVol {
                 updating=false;canvas.Invalidate();
             }
             int lastLearned=-1;
-            void ToggleLearn() {lastLearned=-1;learning=!learning;RefreshSelection();}
+            void ToggleLearn() {autoFill=false;lastLearned=-1;learning=!learning;RefreshSelection();}
             public void Observe(Packet p) {
                 if(!learning)return;
                 if(!draft.Learn(selected,p)) {

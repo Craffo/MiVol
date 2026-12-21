@@ -10,6 +10,19 @@ impostazioni. Mantieni separati i file di recupero dei volumi. La Beta 5
 non può aprire i profili con un layout personalizzato. Se hai già configurato
 l’avvio automatico per la Beta 5, lascialo disattivato nella preview.
 
+LIBRERIA CONTROLLER
+Con F3 e Libreria trovi i modelli inclusi e quelli importati. Il nome della
+porta MIDI permette di proporre il modello per una nuova disposizione.
+Se ci sono più scelte indica la porta o la variante. Verifica la modalità
+sul controller prima della prova. Per i LED del Mini scegli il profilo dedicato.
+
+Community legge il catalogo pubblico su GitHub quando lo richiedi. Seleziona
+un modello, scarica l’anteprima e scegli Usa nel layout. Da quel momento la
+copia locale è disponibile anche offline. Importa legge un file dal disco.
+Esporta layout crea un file .mivol.json con i dati MIDI senza app e shortcut.
+Controlla i campi pubblici e usa Contribuisci per proporlo alla community.
+Conserva invece per te il backup completo creato dalle impostazioni.
+
 CREA IL TUO MIXER
 1. Al primo avvio scegli Controller MIDI oppure premi F3 nel mixer.
 2. Scegli la porta in alto. Puoi progettare la disposizione anche offline.

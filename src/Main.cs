@@ -11,7 +11,7 @@ using Timer=System.Windows.Forms.Timer;
 using System.Reflection;
 [assembly: AssemblyTitle("MiVol")]
 [assembly: AssemblyVersion("0.7.0.0")]
-[assembly: AssemblyInformationalVersion("0.7.0-preview.1")]
+[assembly: AssemblyInformationalVersion("0.7.0-preview.2")]
 
 namespace MiVol {
     static class Program {
@@ -348,7 +348,20 @@ namespace MiVol {
             int delta=p.Step??(p.Value==64?0:p.Value>64?p.Value-128:p.Value);
             return Math.Max(0,Math.Min(1,start+delta*s.Step*(s.Reverse?-1:1)/100f));
         }
+        string[] lastInputs;
+        void SuggestController() {
+            if(!Visible || inDialog || welcome)return;
+            var inputs=midi.Ports;
+            if(lastInputs!=null && lastInputs.SequenceEqual(inputs))return;
+            lastInputs=inputs;
+            if(inputs.Length==0 || (midi.Online && inputs.Contains(midi.Status)))return;
+            var catalog=new ControllerLibrary();
+            string selected=catalog.Detect(inputs);
+            if(selected!="" && catalog.Matches(selected).Count==0)return;
+            Say(catalog.Describe(inputs)+"   /   Layout F3");
+        }
         void Tick() {
+            SuggestController();
             timer.Interval=!profile.Custom && midi.Online && profile.Lights.Enabled ? 250 : Visible ? 400 : 1250;
             if (wasOnline!=midi.Online || connection!=midi.Status) {
                 PortChanged(midi.Online,midi.Status);
