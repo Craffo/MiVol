@@ -11,6 +11,7 @@ namespace MiVol {
             Check(false,reason);
         }
         static void LibraryLogic() {
+            Check(AppDomain.CurrentDomain.SetupInformation.TargetFrameworkName==".NETFramework,Version=v4.8","Use .NET 4.8 network defaults for GitHub");
             var lib=new ControllerLibrary();
             var k=lib.Matches("2- nanoKONTROL2").Single();
             var a=lib.Matches("APC MINI MK2").Single();
