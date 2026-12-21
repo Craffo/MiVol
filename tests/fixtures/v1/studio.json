@@ -1,0 +1,153 @@
+{
+  "Version": 1,
+  "Port": "SYNTHETIC",
+  "Lights": {
+    "Enabled": true,
+    "Idle": 7,
+    "Seconds": 10,
+    "RestSeconds": 20,
+    "Rules": [
+      {
+        "App": "FixturePlayer",
+        "Trigger": 0,
+        "Effect": 7
+      },
+      {
+        "App": "FixtureGame",
+        "Trigger": 2,
+        "Effect": 4
+      },
+      {
+        "App": "FixtureStudio",
+        "Trigger": 1,
+        "Effect": 2
+      }
+    ],
+    "Sequences": [
+      {
+        "Name": "Caffè",
+        "Loop": true,
+        "Protect": true,
+        "Frames": [
+          {
+            "Ms": 100,
+            "Keys": 65535,
+            "Rings": [
+              1,
+              2,
+              3,
+              4,
+              0,
+              -1,
+              -5,
+              -11
+            ]
+          },
+          {
+            "Ms": 350,
+            "Keys": 0,
+            "Rings": [
+              11,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "Name": "Pulse",
+        "Loop": false,
+        "Protect": false,
+        "Frames": [
+          {
+            "Ms": 50,
+            "Keys": 1,
+            "Rings": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "Slots": [
+    {"Name":"Caffè 🎵","Target":"app:FixturePlayer","Input":"CC:11:1","Mode":"Pickup","Step":3,"Ring":2,"Reverse":true},
+    {"Name":"A2","Target":"app:FixtureGame","Input":"CC:11:2","Mode":"Pickup"},
+    {"Name":"A3","Target":"app:FixtureStudio","Input":"CC:11:3","Mode":"Pickup"},
+    {"Name":"A4","Target":"app:FixtureVoice","Input":"CC:11:4","Mode":"Pickup"},
+    {"Name":"A5","Target":"system","Input":"CC:11:5","Mode":"Pickup"},
+    {"Name":"A6","Target":"focus","Input":"CC:11:6","Mode":"Pickup"},
+    {"Name":"A7","Target":"master","Input":"CC:11:7","Mode":"Pickup"},
+    {"Name":"A8","Target":"mic","Input":"CC:11:8","Mode":"Pickup"},
+    {"Name":"A9","Target":"softmaster","Input":"CC:11:9","Mode":"Direct"},
+    {"Name":"A10","Target":"channel:0","Input":"Note:11:0","Mode":"Pickup"},
+    {"Name":"A11","Target":"channel:1","Input":"Note:11:1","Mode":"Pickup"},
+    {"Name":"A12","Target":"channel:2","Input":"Note:11:2","Mode":"Pickup"},
+    {"Name":"A13","Target":"channel:3","Input":"Note:11:3","Mode":"Pickup"},
+    {"Name":"A14","Target":"channel:4","Input":"Note:11:4","Mode":"Pickup"},
+    {"Name":"A15","Target":"channel:5","Input":"Note:11:5","Mode":"Pickup"},
+    {"Name":"A16","Target":"channel:6","Input":"Note:11:6","Mode":"Pickup"},
+    {"Name":"A17","Target":"channel:7","Input":"Note:11:7","Mode":"Pickup"},
+    {"Name":"A18","Target":"mute:mic","Input":"Note:11:8","Mode":"Pickup"},
+    {"Name":"A19","Target":"mute:master","Input":"Note:11:9","Mode":"Pickup","Lamp":12},
+    {"Name":"A20","Target":"key:MediaPreviousTrack","Input":"Note:11:10","Mode":"Pickup"},
+    {"Name":"A21","Target":"key:MediaPlayPause","Input":"Note:11:11","Mode":"Pickup"},
+    {"Name":"A22","Target":"key:MediaNextTrack","Input":"Note:11:12","Mode":"Pickup"},
+    {"Name":"A23","Target":"sys:capture","Input":"Note:11:13","Mode":"Pickup"},
+    {"Name":"A24","Target":"sys:folder","Input":"Note:11:14","Mode":"Pickup"},
+    {"Name":"A25","Target":"sys:desktop","Input":"Note:11:15","Mode":"Pickup"},
+    {"Name":"A26","Target":"key:Ctrl+C","Input":"Note:11:16","Mode":"Pickup"},
+    {"Name":"A27","Target":"key:Ctrl+V","Input":"Note:11:17","Mode":"Pickup"},
+    {"Name":"A28","Target":"key:Ctrl+Z","Input":"Note:11:18","Mode":"Pickup"},
+    {"Name":"A29","Target":"key:Ctrl+Y","Input":"Note:11:19","Mode":"Pickup","VirtualKeys":true},
+    {"Name":"A30","Target":"key:Ctrl+S","Input":"Note:11:20","Mode":"Pickup"},
+    {"Name":"A31","Target":"key:Win+V","Input":"Note:11:21","Mode":"Pickup"},
+    {"Name":"A32","Target":"key:Ctrl+F","Input":"Note:11:22","Mode":"Pickup"},
+    {"Name":"A33","Target":"sys:previous","Input":"Note:11:23","Mode":"Pickup"},
+    {"Name":"B1","Target":"app:FixtureMedia","Input":"CC:11:11","Mode":"Pickup","Step":3,"Ring":2,"Reverse":true},
+    {"Name":"B2","Target":"app:FixtureSynth","Input":"CC:11:12","Mode":"Pickup"},
+    {"Name":"B3","Target":"group:FixturePlayer,FixtureGame","Input":"CC:11:13","Mode":"Pickup"},
+    {"Name":"B4","Target":"app:FixtureVoice","Input":"CC:11:14","Mode":"Pickup"},
+    {"Name":"B5","Target":"app:FixtureRecorder","Input":"CC:11:15","Mode":"Pickup"},
+    {"Name":"B6","Target":"app:FixtureStream","Input":"CC:11:16","Mode":"Pickup"},
+    {"Name":"B7","Target":"app:FixtureMix","Input":"CC:11:17","Mode":"Pickup"},
+    {"Name":"B8","Target":"mic","Input":"CC:11:18","Mode":"Pickup"},
+    {"Name":"B9","Target":"softmaster","Input":"CC:11:10","Mode":"Direct"},
+    {"Name":"B10","Target":"channel:0","Input":"Note:11:24","Mode":"Pickup"},
+    {"Name":"B11","Target":"channel:1","Input":"Note:11:25","Mode":"Pickup"},
+    {"Name":"B12","Target":"channel:2","Input":"Note:11:26","Mode":"Pickup"},
+    {"Name":"B13","Target":"channel:3","Input":"Note:11:27","Mode":"Pickup"},
+    {"Name":"B14","Target":"channel:4","Input":"Note:11:28","Mode":"Pickup"},
+    {"Name":"B15","Target":"channel:5","Input":"Note:11:29","Mode":"Pickup"},
+    {"Name":"B16","Target":"channel:6","Input":"Note:11:30","Mode":"Pickup"},
+    {"Name":"B17","Target":"channel:7","Input":"Note:11:31","Mode":"Pickup"},
+    {"Name":"B18","Target":"key:Ctrl+T","Input":"Note:11:32","Mode":"Pickup"},
+    {"Name":"B19","Target":"key:Ctrl+Shift+T","Input":"Note:11:33","Mode":"Pickup","Lamp":12},
+    {"Name":"B20","Target":"key:Alt+Left","Input":"Note:11:34","Mode":"Pickup"},
+    {"Name":"B21","Target":"key:Alt+Right","Input":"Note:11:35","Mode":"Pickup"},
+    {"Name":"B22","Target":"key:F5","Input":"Note:11:36","Mode":"Pickup"},
+    {"Name":"B23","Target":"key:Ctrl+L","Input":"Note:11:37","Mode":"Pickup"},
+    {"Name":"B24","Target":"key:Ctrl+D","Input":"Note:11:38","Mode":"Pickup"},
+    {"Name":"B25","Target":"key:Ctrl+J","Input":"Note:11:39","Mode":"Pickup"},
+    {"Name":"B26","Target":"key:Win+Left","Input":"Note:11:40","Mode":"Pickup"},
+    {"Name":"B27","Target":"key:Win+Right","Input":"Note:11:41","Mode":"Pickup"},
+    {"Name":"B28","Target":"key:Win+Up","Input":"Note:11:42","Mode":"Pickup"},
+    {"Name":"B29","Target":"key:Win+Down","Input":"Note:11:43","Mode":"Pickup","VirtualKeys":true},
+    {"Name":"B30","Target":"key:Win+Ctrl+Left","Input":"Note:11:44","Mode":"Pickup"},
+    {"Name":"B31","Target":"key:Win+Ctrl+Right","Input":"Note:11:45","Mode":"Pickup"},
+    {"Name":"B32","Target":"key:Win+I","Input":"Note:11:46","Mode":"Pickup"},
+    {"Name":"B33","Target":"key:Ctrl+Shift+Esc","Input":"Note:11:47","Mode":"Pickup"}
+  ]
+}

@@ -428,7 +428,7 @@ P0 protegge comportamento, dati e funzioni essenziali. P1 completa i criteri di 
 - **Accettazione** — Tutti gli indicatori riportano unità, ambiente e dispersione o motivazione del dato assente.
 - **Completamento** — Budget proposti separati dai risultati grezzi. Vale anche il criterio comune.
 
-### R02 · Fissare i casi di compatibilità
+### R02 · Fissare i casi di compatibilità · Completata sul banco
 
 **Fase 0 · P0 · S · Rischio basso · 1–2 giornate-persona**
 
@@ -441,7 +441,7 @@ P0 protegge comportamento, dati e funzioni essenziali. P1 completa i criteri di 
 - **Consegna** — Corpus anonimizzato e indice delle evidenze.
 - **Verifica** — Ricaricare i profili ed eseguire le sequenze con il codice del tag.
 - **Accettazione** — Tutti i 66 slot, due layer, regole e sequenze hanno un esito atteso.
-- **Completamento** — Fixture prive di dati personali. Vale anche il criterio comune.
+- **Completamento** — `tests/fixtures/v1` contiene due profili sintetici, 360 eventi MIDI e 16 fotogrammi LED da 26 messaggi. Gli stessi dati sono stati verificati con i sorgenti del tag Beta 4 e con A11. Una destinazione alterata deliberatamente in una copia isolata ha fatto fallire la verifica. Nessun input fisico o invio di scorciatoie. Vale anche il criterio comune.
 
 ### A10 · Separare intenzione e ripristino · Completata sul banco
 
@@ -1271,4 +1271,4 @@ Prima della modifica, il test falliva al riavvio senza sessioni visibili. Ora la
 
 Il registro v2 conserva la base prima della prima scrittura e raggruppa le variazioni successive fino alla scansione. Se un arresto interrompe questa finestra e i valori divergono, MiVOL evita il recupero automatico della sessione. Il test copre anche il passaggio dal vecchio file con salvataggio della copia v1, la rimozione dei dati risolti e sei esempi di file danneggiati o incompatibili.
 
-**Checkpoint attuale.** Piano approvato, D1–D6 confermate. R00, A10 e A11 concluse sul banco. Restano aperte le prove fisiche di K01, il comportamento con driver reali e la politica di firma. Per tornare alla beta conservare separatamente il registro v2 e la copia v1. Le prove non hanno toccato dati personali o dispositivi. Nessuna pubblicazione.
+**Checkpoint attuale.** Piano approvato, D1–D6 confermate. R00, R02, A10 e A11 concluse sul banco. Restano aperte le prove fisiche di K01, il comportamento con driver reali e la politica di firma. Per tornare alla beta conservare separatamente il registro v2 e la copia v1. Le prove non hanno toccato dati personali o dispositivi. Nessuna pubblicazione.
