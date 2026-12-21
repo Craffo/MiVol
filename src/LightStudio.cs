@@ -82,7 +82,8 @@ namespace MiVol {
             TextLine("Priorità dall’alto",677,166,150);
             sample.Protected[0]=sample.Protected[1]=true;
             app=Put(new TextBox {BackColor=Field,BorderStyle=BorderStyle.FixedSingle,MaxLength=150},378,205,317,27);
-            ButtonAt("Scegli .exe",705,201,121,Pick);
+            app.ReadOnly=true;
+            ButtonAt("Scegli app",705,201,121,Pick);
             trigger=Choose(Lighting.Triggers,0,378,243,188);
             effect=Choose(cfg.Titles(),3,575,243,135); effect.DropDownWidth=280;
             ButtonAt("Prova",718,241,108,()=>Play(effect.SelectedIndex));
@@ -150,14 +151,14 @@ namespace MiVol {
             }
         }
         void Pick() {
-            using(var dlg=new OpenFileDialog { Filter="Programmi Windows (*.exe)|*.exe",CheckFileExists=true }) {
-                if(dlg.ShowDialog(this)==DialogResult.OK)app.Text=Path.GetFileName(dlg.FileName);
+            using(var dlg=new AppPicker(false,new[]{Path.GetFileNameWithoutExtension(app.Text)},new string[0])) {
+                if(dlg.ShowDialog(this)==DialogResult.OK)app.Text=dlg.Selection[0].Key+".exe";
             }
         }
         void SetRule(bool replace) {
             string name=app.Text.Trim();
             if(name.EndsWith(".exe",StringComparison.OrdinalIgnoreCase))name=name.Substring(0,name.Length-4);
-            if(name.Length==0 || name.IndexOfAny(Path.GetInvalidFileNameChars())>=0) { info.Text="Inserisci un nome, per esempio obs64.exe."; return; }
+            if(name.Length==0 || name.IndexOfAny(Path.GetInvalidFileNameChars())>=0) { info.Text="Scegli un’app del PC."; return; }
             int i=rules.SelectedIndex;
             var item=new Cue { App=name,Trigger=trigger.SelectedIndex,Effect=effect.SelectedIndex };
             if(replace) { if(i<0){ info.Text="Seleziona la regola da aggiornare."; return; } cfg.Rules[i]=item; }

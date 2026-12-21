@@ -16,8 +16,9 @@ namespace MiVol {
         Label message, address;
         CheckBox startup;
         Button learn;
-        bool listening, dial;
-        public bool Loaded;
+        bool listening, dial, checkingImport;
+        string pickedTarget;
+        public bool Loaded,ExitRequested;
         Profile imported;
         string input;
         readonly Color mint=Color.FromArgb(98,236,194), panel=Color.FromArgb(41,47,56);
@@ -66,9 +67,11 @@ namespace MiVol {
                 ports.Items.AddRange(m.Ports);
                 if(p.Port!="" && !ports.Items.Contains(p.Port)) ports.Items.Add(p.Port);
                 ports.SelectedIndex=p.Port==""?0:ports.Items.IndexOf(p.Port);
-                startup=Place(new CheckBox {Text="Avvia con Windows nell’area di notifica",Checked=Startup.Enabled},26,89,438,31);
-                Caption("Con × MiVol rimane attivo vicino all’orologio.",133);
-                Caption("Per chiuderlo, fai clic destro sull’icona e scegli Esci.",158);
+                startup=Place(new CheckBox {Text="Avvia con Windows in background"},26,89,438,31);
+                try { startup.Checked=Startup.Enabled; }
+                catch(Exception) { startup.Enabled=false; startup.Text="Avvio automatico non disponibile"; }
+                Caption("Con × il mixer resta attivo in background.",133);
+                Caption("Riaprilo dall’icona vicino all’orologio o da MiVol.exe.",158);
                 Caption("X-TOUCH MINI   ·   Standard o Mackie Control (MC)",198).ForeColor=mint;
                 Caption("Per altri controller usa Modifica e poi MIDI Learn.",222);
                 Caption("Profili   ·   Salva o ripristina le tue assegnazioni e luci",258).ForeColor=mint;
@@ -84,12 +87,14 @@ namespace MiVol {
                 Caption(dial?"Sorgente audio":"Azione alla pressione",80); choices=List(109);
                 if(dial) {
                     Add("Uscita predefinita","master"); Add("Microfono predefinito","mic"); Add("App in primo piano","focus");
-                    Add("Suoni di Windows","system"); Add("Applicazione   ·   nome eseguibile","app:");
-                    Add("Gruppo di app   ·   nomi separati da virgola","group:");
-                    foreach(var name in a.Names.OrderBy(x=>x.Value)) Add(name.Value,name.Key);
+                    Add("Suoni di Windows","system"); Add("Applicazione","app:");
+                    Add("Gruppo di app","group:");
+                    foreach(var name in a.Names.Where(pair=>!pair.Key.StartsWith("app:")).OrderBy(x=>x.Value)) Add(name.Value,name.Key);
+                    Add("Nessuna sorgente","");
                 } else {
                     for(int i=0;i<8;i++) Add("Mute "+(i+1)+"   ·   "+p.Slots[slot/33*33+i].Name,"channel:"+i);
                     Add("Scorciatoia da tastiera","key:"); Add("Mute microfono","mute:mic"); Add("Mute uscita","mute:master");
+                    Add("Mute applicazione","mute:app:"); Add("Mute gruppo di app","mute:group:");
                     Add("Play / Pausa","key:MediaPlayPause"); Add("Traccia precedente","key:MediaPreviousTrack");
                     Add("Traccia successiva","key:MediaNextTrack");
                     Add("Cattura schermo","sys:capture"); Add("Apri cartella utente","sys:folder");
@@ -99,18 +104,45 @@ namespace MiVol {
                 string id=s.Target;
                 int selected=-1;
                 for(int i=0;i<choices.Items.Count;i++) if(((Option)choices.Items[i]).Id==id) selected=i;
-                if(selected==-1 && dial && id.StartsWith("group:"))
-                    selected=choices.Items.IndexOf(choices.Items.Cast<Option>().First(x=>x.Id=="group:"));
-                if(selected==-1 && (dial?id.StartsWith("app:"):id.StartsWith("key:")))
-                    selected=choices.Items.IndexOf(choices.Items.Cast<Option>().First(x=>x.Id==id.Substring(0,4)));
+                string[] initial=AppCatalog.Names(id);
+                if(initial.Length>0) {
+                    pickedTarget=id;
+                    string kind=id.Substring(0,id.LastIndexOf(':')+1);
+                    selected=choices.Items.IndexOf(choices.Items.Cast<Option>().FirstOrDefault(x=>x.Id==kind));
+                }
+                if(selected==-1 && !dial && id.StartsWith("key:"))
+                    selected=choices.Items.IndexOf(choices.Items.Cast<Option>().First(x=>x.Id=="key:"));
                 if(selected==-1) { Add(s.Name+"   ·   "+id,id); selected=choices.Items.Count-1; }
-                Caption(dial?"Processi, es. brave.exe, spotify.exe":"Combinazione, es. Ctrl+Shift+S o Win+E",148);
-                action=Field(id.StartsWith("group:")?id.Substring(6):id.StartsWith("app:")||id.StartsWith("key:")?id.Substring(4):"",177);
-                action.MaxLength=360;
+                var hint=Caption("",148);
+                action=Field("",177); action.MaxLength=360;
+                var sound=a.Names.Keys.Where(k=>k.StartsWith("app:")).Select(k=>k.Substring(4)).ToArray();
+                string suggestion=null;
+                var pick=Btn("Scegli app",339,172,125,delegate {
+                    string kind=((Option)choices.SelectedItem).Id;
+                    bool multiple=kind.EndsWith("group:");
+                    using(var chooser=new AppPicker(multiple,AppCatalog.Names(pickedTarget??""),sound)) {
+                        if(chooser.ShowDialog(this)!=DialogResult.OK)return;
+                        var apps=chooser.Selection;
+                        var names=String.Join(",",apps.Select(x=>x.Key));
+                        pickedTarget=kind+names; action.Text=names;
+                        if(label.Text==s.Name || String.IsNullOrWhiteSpace(label.Text) || label.Text==suggestion) {
+                            string display=multiple?"Gruppo "+apps.Length:apps[0].Name;
+                            if(!dial)display="Mute "+display;
+                            label.Text=suggestion=display.Substring(0,Math.Min(18,display.Length));
+                        }
+                    }
+                });
                 choices.SelectedIndexChanged+=delegate {
-                    var option=(Option)choices.SelectedItem;
-                    action.Enabled=option.Id=="key:"||option.Id=="app:"||option.Id=="group:";
-                    if(!action.Enabled) action.Text=option.Id.StartsWith("app:")||option.Id.StartsWith("key:")?option.Id.Substring(4):"";
+                    string kind=((Option)choices.SelectedItem).Id;
+                    bool picker=kind.EndsWith("app:") || kind.EndsWith("group:");
+                    pick.Visible=picker;
+                    action.Width=picker?302:438;
+                    action.ReadOnly=picker;
+                    action.Enabled=picker || kind=="key:";
+                    hint.Text=picker?"App sul PC   ·   Cerca per nome o eseguibile":dial?"Sorgente selezionata":"Combinazione, es. Ctrl+Shift+S o Win+E";
+                    if(picker)action.Text=pickedTarget!=null && pickedTarget.StartsWith(kind)?String.Join(", ",AppCatalog.Names(pickedTarget)):"";
+                    else if(kind=="key:")action.Text=id.StartsWith("key:")?id.Substring(4):"";
+                    else action.Text=kind.StartsWith("key:")?kind.Substring(4):choices.Text;
                 };
                 choices.SelectedIndex=selected;
                 if(dial) {
@@ -149,6 +181,7 @@ namespace MiVol {
                 message=Caption("",459); message.Height=64;
             }
             message.ForeColor=mint;
+            if(index<0) Btn("Esci da MiVol",26,bottom,150,delegate { ExitRequested=true; DialogResult=DialogResult.Cancel; });
             var cancel=Btn("Annulla",212,bottom,116,delegate { DialogResult=DialogResult.Cancel; });
             var save=Btn("Salva",340,bottom,124,Save);
             save.BackColor=mint; save.ForeColor=BackColor;
@@ -170,16 +203,26 @@ namespace MiVol {
         }
         void Import(object sender,EventArgs args) {
             using(var dlg=new OpenFileDialog { Filter="Profili MiVol (*.json)|*.json",CheckFileExists=true }) {
-                if(dlg.ShowDialog(this)!=DialogResult.OK)return;
+                if(checkingImport || dlg.ShowDialog(this)!=DialogResult.OK)return;
                 try {
                     imported=Profile.Load(dlg.FileName);
                     if(imported.Port!="" && !ports.Items.Contains(imported.Port)) ports.Items.Add(imported.Port);
                     ports.SelectedIndex=imported.Port==""?0:ports.Items.IndexOf(imported.Port);
-                    message.Text="Salva per caricare "+Path.GetFileName(dlg.FileName)+" e passare a Prova MIDI.";
+                    checkingImport=true; message.Text="Controllo delle app su questo PC…";
+                    AppCatalog.Scan(new string[0],delegate(AppCatalog found) {
+                        try { BeginInvoke(new Action(delegate {
+                            if(IsDisposed)return;
+                            checkingImport=false;
+                            if(!found.Items.Any()) { imported=null; message.Text="Elenco app non disponibile. Riprova."; return; }
+                            int missing=found.RemoveUnavailable(imported);
+                            message.Text=(missing==0?"":missing+" assegnazioni o regole per app assenti escluse. ")+"Salva per importare in Prova MIDI.";
+                        })); }catch(InvalidOperationException) {}
+                    });
                 } catch(Exception e) { imported=null; message.Text=e.Message; }
             }
         }
         void Save(object sender,EventArgs args) {
+            if(checkingImport)return;
             string port=profile.Port;
             var oldLights=profile.Lights;
             var snapshot=profile.Slots.Select(s=>s.Copy()).ToArray();
@@ -193,18 +236,11 @@ namespace MiVol {
                     if(target=="key:") {
                         if(Hotkey.Parse(value)==null) { message.Text="Combinazione non valida. Prova Ctrl+Alt+M."; return; }
                         target+=value;
-                    } else if(target=="group:") {
-                        var names=value.Split(',').Select(x=>x.Trim()).Where(x=>x!="").Select(x=>
-                            x.EndsWith(".exe",StringComparison.OrdinalIgnoreCase)?x.Substring(0,x.Length-4):x)
-                            .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-                        if(names.Length<2 || names.Any(x=>x=="" || x.IndexOfAny(Path.GetInvalidFileNameChars())>=0)) {
-                            message.Text="Inserisci almeno due processi separati da virgola."; return;
+                    } else if(target.EndsWith("app:") || target.EndsWith("group:")) {
+                        if(pickedTarget==null || !pickedTarget.StartsWith(target) || AppCatalog.Names(pickedTarget).Any(String.IsNullOrWhiteSpace)) {
+                            message.Text="Premi Scegli app e seleziona un’app del PC."; return;
                         }
-                        target+=String.Join(",",names);
-                    } else if(target=="app:") {
-                        if(value.EndsWith(".exe",StringComparison.OrdinalIgnoreCase)) value=value.Substring(0,value.Length-4);
-                        if(value.Length==0 || value.IndexOfAny(Path.GetInvalidFileNameChars())>=0) { message.Text="Inserisci solo il nome del processo."; return; }
-                        target+=value;
+                        target=pickedTarget;
                     }
                     int other=profile.Match(input);
                     if(other>=0 && other!=index) profile.Slots[other].Input="";
@@ -213,8 +249,8 @@ namespace MiVol {
                         VirtualKeys=!dial && virtualKeys.Checked,
                         Target=target,Input=input,Mode=!dial||modes.SelectedIndex==0?"Pickup":modes.SelectedIndex==1?"Direct":"Relative" };
                 }
-                profile.Save(Profile.PathName);
-                if(index<0 && startup.Checked!=Startup.Enabled) Startup.Enabled=startup.Checked;
+                if(index<0 && startup.Enabled && startup.Checked!=Startup.Enabled) Startup.Enabled=startup.Checked;
+                if(index>=0 || imported!=null || port!=profile.Port) profile.Save(Profile.PathName);
                 Loaded=imported!=null;
                 DialogResult=DialogResult.OK;
             } catch(Exception e) { profile.Port=port; profile.Lights=oldLights; profile.Slots=snapshot; message.Text=e.Message; }

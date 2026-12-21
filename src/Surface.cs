@@ -95,7 +95,9 @@ namespace MiVol {
             TextAt("\uE9D9",30,634,24,16,Mint,"icon");
             string status=notice!=""?notice:editing?"Modalità modifica    /    Le assegnazioni vengono salvate su questo PC.":
                 midi.Online?"In ascolto    /    "+midi.Status:"Collega X-TOUCH MINI in modalità Standard o MC, oppure seleziona un ingresso.";
-            TextAt(status,64,634,625,14,Dim,"regular",false);
+            TextAt(hover==108?"Riapri MiVol dall’icona vicino all’orologio o da MiVol.exe.":status,64,634,462,14,Dim,"regular",false);
+            Box(540,617,150,34,8,hover==108?Edge:Panel,Edge);
+            TextAt("In background",540,633,150,14,Ink,"bold");
             Box(703,617,149,34,8,hover==107?Edge:Panel,Edge);
             TextAt("Editor LED",703,633,149,14,Mint,"bold");
             Box(865,617,259,34,8,hover==106?Edge:Panel,Edge);
@@ -152,7 +154,7 @@ namespace MiVol {
             bool custom=!master && !profile.Slots[layer*33+9+i].Target.StartsWith("channel:");
             Box(x+11,by,w-22,33,7,hover==button||flash==button?Edge:muted?C(0x482d34):C(0x252b33));
             if(input && l!=null) TextAt((monitor?"Win ":"Fino a ")+Math.Round(l.Value*100)+"%",x+10,by+16,w-20,13,monitor?Dim:Amber,"bold");
-            else if(custom||l==null) TextAt(custom?press:"In attesa",x+12,by+16,w-24,13,Dim,"bold");
+            else if(custom||l==null) TextAt(custom?press:s.Target==""?"Configura":"In attesa",x+12,by+16,w-24,13,Dim,"bold");
             else {
                 TextAt(muted?"\uE74F":"\uE767",x+18,by+17,21,14,muted?Red:Dim,"icon");
                 TextAt(muted?"Muto":"Mute",x+37,by+16,w-50,13,muted?Red:Dim,"bold");
@@ -163,7 +165,7 @@ namespace MiVol {
             var s=profile.Slots[layer*33+i+17];
             bool hot=hover==i+17 || flash==i+17;
             bool mute=s.Target.StartsWith("mute:") || s.Target.StartsWith("channel:");
-            string hint=mute?"Mute":s.Target.StartsWith("key:")?s.Target.Substring(4):"—";
+            string hint=mute?"Mute":s.Target.StartsWith("key:")?s.Target.Substring(4):s.Target=="sys:previous"?"Alt+Tab":s.Target.StartsWith("sys:")?"Sistema":"—";
             if(hint=="MediaPlayPause") hint="▶  Ⅱ";
             if(hint=="MediaPreviousTrack") hint="|◀";
             if(hint=="MediaNextTrack") hint="▶|";
@@ -183,6 +185,7 @@ namespace MiVol {
         PointF Local(MouseEventArgs e) { return new PointF((e.X-ox)/scale,(e.Y-oy)/scale); }
         int Hit(PointF p) {
             float x=p.X,y=p.Y;
+            if(x>=540 && x<=690 && y>=617 && y<=651) return 108;
             if(x>=703 && x<=852 && y>=617 && y<=651) return 107;
             if(x>=865 && x<=1124 && y>=617 && y<=651) return 106;
             if(y>=20&&y<=65) {
@@ -213,6 +216,7 @@ namespace MiVol {
         protected override void OnMouseDown(MouseEventArgs e) {
             PointF p=Local(e); int h=Hit(p); if(h<0) return;
             Touch();
+            if(h==108) { Background(); return; }
             if(h==107) { OpenSequences(); return; }
             if(h==106) { OpenLights(); return; }
             if(h==101) { Edit(-1); return; }

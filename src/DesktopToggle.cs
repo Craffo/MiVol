@@ -19,6 +19,7 @@ namespace MiVol {
             internal uint Pid;
         }
         readonly List<Entry> hidden=new List<Entry>();
+        public bool Contains(IntPtr h) { return hidden.Exists(e=>e.H==h); }
         static bool Here(IntPtr h) {
             int cloaked;
             return IsWindowVisible(h) && DwmGetWindowAttribute(h,14,out cloaked,4)==0 && cloaked==0;

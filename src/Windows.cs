@@ -160,11 +160,16 @@ namespace MiVol {
 
     static class Startup {
         const string Run=@"Software\Microsoft\Windows\CurrentVersion\Run";
+        internal static string Command(string exe) { return "\""+exe+"\" --tray"; }
         public static bool Enabled {
-            get { using (var k=Registry.CurrentUser.OpenSubKey(Run)) return k!=null && k.GetValue("MiVol")!=null; }
+            get {
+                using(var k=Registry.CurrentUser.OpenSubKey(Run))
+                    return k!=null && string.Equals(k.GetValue("MiVol") as string,
+                        Command(Application.ExecutablePath),StringComparison.OrdinalIgnoreCase);
+            }
             set {
                 using (var k=Registry.CurrentUser.CreateSubKey(Run)) {
-                    if (value) k.SetValue("MiVol","\""+Application.ExecutablePath+"\" --tray");
+                    if (value) k.SetValue("MiVol",Command(Application.ExecutablePath),RegistryValueKind.String);
                     else k.DeleteValue("MiVol",false);
                 }
             }

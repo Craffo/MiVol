@@ -10,7 +10,7 @@ using System.Windows.Forms;
 using Timer=System.Windows.Forms.Timer;
 using System.Reflection;
 [assembly: AssemblyTitle("MiVol")]
-[assembly: AssemblyVersion("0.3.1.0")]
+[assembly: AssemblyVersion("0.4.0.0")]
 
 namespace MiVol {
     static class Program {
@@ -153,7 +153,7 @@ namespace MiVol {
             repaint.Tick+=delegate { repaint.Stop(); UpdateLevels(); };
             timer.Tick+=delegate { Tick(); };
             Resize+=delegate {
-                if (WindowState==FormWindowState.Minimized) Hide();
+                if (WindowState==FormWindowState.Minimized && !SystemAction.MinimizedByDesktop(Handle)) Background();
                 Invalidate();
             };
         }
@@ -174,21 +174,43 @@ namespace MiVol {
             }
             base.WndProc(ref m);
         }
+        void Background() {
+            if(inDialog) return;
+            Capture=false; drag=-1; hover=-1; editing=false;
+            Hide();
+        }
         public void Begin() {
             if (trayIcon!=null) return;
             var menu=new ContextMenuStrip();
             menu.Items.Add("Apri MiVol",null,delegate { Restore(); });
+            var hide=menu.Items.Add("In background",null,delegate { Background(); });
+            menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add("Impostazioni",null,delegate { if(!inDialog) { Restore(); Edit(-1); } });
             menu.Items.Add("Editor LED",null,delegate { if(!inDialog) { Restore(); OpenSequences(); } });
             menu.Items.Add("Luci ed effetti",null,delegate { if(!inDialog) { Restore(); OpenLights(); } });
             menu.Items.Add("Ricollega MIDI",null,delegate { midi.Reconnect(profile.Port); leds.Reset(); ResetInput(); });
-            menu.Items.Add("Esci",null,delegate { quit=true; Close(); });
+            menu.Items.Add(new ToolStripSeparator());
+            var startup=new ToolStripMenuItem("Avvia con Windows");
+            menu.Items.Add(startup);
+            menu.Opening+=delegate {
+                hide.Visible=Visible;
+                startup.Enabled=!inDialog;
+                try { startup.Checked=Startup.Enabled; }
+                catch(Exception) { startup.Enabled=false; }
+            };
+            startup.Click+=delegate {
+                if(inDialog)return;
+                try { Startup.Enabled=!startup.Checked; startup.Checked=Startup.Enabled; }
+                catch(Exception e) { MessageBox.Show("Avvio automatico non aggiornato.\n"+e.Message,"MiVol"); }
+            };
+            menu.Items.Add("Esci",null,delegate { if(!inDialog) { quit=true; Close(); } });
             trayIcon=new NotifyIcon { Text="MiVol",Icon=Icon,ContextMenuStrip=menu,Visible=true };
             trayIcon.MouseClick+=delegate(object s,MouseEventArgs ev) { if(ev.Button==MouseButtons.Left) Restore(); };
             midi.Start(profile.Port); timer.Interval=350; timer.Start(); Scan();
         }
         protected override void OnLoad(EventArgs e) { base.OnLoad(e); Begin(); }
         protected override void OnFormClosing(FormClosingEventArgs e) {
-            if (!quit && e.CloseReason==CloseReason.UserClosing) { e.Cancel=true; Hide(); return; }
+            if (!quit && e.CloseReason==CloseReason.UserClosing) { e.Cancel=true; Background(); return; }
             base.OnFormClosing(e);
         }
         protected override void Dispose(bool disposing) {
@@ -199,9 +221,13 @@ namespace MiVol {
             }
             base.Dispose(disposing);
         }
+        [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr hwnd);
+        [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr hwnd,int cmd);
         void Restore() {
             if (inDialog) return;
-            Show(); WindowState=FormWindowState.Normal; Activate(); Tick();
+            WindowState=FormWindowState.Normal; Show();
+            if(!IsWindowVisible(Handle)) ShowWindow(Handle,5);
+            Activate(); Tick();
         }
         bool Post(Action action) {
             try { if (!quit && IsHandleCreated) { BeginInvoke(action); return true; } }
@@ -209,6 +235,19 @@ namespace MiVol {
             return false;
         }
         bool first=true;
+        AppCatalog factoryApps;
+        bool triedCatalog;
+        void FilterDefaults() {
+            if(inDialog || File.Exists(Profile.PathName))return;
+            if(factoryApps!=null) {
+                if(factoryApps.Items.Any())factoryApps.RemoveUnavailable(profile);
+                factoryApps=null; UpdateLevels(); Invalidate();
+            }
+            if(triedCatalog)return;
+            triedCatalog=true;
+            var sound=audio.Names.Keys.Where(k=>k.StartsWith("app:")).Select(k=>k.Substring(4)).ToArray();
+            AppCatalog.Scan(sound,delegate(AppCatalog apps) { Post(delegate { factoryApps=apps; FilterDefaults(); }); });
+        }
         void Scan() {
             if (refreshing) return;
             refreshing=true;
@@ -219,8 +258,9 @@ namespace MiVol {
                     var old=audio; audio=fresh; old.Dispose();
                     if (!inDialog && profile.Slots[0].Target=="focus" && !File.Exists(Profile.PathName)
                         && audio.Read("sonar:Media")!=null) {
-                        profile=Profile.Factory(true); ResetInput();
+                        profile=Profile.Factory(true); triedCatalog=false; ResetInput();
                     }
+                    if((first || !triedCatalog || factoryApps!=null) && !File.Exists(Profile.PathName))FilterDefaults();
                     first=false;
                     nextScan=DateTime.UtcNow.AddSeconds(Visible ? 3 : 5);
                     UpdateLevels();
@@ -257,6 +297,7 @@ namespace MiVol {
                 });
             }
             if (!Visible && !ledActive && !midi.Online) return;
+            if (!Visible && !ledActive && !profile.Lights.Enabled) return;
             if (DateTime.UtcNow>until && notice!="") { notice=""; Invalidate(); }
             if (DateTime.UtcNow>flashEnd && flash!=-1) { flash=-1; Invalidate(); }
             UpdateLevels();
@@ -332,6 +373,7 @@ namespace MiVol {
             if (Profile.IsDial(index)) {
                 string id=s.Target=="focus"?audio.Focus:s.Target;
                 Level now=audio.Read(id);
+                if(s.Target=="") { Say("Controllo libero   ·   Scegli una sorgente in Modifica."); return; }
                 if (now==null) { Say(s.Name+"   ·   Segnale MIDI ricevuto. Avvia la riproduzione nell’app."); return; }
                 Pickup pickup=pickups[index]??(pickups[index]=new Pickup());
                 float? value=p.Step.HasValue || s.Mode=="Relative" ?
@@ -370,9 +412,12 @@ namespace MiVol {
             inDialog=true;
             try {
                 using (editor=new Editor(profile,slot,audio,midi)) {
-                    if (editor.ShowDialog(this)!=DialogResult.OK) return;
+                    if (editor.ShowDialog(this)!=DialogResult.OK) {
+                        if(editor.ExitRequested) Post(delegate { quit=true; Close(); });
+                        return;
+                    }
                     if (slot<0) {
-                        midi.Reconnect(profile.Port); leds.Reset();
+                        if(editor.Loaded || midi.Port!=profile.Port) { midi.Reconnect(profile.Port); leds.Reset(); }
                         triggers=new Triggers(); nextRules=0; rule=-1;
                         if(editor.Loaded) { monitor=true; layer=0; }
                     }

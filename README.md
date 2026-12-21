@@ -12,7 +12,11 @@ MiVol collega un controller MIDI ai volumi e alle scorciatoie di Windows. Le man
 2. Collega l’X-TOUCH MINI in modalità **Standard** con preset di fabbrica oppure in **Mackie Control** (MC). Se un altro programma occupa la porta, chiudilo e scegli **Ricollega MIDI** dal menu dell’icona accanto all’orologio.
 3. Per provare senza hardware, trascina una manopola o usa la rotellina. Un clic attiva il mute. Il fader controlla l’uscita predefinita. Il mouse modifica i volumi reali di Windows.
 4. Per il primo test fisico scegli **Prova MIDI**. Quando vedi **Termina prova** in arancione, i valori azzurri seguono l’ingresso MIDI e la scritta **Win** indica il volume effettivo. Gli encoder relativi simulano una posizione partendo dal volume corrente o dal 50% se la sorgente manca. Le azioni audio e da tastiera sono sospese. Scegli **Termina prova** per attivare i comandi. Puoi avviare un nuovo processo in modalità prova con `MiVol.exe --monitor`. Se è già aperto, usa il pulsante nella finestra.
-5. Con **×** l’app resta attiva nell’area di notifica. Per terminare, clic destro sull’icona e **Esci**. L’avvio con Windows è facoltativo e disattivato di default. Se sposti il file dopo averlo abilitato, disattivalo e riattivalo nel nuovo percorso.
+5. Scegli **In background**, riduci la finestra o premi **×**. Mixer, LED e tasti restano attivi. Se sei in Prova MIDI, le azioni restano sospese. Riapri la stessa istanza con un clic sull’icona vicino all’orologio o avviando di nuovo `MiVol.exe`. Per terminare scegli **Esci da MiVol** nell’ingranaggio o **Esci** dal menu dell’icona.
+
+### Avvio con Windows
+
+Nell’ingranaggio seleziona **Avvia con Windows in background** e premi **Salva**. Puoi attivare o disattivare la stessa opzione con il tasto destro sull’icona vicino all’orologio. La preferenza riguarda solo l’utente Windows corrente. Inizialmente è disattivata. Al login Windows esegue `MiVol.exe --tray`. Dopo uno spostamento del file, riattiva l’opzione dal nuovo percorso.
 
 ## Profili e controlli
 
@@ -52,13 +56,15 @@ Per inviare sempre la combinazione originale scegli **Scorciatoia da tastiera** 
 ## Personalizzazione
 
 - Apri **Modifica** e seleziona una manopola, il pulsante sotto di essa, un tasto o il fader. Puoi usare anche il clic destro. Un clic sui tasti a schermo apre sempre l’editor.
-- Scegli una sessione, un dispositivo o **Applicazione** e scrivi il nome del processo, per esempio `brave.exe`. Modifica anche il nome sul mixer.
+- Per associare un’app a manopola o fader scegli **Applicazione → Scegli app**. Cerca ad esempio **Emby**, seleziona la riga, premi **Scegli** e **Salva**. Puoi modificare anche il nome sul mixer. Per il mute su una pressione o un tasto scegli **Mute applicazione**.
+- L’elenco unisce processi in esecuzione e applicazioni locali che Windows associa a un eseguibile, inclusi i pacchetti Store identificabili. Le applicazioni portatili o prive di un collegamento riconosciuto potrebbero comparire solo dopo l’apertura. Premi **Aggiorna** per ripetere la ricerca. Il profilo salva il nome del processo, quindi un’app installata può essere assegnata anche da chiusa. Il volume sarà controllabile alla comparsa di una sessione audio.
+- Nei preset iniziali le sorgenti assenti risultano **Libero**. Quando importi un profilo, MiVol indica quante assegnazioni, gruppi o regole LED verranno esclusi per app mancanti. Puoi annullare prima del salvataggio. I profili locali già salvati mantengono le proprie assegnazioni.
 - Per le scorciatoie scrivi una combinazione come `Ctrl+Shift+S`, `Win+E` o `Alt+Left`. Sono supportati Ctrl, Alt, Shift e Win con un tasto di Windows Forms. Windows può bloccare l’invio verso finestre con privilegi superiori.
 - Per un altro controller, scegli la porta nell’ingranaggio. Nell’editor premi **MIDI Learn**, muovi o premi un controllo e salva. A parità di canale, tipo e numero, l’assegnazione viene spostata dal controllo precedente. **Scollega** rimuove l’associazione MIDI. Durante l’apertura di una finestra di configurazione le azioni MIDI sono sospese.
 - Con **Aggancio** il volume segue il controllo dopo che questo ha raggiunto o attraversato il valore corrente. È la scelta iniziale. **Assoluto immediato** applica subito 0–127, con possibili salti. **Relativo** usa 1 per aumentare e 127 per diminuire.
 - Le impostazioni sono locali in `%LOCALAPPDATA%\MiVol\profile.json`. Dopo un nuovo salvataggio, la copia precedente rimane in `profile.json.bak`. Per ripartire dai preset, esci da MiVol e rinomina il file principale.
 
-- Per controllare più app con una manopola, scegli **Gruppo di app**. Inserisci nomi separati da virgola, ad esempio `brave.exe, firefox.exe`. Le sessioni attive ricevono lo stesso livello e lo stesso mute. Il concetto di gruppo è ispirato a [deej](https://github.com/omriharel/deej).
+- Per controllare più app con una manopola, scegli **Gruppo di app**. Premi **Scegli app** e spunta almeno due applicazioni, anche con ricerche successive. Per silenziarle da un tasto usa **Mute gruppo di app**. Le sessioni attive ricevono lo stesso livello e lo stesso mute. Il concetto di gruppo è ispirato a [deej](https://github.com/omriharel/deej).
 - Puoi invertire la direzione e scegliere un passo relativo da 1 a 10 punti percentuali per unità MIDI. Dal menu impostazioni usa **Esporta profilo** e **Carica profilo** per conservare configurazioni separate. Al caricamento premi **Salva**. Le assegnazioni entrano in Prova MIDI per consentire il controllo delle scorciatoie. Usa solo profili di provenienza affidabile.
 
 ## Editor LED
@@ -96,7 +102,7 @@ Apri **Luci ed effetti** in basso a destra. Premi **Prova inattività** per una 
 | Spie mute | Accese quando il canale è muto, accese quando è attivo o lampeggianti se muto. La spia mostra lo stato letto da Windows. |
 | Inattività | L’impostazione iniziale è Onda dopo 60 secondi. Il conto alla rovescia riparte quando usi il controller o il mixer di MiVol. Le variazioni audio esterne non lo azzerano. Scegli tra 5 e 3600 secondi e velocità dal 25 al 200%. |
 | Effetti | Onda, Respiro, Scanner, Orbita e Cascata. Mixer mantiene i livelli, Buio spegne l’animazione. Le spie assegnate al mute e al layer restano disponibili. |
-| Giochi e programmi | Scegli un file .exe o digita il nome del processo. Seleziona un evento e l’effetto, poi Aggiungi e Salva. Si conserva soltanto il nome. MiVol non avvia il programma. |
+| Giochi e programmi | Premi **Scegli app** e cerca il programma. Seleziona un evento e l’effetto, poi Aggiungi e Salva. Si conserva soltanto il nome. MiVol non avvia il programma. |
 
 Le regole si applicano in ordine dall’alto. **In primo piano** segue la finestra attiva. **In esecuzione** vale anche in background. **All’avvio** riproduce un’introduzione di 8 secondi alla comparsa di un processo dopo la prima scansione. Per esempio, metti Scanner all’avvio di un gioco sopra Respiro quando lo stesso gioco è in primo piano. Ogni tocco del controller interrompe l’effetto e mostra il mixer per almeno 5 secondi. Se nessuna regola è attiva, vale il tempo di inattività. Il controllo dei processi rimane locale e si attiva solo se sono presenti regole.
 
@@ -104,7 +110,7 @@ Con **Modifica** puoi scegliere lo stile di ogni anello e la spia di ogni tasto.
 
 Il protocollo MC usa CC 48–55 per gli anelli e Note sul canale 1 per tasti e layer. MiVol invia solo le variazioni. Riferimenti tecnici [xtouchmini](https://github.com/walfie/xtouchmini) e [Bome](https://forum.bome.com/t/behringer-x-touch-mini/5124). In caso di riavvio del controller premi A o B. Se le luci restano spente, usa **Ricollega MIDI** nell’area di notifica.
 
-## Supporto MIDI nella versione 0.3.1
+## Supporto MIDI nella versione 0.4.0
 
 ### X-TOUCH MINI in Mackie Control
 

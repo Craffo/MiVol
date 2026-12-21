@@ -14,6 +14,23 @@ namespace MiVol {
             checks++;
         }
         static void Logic() {
+            var available=new AppCatalog();
+            available.Add("Emby.Client.WinUI","Emby",null,false,false);
+            available.Add("Emby.Client.WinUI",null,null,true,true);
+            available.Add("vlc","VLC",null,false,false);
+            Check(available.Items.Count()==2 && available.Has("emby.client.winui"),"Merge installed apps and active sessions");
+            Check(available.Items.Single(a=>a.Audio).Name=="Emby","Keep friendly name");
+            var bindings=Profile.Factory(false);
+            bindings.Slots[0].Target="app:Emby.Client.WinUI";
+            bindings.Slots[8].Target="group:vlc,Emby.Client.WinUI";
+            bindings.Slots[9].Target="mute:app:Emby.Client.WinUI";
+            bindings.Slots[10].Target="mute:group:unknown,vlc";
+            bindings.Lights.Rules.Add(new Cue{App="absent"});
+            available.RemoveUnavailable(bindings);
+            Check(bindings.Slots[0].Target!="" && bindings.Slots[8].Target!="" && bindings.Slots[9].Target!="","Available mixer sources");
+            Check(bindings.Slots[10].Target=="" && bindings.Lights.Rules.Count==0,"Drop absent app links and rules");
+            Check(bindings.Slots[17].Target=="mute:mic" && bindings.Slots[32].Target=="sys:previous","System actions unaffected");
+            Check(Startup.Command(@"C:\Test Folder\MiVol.exe")=="\"C:\\Test Folder\\MiVol.exe\" --tray","Quoted hidden startup");
             foreach(bool sonar in new [] {false,true}) {
                 Profile p=Profile.Factory(sonar);
                 p.Validate();
@@ -271,6 +288,12 @@ namespace MiVol {
                         if(++ticks>100) throw new Exception("Startup timeout");
                         if(d.first || d.trayIcon==null || d.midi.Status=="Ricerca MIDI…") return;
                         Check(!d.Visible && d.trayIcon.Visible,"Hidden startup");
+                        Check(d.trayIcon.ContextMenuStrip.Items.OfType<ToolStripMenuItem>().Any(item=>item.Text=="Avvia con Windows"),"Tray startup menu");
+                        Check(d.Hit(new System.Drawing.PointF(616,634))==108,"Background button");
+                        using(var settings=new Editor(d.profile,-1,d.audio,d.midi)) {
+                            Check(settings.Controls.OfType<CheckBox>().Any(c=>c.Text.Contains("Avvia con Windows") && c.Checked==Startup.Enabled),"Startup preference");
+                            Check(settings.Controls.OfType<Button>().Any(b=>b.Text=="Esci da MiVol"),"Exit without tray");
+                        }
                         d.AssumeMC();d.PortChanged(false,"Offline");d.PortChanged(true,"X-TOUCH MINI");
                         Check(d.mackie,"Keep explicit MC across USB reconnection");
                         d.PortChanged(false,"Offline");d.PortChanged(true,"Other MIDI");
@@ -284,6 +307,8 @@ namespace MiVol {
                         Check(d.touched>=0,"Physical activity resets idle timer");
                         d.monitor=false;
                         d.Restore(); Check(d.Visible,"Restore");
+                        d.Background(); Check(!d.Visible && d.timer.Enabled && d.trayIcon.Visible,"Hidden mixer still running");
+                        d.Restore(); Check(d.Visible && d.WindowState==FormWindowState.Normal,"Restore from background");
                         d.Close(); Check(!d.Visible && !d.IsDisposed,"Minimize to tray");
                         d.profile=Profile.Factory(true);
                         d.profile.Slots[65].Target="";

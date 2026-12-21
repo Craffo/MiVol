@@ -5,6 +5,7 @@ using System.Diagnostics;
 namespace MiVol {
     static class SystemAction {
         static readonly DesktopToggle windows=new DesktopToggle();
+        public static bool MinimizedByDesktop(IntPtr h) { return windows.Contains(h); }
         public static string Run(string id,IntPtr mixer) {
             try {
                 switch(id) {
