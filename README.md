@@ -29,6 +29,24 @@ Se Windows espone l’uscita Sonar Media e non è presente una configurazione sa
 
 Il profilo generico parte con app in primo piano, Chrome, Spotify, Discord, Teams, VLC, sistema e microfono. Il layer B include altre app e comandi per navigazione e finestre. I pulsanti Layer A e B sullo schermo cambiano la vista. Quando arriva un messaggio assegnato, la vista segue il relativo layer.
 
+### Tasti predefiniti del layer A
+
+Conta da sinistra, prima la fila superiore e poi quella inferiore. Le azioni dirette si possono scegliere anche in **Modifica**. I profili già salvati mantengono le proprie assegnazioni.
+
+| Tasto | Azione |
+| --- | --- |
+| 1 e 2 | Mute del microfono e dell’uscita predefinita |
+| 3, 4 e 5 | Traccia precedente, play o pausa, traccia successiva |
+| 6 | Cattura schermo con lo Strumento di cattura. Esc annulla la selezione. |
+| 7 | Apre la cartella utente nel gestore file predefinito |
+| 8 | Riduce le finestre visibili che si possono minimizzare. Alla seconda pressione ripristina quelle ridotte da MiVol ancora presenti sul desktop corrente. |
+| 9–13 | Copia, Incolla, Annulla, Ripeti e Salva nell’app attiva |
+| 14 | Appunti con Win+V. Alcune configurazioni della shell ignorano la combinazione simulata. |
+| 15 | Cerca con Ctrl+F nell’app attiva |
+| 16 | Attiva la finestra precedente tra quelle visibili e riducibili. Se Windows rifiuta l’attivazione o manca una candidata, prova Alt+Tab. |
+
+Per inviare sempre la combinazione originale scegli **Scorciatoia da tastiera** e inserisci i tasti desiderati, per esempio `Alt+Tab`. Windows può [limitare l’attivazione di una finestra](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setforegroundwindow). La conferma dell’invio indica che Windows ha accettato gli eventi.
+
 **In attesa** indica che manca una sorgente audio. Avvia la riproduzione e attendi qualche secondo. Per ogni eseguibile MiVol regola insieme le sessioni trovate su tutte le uscite. Mostra il volume più alto e indica il mute se tutte le sessioni sono silenziate. Le schede dello stesso browser condividono il controllo. Il microfono è quello predefinito di Windows. Un’app che usa un ingresso diverso potrebbe continuare a sentirti.
 
 ## Personalizzazione
@@ -86,7 +104,7 @@ Con **Modifica** puoi scegliere lo stile di ogni anello e la spia di ogni tasto.
 
 Il protocollo MC usa CC 48–55 per gli anelli e Note sul canale 1 per tasti e layer. MiVol invia solo le variazioni. Riferimenti tecnici [xtouchmini](https://github.com/walfie/xtouchmini) e [Bome](https://forum.bome.com/t/behringer-x-touch-mini/5124). In caso di riavvio del controller premi A o B. Se le luci restano spente, usa **Ricollega MIDI** nell’area di notifica.
 
-## Supporto MIDI nella versione 0.3.0
+## Supporto MIDI nella versione 0.3.1
 
 ### X-TOUCH MINI in Mackie Control
 

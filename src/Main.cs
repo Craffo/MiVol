@@ -10,7 +10,7 @@ using System.Windows.Forms;
 using Timer=System.Windows.Forms.Timer;
 using System.Reflection;
 [assembly: AssemblyTitle("MiVol")]
-[assembly: AssemblyVersion("0.3.0.0")]
+[assembly: AssemblyVersion("0.3.1.0")]
 
 namespace MiVol {
     static class Program {
@@ -352,6 +352,11 @@ namespace MiVol {
                     if(!Toggle(profile.Slots[33*bank+int.Parse(s.Target.Substring(8))].Target)) return;
                 }
                 else if (s.Target.StartsWith("mute:")) { if(!Toggle(s.Target.Substring(5))) return; }
+                else if (s.Target.StartsWith("sys:")) {
+                    flash=index%33; flashEnd=DateTime.UtcNow.AddMilliseconds(450);
+                    Say(s.Name+"   ·   "+SystemAction.Run(s.Target,Handle));
+                    return;
+                }
                 else if (s.Target.StartsWith("key:")) {
                     flash=index%33; flashEnd=DateTime.UtcNow.AddMilliseconds(450);
                     Say(Hotkey.Send(s.Target.Substring(4),s.VirtualKeys,Handle));

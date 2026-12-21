@@ -143,7 +143,7 @@ namespace MiVol {
             var thread=GetWindowThreadProcessId(target,out pid);
             if(target==IntPtr.Zero || thread==0)return "Nessuna finestra attiva.";
             Keys last=keys[keys.Length-1];
-            bool global=keys.Contains(Keys.LWin) || ((int)last>=166 && (int)last<=183) ||
+            bool global=keys.Contains(Keys.LWin) || (last==Keys.Tab && keys.Contains(Keys.LMenu)) || ((int)last>=166 && (int)last<=183) ||
                 (last==Keys.Escape && keys.Contains(Keys.LControlKey));
             if(target==mixer && !global) return text+"   ·   MiVol è in primo piano. Seleziona prima l’app destinataria.";
             var packets=Build(keys,virtualOnly,GetKeyboardLayout(thread));

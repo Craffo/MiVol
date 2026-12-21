@@ -17,6 +17,15 @@ namespace MiVol {
             foreach(bool sonar in new [] {false,true}) {
                 Profile p=Profile.Factory(sonar);
                 p.Validate();
+                Check(p.Slots[33+16+12].Target=="key:Win+Down","Layer B window shortcut");
+                int[] pads={89,90,40,41,42,43,44,45,87,88,91,92,86,93,94,95};
+                string[] expected={"mute:mic","mute:master","key:MediaPreviousTrack","key:MediaPlayPause",
+                    "key:MediaNextTrack","sys:capture","sys:folder","sys:desktop","key:Ctrl+C","key:Ctrl+V",
+                    "key:Ctrl+Z","key:Ctrl+Y","key:Ctrl+S","key:Win+V","key:Ctrl+F","sys:previous"};
+                for(int n=0;n<pads.Length;n++) {
+                    var packet=Packet.Decode(0x7f0090+(pads[n]<<8),true,0);
+                    Check(p.Slots[p.Match(packet.Input)].Target==expected[n],"Layer A action "+(n+1));
+                }
                 for(int i=0;i<66;i++) {
                     var item=p.Slots[i];
                     Check(p.Match(item.Input)==i,"Unique mapping");

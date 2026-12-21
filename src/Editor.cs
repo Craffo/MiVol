@@ -91,7 +91,10 @@ namespace MiVol {
                     for(int i=0;i<8;i++) Add("Mute "+(i+1)+"   ·   "+p.Slots[slot/33*33+i].Name,"channel:"+i);
                     Add("Scorciatoia da tastiera","key:"); Add("Mute microfono","mute:mic"); Add("Mute uscita","mute:master");
                     Add("Play / Pausa","key:MediaPlayPause"); Add("Traccia precedente","key:MediaPreviousTrack");
-                    Add("Traccia successiva","key:MediaNextTrack"); Add("Nessuna azione","");
+                    Add("Traccia successiva","key:MediaNextTrack");
+                    Add("Cattura schermo","sys:capture"); Add("Apri cartella utente","sys:folder");
+                    Add("Riduci e ripristina le finestre","sys:desktop"); Add("App precedente (Alt+Tab)","sys:previous");
+                    Add("Nessuna azione","");
                 }
                 string id=s.Target;
                 int selected=-1;
@@ -115,9 +118,11 @@ namespace MiVol {
                     modes.Items.AddRange(new[]{"Aggancio al volume attuale (consigliato)","Assoluto immediato","Relativo   ·   1 aumenta, 127 diminuisce"});
                     modes.SelectedIndex=s.Mode=="Relative"?2:s.Mode=="Direct"?1:0;
                 } else {
-                    Caption("Il controller invia la combinazione alla finestra attiva.",225);
-                    Caption("Seleziona prima l’app che deve ricevere i tasti.",250);
+                    Caption("Le scorciatoie locali agiscono sulla finestra attiva.",225);
+                    Caption("I comandi di sistema funzionano anche dal mixer.",250);
                     virtualKeys=Place(new CheckBox {Text="Compatibilità   ·   usa tasti virtuali",Checked=s.VirtualKeys},26,282,434,28);
+                    virtualKeys.Enabled=id.StartsWith("key:");
+                    choices.SelectedIndexChanged+=delegate { virtualKeys.Enabled=((Option)choices.SelectedItem).Id.StartsWith("key:"); };
                 }
                 if(dial) {
                     Caption("Passo relativo (%)",284).Width=147;

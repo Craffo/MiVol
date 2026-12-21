@@ -29,8 +29,8 @@ namespace MiVol {
                     b == 0 ? new[]{"In primo piano|focus","Browser|app:chrome","Musica|app:spotify","Discord|app:discord","Teams|app:ms-teams","VLC|app:vlc","Sistema|system","Microfono|mic"} :
                     new[]{"Steam|app:steamwebhelper","VLC|app:vlc","Edge|app:msedge","Chrome|app:chrome","Firefox|app:firefox","Teams|app:ms-teams","OBS|app:obs64","Gaming|"+(sonar?"sonar:Gaming":"focus")};
                 string[] keys = b == 0 ?
-                    new[]{"Microfono|mute:mic","Audio|mute:master","Precedente|key:MediaPreviousTrack","Play / Pausa|key:MediaPlayPause","Successivo|key:MediaNextTrack","Cattura|key:Win+Shift+S","Esplora file|key:Win+E","Desktop|key:Win+D",
-                    "Copia|key:Ctrl+C","Incolla|key:Ctrl+V","Annulla|key:Ctrl+Z","Ripeti|key:Ctrl+Y","Salva|key:Ctrl+S","Appunti|key:Win+V","Cerca|key:Ctrl+F","Finestre|key:Win+Tab"} :
+                    new[]{"Microfono|mute:mic","Audio|mute:master","Precedente|key:MediaPreviousTrack","Play / Pausa|key:MediaPlayPause","Successivo|key:MediaNextTrack","Cattura|sys:capture","Esplora file|sys:folder","Desktop|sys:desktop",
+                    "Copia|key:Ctrl+C","Incolla|key:Ctrl+V","Annulla|key:Ctrl+Z","Ripeti|key:Ctrl+Y","Salva|key:Ctrl+S","Appunti|key:Win+V","Cerca|key:Ctrl+F","Cambia app|sys:previous"} :
                     new[]{"Nuova scheda|key:Ctrl+T","Riapri scheda|key:Ctrl+Shift+T","Indietro|key:Alt+Left","Avanti|key:Alt+Right","Ricarica|key:F5","Indirizzo|key:Ctrl+L","Preferiti|key:Ctrl+D","Download|key:Ctrl+J",
                     "A sinistra|key:Win+Left","A destra|key:Win+Right","Ingrandisci|key:Win+Up","Riduci|key:Win+Down","Desktop −|key:Win+Ctrl+Left","Desktop +|key:Win+Ctrl+Right","Impostazioni|key:Win+I","Gestione att.|key:Ctrl+Shift+Esc"};
                 int start = b*33;
