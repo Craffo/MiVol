@@ -31,6 +31,7 @@ $io = Join-Path $root 'journal'
 .\tests\bench\Summarize.ps1 -RunPath $base | Format-Table
 .\tests\bench\Summarize.ps1 -RunPath $next | Format-Table
 .\tests\bench\Summarize-Journal.ps1 -RunPath $io | Format-Table
+.\tests\bench\Compare-Launch.ps1 -Reference $base -Candidate $next -OutputPath (Join-Path $root 'paired-launch.csv')
 ```
 
 Per una prova di funzionamento aggiungi `-Quick` alle due invocazioni di

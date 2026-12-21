@@ -359,7 +359,7 @@ Ricognizione del 21 dicembre 2026. Le versioni sotto sono pubblicazioni o pagine
 
 ## Roadmap e backlog
 
-**Stato del piano.** Piano approvato. R00, R02, A10 e A11 concluse su dati sintetici. R01 in misurazione. Il rilascio richiede prove su dispositivi fisici. Le fasi raggruppano responsabilità. La sequenza di esecuzione segue le dipendenze, perciò l’audio urgente precede parte della fase MIDI.
+**Stato del piano.** Piano approvato. R00, R01, R02, A10 e A11 concluse sul banco sintetico. Il rilascio richiede prove su dispositivi fisici. Le fasi raggruppano responsabilità. La sequenza di esecuzione segue le dipendenze, perciò l’audio urgente precede parte della fase MIDI.
 
 | Fase | Entro 1.0 | Opzioni successive | Condizione di uscita |
 | --- | --- | --- | --- |
@@ -413,7 +413,7 @@ P0 protegge comportamento, dati e funzioni essenziali. P1 completa i criteri di 
 - **Accettazione** — Stesso esito per la stessa traccia, primo punto di divergenza identificato o ipotesi smentita.
 - **Completamento** — Esito verificato su due compilazioni isolate. Difetto confermato in 5 delle 8 tracce. Correzione in A10.
 
-### R01 · Misurare la Beta 4 · In misurazione
+### R01 · Misurare la Beta 4 · Completata sul banco
 
 **Fase 0 · P0 · M · Rischio medio · 2–4 giornate-persona**
 
@@ -426,7 +426,7 @@ P0 protegge comportamento, dati e funzioni essenziali. P1 completa i criteri di 
 - **Consegna** — Manifesto del banco e distribuzioni grezze locali.
 - **Verifica** — Protocollo prestazioni con 3 repliche.
 - **Accettazione** — Tutti gli indicatori riportano unità, ambiente e dispersione o motivazione del dato assente.
-- **Completamento** — Budget proposti separati dai risultati grezzi. Vale anche il criterio comune.
+- **Completamento** — Quattro revisioni confrontate sul banco sintetico e due serie separate con file di recupero. Distribuzioni, condizioni, dati mancanti e dispersione in `docs/R01.md`. Budget locali proposti nella sezione risultati. Vale anche il criterio comune.
 
 ### R02 · Fissare i casi di compatibilità · Completata sul banco
 
@@ -1210,6 +1210,27 @@ Valutazioni proposte prima delle mitigazioni. Le responsabilità indicano ruoli 
 
 Il comando `./build.ps1 -Test` esegue le regressioni. Per leggere le sequenze dettagliate usare `.\bin\MiVol.SessionTests.exe --r00`. Il checkpoint storico `c5275b1` conserva la versione dello stesso comando che riproduce il problema iniziale.
 
+### R01 · Prestazioni del master software
+
+**Local.2 · Risultati sintetici.** A 1.000 gesti/s con 32 sessioni, il 95% dei movimenti impiega al massimo 0,0096 ms nella replica mediana. La Beta 4 richiede 0,0070 ms. Il percorso aggiornato impiega più tempo per ogni movimento. La prima attenuazione e il ritorno al 100% beneficiano invece del salvataggio comune delle basi.
+
+| Tempo del chiamante | Confronto · p95 | Local.2 · p95 | Massimo local.2 |
+| --- | ---: | ---: | ---: |
+| Gesto in memoria · 32 sessioni | Beta 4 · 0,0070 ms | 0,0096 ms | 1,3508 ms |
+| Prima attenuazione su disco | Beta 4 · 120,8713 ms | 1,1486 ms | 1,6477 ms |
+| Ritorno al 100% su disco | Beta 4 · 170,2077 ms | 0,3675 ms | 0,4561 ms |
+| Scansione periodica su disco | A11 sincrona · 258,0688 ms | 0,1279 ms | 0,2502 ms |
+
+Ogni valore p95 è la mediana delle tre repliche. Massimo su tutte e tre. La scansione periodica ora restituisce il controllo mentre la scrittura può essere ancora in corso. L’intervallo dei tre p95 è 0,1262–0,1415 ms nella local.2 e 9,7025–611,3395 ms in A11. Le sessioni su disco operano a 50 movimenti/s. Per le prime attenuazioni e i ripristini ci sono solo 10 campioni per replica. Il p95 per ciascuna coincide con il massimo della replica.
+
+Nel caso in memoria a 1.000 gesti/s e 32 sessioni il processo di prova local.2 ha usato il 0,0482% della CPU totale e 22,43 MiB privati. Il banco copre 1.687.500 gesti per revisione, quattro revisioni e due confronti separati su disco. I processi hanno condiviso la macchina. I risultati misurano il codice con canali simulati e non forniscono la latenza hardware o i consumi dell’app nell’area di notifica.
+
+**Avvio del processo di prova.** Ripetendo il confronto in 20 coppie ad ordine alternato, il tempo mediano dalla chiamata di PowerShell alla prima azione sintetica passa da 41,03 a 47,95 ms. Verificare l’avvio del mixer reale prima della prossima distribuzione.
+
+**Budget proposti sullo stesso PC.** Con 32 sessioni a 1.000 gesti/s, approfondire se il p95 in memoria supera 0,020 ms, la CPU supera 0,10% o la memoria privata supera 32 MiB. Sono soglie di indagine con margine sul costo del banco e sulla dispersione. Per il salvataggio periodico, approfondire oltre 1 ms di p95 sul chiamante e segnalare ogni attesa oltre 16 ms alle transizioni. Ripetere tre volte senza altri banchi, invertendo l’ordine. Fermarsi per scritture errate, perdita di gesti o crescita non limitata, anche sotto soglia.
+
+**Riproduzione e limiti.** Ambiente, variabilità, avvii, tempi per fase, contatori e prove mancanti sono in `docs/R01.md`. Protocollo e comandi in `tests/bench/README.md`. Il banco si esegue a parte. Restano da misurare la coda UI, i driver, l’editor, i LED, il tray e le prove di durata di 8 e 72 ore.
+
 ### R00 · Situazione prima della correzione
 
 **R00 completata.** Nel cambio simulato da cuffie a casse, Master app passa dal 20% al 100% durante il ripristino della vecchia uscita. Il difetto è riproducibile nel codice della Beta 4. A10 conserva il test come regressione.
@@ -1277,4 +1298,4 @@ Il registro v2 conserva la base prima della prima scrittura e raggruppa le varia
 
 **Correzione emersa in R01.** Nella prima prova su disco con 32 sessioni la scansione periodica di A11 ha toccato 4,66 s. Ora un solo salvataggio periodico può essere attivo. Riceve una copia dei dati senza riferimenti audio. Durante una scrittura lunga, i movimenti aggiornano lo stato più recente per la scansione successiva. Le nuove basi, il ritorno al 100% e l’uscita attendono ancora il disco per garantire l’ordine. Le prove bloccano lo scrittore durante 128 movimenti, una nuova sessione e l’uscita. Iniettano anche un errore temporaneo, verificando l’avviso e il recupero.
 
-**Checkpoint attuale.** Piano approvato, D1–D6 confermate. R00, R02, A10 e A11 concluse sul banco. Restano aperte le prove fisiche di K01, il comportamento con driver reali e la politica di firma. Per tornare alla beta conservare separatamente il registro v2 e la copia v1. Le prove non hanno toccato dati personali o dispositivi. Nessuna pubblicazione.
+**Checkpoint attuale.** Piano approvato, D1–D6 confermate. R00, R01, R02, A10 e A11 concluse sul banco. Restano aperte le prove fisiche di K01, il comportamento con driver reali e la politica di firma. Per tornare alla beta conservare separatamente il registro v2 e la copia v1. Le prove non hanno toccato dati personali o dispositivi. Nessuna pubblicazione. La scheda successiva del motore è M10, da verificare su Windows, Linux e macOS. Prima di pubblicare una beta di manutenzione servono le prove fisiche previste nella sezione rilascio.
