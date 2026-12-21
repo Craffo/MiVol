@@ -1,6 +1,6 @@
 # MiVol roadmap
 
-Beta 3 includes F1 setup, F2 diagnostics, keyboard navigation and an English / Italian switch. The following milestones still need validation. The beta is for people willing to test their own Windows audio and MIDI setup.
+Beta 4 adds quick assignment from the X-TOUCH MINI and reduces background work during audio scans and LED updates. The following milestones still need validation. The beta is for people willing to test their own Windows audio and MIDI setup.
 
 | Priority | Goal | Acceptance test |
 | --- | --- | --- |
