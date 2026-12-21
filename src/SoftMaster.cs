@@ -34,9 +34,14 @@ namespace MiVol {
             for(int i=0;i<values.Length;i++)values[i]=source[i]*gain;
             return values;
         }
+        // Tolerate small readback differences, but never confuse silence with a signal.
+        static bool SameLevel(float actual,float expected) {
+            if(actual==0 || expected==0)return actual==expected;
+            return Math.Abs(actual-expected)<=.0001f;
+        }
         internal static bool Matches(float[] a,float[] b) {
             if(a.Length!=b.Length)return false;
-            for(int i=0;i<a.Length;i++)if(Math.Abs(a[i]-b[i])>.0001f)return false;
+            for(int i=0;i<a.Length;i++)if(!SameLevel(a[i],b[i]))return false;
             return true;
         }
         static float[] Read(ChannelVolume channel) {
@@ -50,7 +55,7 @@ namespace MiVol {
         static bool Scaled(float[] now,float[] baseline,float gain) {
             if(now.Length!=baseline.Length)return false;
             for(int i=0;i<now.Length;i++)
-                if(Math.Abs(now[i]-baseline[i]*gain)>.0001f)return false;
+                if(!SameLevel(now[i],baseline[i]*gain))return false;
             return true;
         }
         static float? Ratio(float[] now,float[] baseline) {

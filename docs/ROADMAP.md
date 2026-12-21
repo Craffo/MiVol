@@ -1271,4 +1271,6 @@ Prima della modifica, il test falliva al riavvio senza sessioni visibili. Ora la
 
 Il registro v2 conserva la base prima della prima scrittura e raggruppa le variazioni successive fino alla scansione. Se un arresto interrompe questa finestra e i valori divergono, MiVOL evita il recupero automatico della sessione. Il test copre anche il passaggio dal vecchio file con salvataggio della copia v1, la rimozione dei dati risolti e sei esempi di file danneggiati o incompatibili.
 
+**Verifica dello zero.** Con una base di 0,00004 e 0,00008 la tolleranza di lettura poteva lasciare un piccolo segnale con il fader a zero. Il test di regressione ha riprodotto il difetto. Ora lo zero richiede una corrispondenza esatta. Un azzeramento esterno successivo a un guadagno molto basso resta intatto anche al riavvio e al ripristino. La tolleranza ordinaria rimane sui livelli diversi da zero.
+
 **Checkpoint attuale.** Piano approvato, D1–D6 confermate. R00, R02, A10 e A11 concluse sul banco. Restano aperte le prove fisiche di K01, il comportamento con driver reali e la politica di firma. Per tornare alla beta conservare separatamente il registro v2 e la copia v1. Le prove non hanno toccato dati personali o dispositivi. Nessuna pubblicazione.

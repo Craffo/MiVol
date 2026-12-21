@@ -196,6 +196,29 @@ namespace MiVol {
                 Require(a.Attempts==0 && File.ReadAllText(file)==json,"corrupt file overwritten");
             }
         }
+        static void SilenceBoundary(string file) {
+            var quiet=new SessionDouble("quiet",false,null);
+            quiet.External(.00004f,.00008f);
+            var pair=One("quiet",quiet);
+            var owner=new SoftMaster(file);
+            Require(owner.Set(pair,0),"silence rejected");
+            quiet.Expect(0,0);
+            owner.Follow(pair);
+            Require(quiet.Attempts==1,"repeated silence");
+            owner.Restore(pair);
+            quiet.Expect(.00004f,.00008f);
+            Require(!File.Exists(file),"quiet journal unresolved");
+
+            // An external mixer silencing a quiet session must win, including after a crash.
+            quiet.External(.3f,.6f);
+            Require(owner.Set(pair,.0001f),"low gain");
+            owner.Follow(pair);
+            quiet.External(0,0);
+            var resumed=new SoftMaster(file);
+            resumed.Resume(pair); resumed.Follow(pair); resumed.Restore(pair);
+            quiet.Expect(0,0);
+            Require(!String.IsNullOrEmpty(resumed.Error) && File.Exists(file),"external silence ignored");
+        }
         public static void Recovery() {
             string path=Path.Combine(Path.GetTempPath(),"MiVol-Synthetic-"+Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(path);
@@ -207,6 +230,7 @@ namespace MiVol {
                 Legacy(Path.Combine(path,"conflict.json"),true);
                 NoDeviceAndSilent(Path.Combine(path,"silent.json"));
                 InvalidData(Path.Combine(path,"invalid.json"));
+                SilenceBoundary(Path.Combine(path,"quiet.json"));
                 PassiveStartup(Path.Combine(path,"passive.json"));
                 InterruptedSave(Path.Combine(path,"write.json"));
                 ConcurrentEdit(Path.Combine(path,"during.json"));
