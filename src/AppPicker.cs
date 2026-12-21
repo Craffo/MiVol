@@ -18,23 +18,23 @@ namespace MiVol {
         public LocalApp[] Selection;
         public AppPicker(bool multiple,string[] initial,string[] audioKeys) {
             group=multiple; audio=audioKeys; selected.UnionWith(initial);
-            Text=group?"MiVol   /   Gruppo di app":"MiVol   /   Scegli app";
+            Text=group?L.T("MiVol   /   Gruppo di app","MiVol   /   App group"):L.T("MiVol   /   Scegli app","MiVol   /   Choose app");
             Font=new Font("Segoe UI",10); StartPosition=FormStartPosition.CenterParent;
             FormBorderStyle=FormBorderStyle.FixedDialog; MinimizeBox=MaximizeBox=ShowInTaskbar=false;
             BackColor=Color.FromArgb(22,25,30); ForeColor=Color.WhiteSmoke; ClientSize=new Size(650,483);
             AutoScaleMode=AutoScaleMode.Dpi; AutoScaleDimensions=new SizeF(96,96);
             var dark=Color.FromArgb(38,43,51); var mint=Color.FromArgb(98,236,194);
-            var title=new Label{Text="Cerca per nome o eseguibile",ForeColor=mint};
+            var title=new Label{Text=L.T("Cerca per nome o eseguibile","Search by name or executable"),ForeColor=mint};
             title.SetBounds(20,14,610,23);
             search.SetBounds(20,42,486,30); search.BackColor=dark; search.ForeColor=ForeColor; search.BorderStyle=BorderStyle.FixedSingle;
             list.SetBounds(20,85,610,324); list.BackColor=dark; list.ForeColor=ForeColor; list.BorderStyle=BorderStyle.None;
             list.View=View.Details; list.HeaderStyle=ColumnHeaderStyle.Nonclickable;
             list.FullRowSelect=true; list.MultiSelect=false; list.CheckBoxes=group; list.HideSelection=false;
-            list.Columns.Add("App",215); list.Columns.Add("Eseguibile",220); list.Columns.Add("Stato",148);
+            list.Columns.Add("App",215); list.Columns.Add(L.T("Eseguibile","Executable"),220); list.Columns.Add(L.T("Stato","Status"),148);
             info.SetBounds(20,418,328,56); info.TextAlign=ContentAlignment.MiddleLeft;
-            var cancel=new Button{Text="Annulla",DialogResult=DialogResult.Cancel};
-            cancel.SetBounds(358,428,118,36); confirm.SetBounds(488,428,142,36); confirm.Text="Scegli";
-            refresh.SetBounds(518,38,112,34); refresh.Text="Aggiorna";
+            var cancel=new Button{Text=L.T("Annulla","Cancel"),DialogResult=DialogResult.Cancel};
+            cancel.SetBounds(358,428,118,36); confirm.SetBounds(488,428,142,36); confirm.Text=L.T("Scegli","Select");
+            refresh.SetBounds(518,38,112,34); refresh.Text=L.T("Aggiorna","Refresh");
             foreach(var b in new[]{confirm,refresh,cancel}) { b.FlatStyle=FlatStyle.Flat; b.FlatAppearance.BorderSize=0; b.BackColor=dark; }
             confirm.BackColor=mint; confirm.ForeColor=BackColor;
             Controls.AddRange(new Control[]{title,search,refresh,list,info,cancel,confirm}); AcceptButton=confirm; CancelButton=cancel;
@@ -62,7 +62,7 @@ namespace MiVol {
         }
         void Reload() {
             confirm.Enabled=refresh.Enabled=list.Enabled=false;
-            info.Text="Ricerca delle app sul PC…"; catalog=null;
+            info.Text=L.T("Ricerca delle app sul PC…","Searching this PC…"); catalog=null;
             AppCatalog.Scan(audio,delegate(AppCatalog found) {
                 try { BeginInvoke(new Action(delegate {
                     if(IsDisposed)return;
@@ -74,8 +74,8 @@ namespace MiVol {
         void UpdateStatus() {
             if(catalog==null)return;
             confirm.Enabled=group?selected.Count>=2:selected.Count==1;
-            info.Text=list.Items.Count==0?"Nessun risultato. Apri l’app e premi Aggiorna.":
-                group?"Selezionate "+selected.Count+" app   /   Minimo 2":list.Items.Count+" app   ·   Il volume richiede una sessione audio.";
+            info.Text=list.Items.Count==0?L.T("Nessun risultato. Apri l’app e premi Aggiorna.","No matches. Open the app and click Refresh."):
+                group?L.T("Selezionate ","Selected ")+selected.Count+L.T(" app   /   Minimo 2"," apps   /   At least 2"):list.Items.Count+L.T(" app   ·   Il volume richiede una sessione audio."," apps   ·   Volume requires an audio session.");
         }
         void Filter() {
             if(catalog==null)return;

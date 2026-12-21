@@ -21,10 +21,10 @@ namespace MiVol {
                         break;
                     case "sys:desktop": return windows.Toggle();
                     case "sys:previous": return DesktopToggle.Previous(mixer);
-                    default: return "Comando di sistema sconosciuto";
+                    default: return L.T("Comando di sistema sconosciuto","Unknown system action");
                 }
-                return "Inviato al sistema";
-            } catch(Exception e) { return "Azioni Windows · "+e.GetBaseException().Message; }
+                return L.T("Inviato al sistema","Sent to system");
+            } catch(Exception e) { return L.T("Azioni Windows · ","Windows actions · ")+e.GetBaseException().Message; }
         }
     }
 }

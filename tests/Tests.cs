@@ -231,7 +231,7 @@ namespace MiVol {
         }
         [STAThread] static int Main(string[] args) {
             try {
-                Logic(); LightTests(); SequenceTests();
+                Logic(); LightTests(); SequenceTests(); InterfaceLogic();
                 if(args.Contains("--desktop")) DesktopTest();
                 if(args.Contains("--audio")) SilentSession();
                 Console.WriteLine("OK - "+checks+" checks"); return 0;
@@ -335,7 +335,12 @@ namespace MiVol {
                         d.profile.Slots[0].Reverse=false; d.profile.Slots[0].Step=1;
                         d.OnPacket(Packet.Decode(0x0310b0,true,0));
                         Check(Math.Abs(d.audio.Read(id).Value-.5f)<.001f,"MC forward direction");
-                        d.OnPacket(Packet.Decode(0x2401ba));
+                        using(d.inspector=new Inspector(d)) {
+                            d.OnPacket(Packet.Decode(0x2401ba));
+                            d.inspector.RefreshLive();
+                            Check(d.inspector.Outcome.Contains("28%"),"Observed audio volume");
+                        }
+                        d.inspector=null;
                         Check(Math.Abs(d.audio.Read(id).Value-36/127f)<.001f,"CC volume");
                         d.OnPacket(Packet.Decode(0x7f009a));
                         Check(d.audio.Read(id).Muted!=original.Muted,"Press to mute");
@@ -367,6 +372,7 @@ namespace MiVol {
                         if(++ticks>100) throw new Exception("Startup timeout");
                         if(d.first || d.trayIcon==null || d.midi.Status=="Ricerca MIDI…") return;
                         Check(!d.Visible && d.trayIcon.Visible,"Hidden startup");
+                        InterfaceDesktop(d);
                         var osdOptions=new OverlayOptions{Enabled=true,Monitor="__removed__"};
                         Check(osdOptions.Display().Primary,"OSD monitor fallback");
                         using(var window=new OverlayEditor(osdOptions,1)) {

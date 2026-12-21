@@ -61,47 +61,47 @@ namespace MiVol {
             int bottom=index<0?464:530;
             ClientSize=new Size(490,bottom+66);
             if(index<0) {
-                Text="MiVol   /   Impostazioni";
-                Caption("Ingresso MIDI",16); ports=List(46);
-                ports.Items.Add("Automatico   ·   X-TOUCH MINI");
+                Text=L.T("MiVol   /   Impostazioni","MiVol   /   Settings");
+                Caption(L.T("Ingresso MIDI","MIDI input"),16); ports=List(46);
+                ports.Items.Add(L.T("Automatico   ·   X-TOUCH MINI","Automatic   ·   X-TOUCH MINI"));
                 ports.Items.AddRange(m.Ports);
                 if(p.Port!="" && !ports.Items.Contains(p.Port)) ports.Items.Add(p.Port);
                 ports.SelectedIndex=p.Port==""?0:ports.Items.IndexOf(p.Port);
-                startup=Place(new CheckBox {Text="Avvia con Windows in background"},26,89,438,31);
+                startup=Place(new CheckBox {Text=L.T("Avvia con Windows in background","Start in the background with Windows")},26,89,438,31);
                 try { startup.Checked=Startup.Enabled; }
-                catch(Exception) { startup.Enabled=false; startup.Text="Avvio automatico non disponibile"; }
-                Caption("Con × il mixer resta attivo in background.",133);
-                Caption("Riaprilo dall’icona vicino all’orologio o da MiVol.exe.",158);
-                Caption("X-TOUCH MINI   ·   Standard o Mackie Control (MC)",198).ForeColor=mint;
-                Caption("Per altri controller usa Modifica e poi MIDI Learn.",222);
-                Caption("Profili   ·   Salva o ripristina le tue assegnazioni e luci",258).ForeColor=mint;
-                Btn("Esporta profilo",26,295,205,Export);
-                Btn("Carica profilo",243,295,221,Import);
-                Btn("Indicatore volume   ·   Schermo e posizione",26,347,438,delegate { if(overlay!=null)overlay(this); });
+                catch(Exception) { startup.Enabled=false; startup.Text=L.T("Avvio automatico non disponibile","Startup unavailable"); }
+                Caption(L.T("Con × il mixer resta attivo in background.","Closing with × keeps the mixer running."),133);
+                Caption(L.T("Riaprilo dall’icona vicino all’orologio o da MiVol.exe.","Reopen it from the tray icon or MiVol.exe."),158);
+                Caption(L.T("X-TOUCH MINI   ·   Standard o Mackie Control (MC)","X-TOUCH MINI   ·   Standard or Mackie Control (MC)"),198).ForeColor=mint;
+                Caption(L.T("Per altri controller usa Modifica e poi MIDI Learn.","For other controllers use Edit and MIDI Learn."),222);
+                Caption(L.T("Profili   ·   Salva o ripristina le tue assegnazioni e luci","Profiles   ·   Back up or restore mappings and lights"),258).ForeColor=mint;
+                Btn(L.T("Esporta profilo","Export profile"),26,295,205,Export);
+                Btn(L.T("Carica profilo","Load profile"),243,295,221,Import);
+                Btn(L.T("Indicatore volume   ·   Schermo e posizione","Volume overlay   ·   Display and position"),26,347,438,delegate { if(overlay!=null)overlay(this); });
                 message=Caption(m.Status,393); message.Height=60;
             } else {
                 int pos=index%33;
                 dial=pos<9;
-                Text="MiVol   /   Layer "+(slot<33?"A":"B")+"   /   "+(pos<8?"Manopola "+(pos+1):pos==8?"Fader":pos<17?"Pressione "+(pos-8):"Tasto "+(pos-16));
+                Text="MiVol   /   Layer "+(slot<33?"A":"B")+"   /   "+(pos<8?L.T("Manopola ","Knob ")+(pos+1):pos==8?"Fader":pos<17?L.T("Pressione ","Knob press ")+(pos-8):L.T("Tasto ","Button ")+(pos-16));
                 Binding s=p.Slots[index]; input=s.Input;
-                Caption("Nome sul mixer",13); label=Field(s.Name,42); label.MaxLength=18;
-                Caption(dial?"Sorgente audio":"Azione alla pressione",80); choices=List(109);
+                Caption(L.T("Nome sul mixer","Mixer label"),13); label=Field(L.Label(s),42); label.MaxLength=18;
+                Caption(dial?L.T("Sorgente audio","Audio source"):L.T("Azione alla pressione","Press action"),80); choices=List(109);
                 if(dial) {
-                    Add(a.FixedVolume?"Uscita Windows   ·   volume fisso":"Uscita predefinita","master");
-                    Add("Master software   ·   app sull’uscita predefinita","softmaster"); Add("Microfono predefinito","mic"); Add("App in primo piano","focus");
-                    Add("Suoni di Windows","system"); Add("Applicazione","app:");
-                    Add("Gruppo di app","group:");
+                    Add(a.FixedVolume?L.T("Uscita Windows   ·   volume fisso","Windows output   ·   fixed volume"):L.T("Uscita predefinita","Default output"),"master");
+                    Add(L.T("Master software   ·   app sull’uscita predefinita","Software master   ·   apps on default output"),"softmaster"); Add(L.T("Microfono predefinito","Default microphone"),"mic"); Add(L.T("App in primo piano","Foreground app"),"focus");
+                    Add(L.T("Suoni di Windows","System sounds"),"system"); Add(L.T("Applicazione","Application"),"app:");
+                    Add(L.T("Gruppo di app","App group"),"group:");
                     foreach(var name in a.Names.Where(pair=>!pair.Key.StartsWith("app:")).OrderBy(x=>x.Value)) Add(name.Value,name.Key);
-                    Add("Nessuna sorgente","");
+                    Add(L.T("Nessuna sorgente","No source"),"");
                 } else {
-                    for(int i=0;i<8;i++) Add("Mute "+(i+1)+"   ·   "+p.Slots[slot/33*33+i].Name,"channel:"+i);
-                    Add("Scorciatoia da tastiera","key:"); Add("Mute microfono","mute:mic"); Add("Mute uscita","mute:master");
-                    Add("Mute applicazione","mute:app:"); Add("Mute gruppo di app","mute:group:");
-                    Add("Play / Pausa","key:MediaPlayPause"); Add("Traccia precedente","key:MediaPreviousTrack");
-                    Add("Traccia successiva","key:MediaNextTrack");
-                    Add("Cattura schermo","sys:capture"); Add("Apri cartella utente","sys:folder");
-                    Add("Riduci e ripristina le finestre","sys:desktop"); Add("App precedente (Alt+Tab)","sys:previous");
-                    Add("Nessuna azione","");
+                    for(int i=0;i<8;i++) Add("Mute "+(i+1)+"   ·   "+L.Label(p.Slots[slot/33*33+i]),"channel:"+i);
+                    Add(L.T("Scorciatoia da tastiera","Keyboard shortcut"),"key:"); Add(L.T("Mute microfono","Mute microphone"),"mute:mic"); Add(L.T("Mute uscita","Mute output"),"mute:master");
+                    Add(L.T("Mute applicazione","Mute app"),"mute:app:"); Add(L.T("Mute gruppo di app","Mute group"),"mute:group:");
+                    Add(L.T("Play / Pausa","Play / Pause"),"key:MediaPlayPause"); Add(L.T("Traccia precedente","Previous track"),"key:MediaPreviousTrack");
+                    Add(L.T("Traccia successiva","Next track"),"key:MediaNextTrack");
+                    Add(L.T("Cattura schermo","Screen snip"),"sys:capture"); Add(L.T("Apri cartella utente","Open home folder"),"sys:folder");
+                    Add(L.T("Riduci e ripristina le finestre","Minimize and restore windows"),"sys:desktop"); Add(L.T("App precedente (Alt+Tab)","Previous app (Alt+Tab)"),"sys:previous");
+                    Add(L.T("Nessuna azione","No action"),"");
                 }
                 string id=s.Target;
                 int selected=-1;
@@ -119,7 +119,7 @@ namespace MiVol {
                 action=Field("",177); action.MaxLength=360;
                 var sound=a.Names.Keys.Where(k=>k.StartsWith("app:")).Select(k=>k.Substring(4)).ToArray();
                 string suggestion=null;
-                var pick=Btn("Scegli app",339,172,125,delegate {
+                var pick=Btn(L.T("Scegli app","Choose app"),339,172,125,delegate {
                     string kind=((Option)choices.SelectedItem).Id;
                     bool multiple=kind.EndsWith("group:");
                     using(var chooser=new AppPicker(multiple,AppCatalog.Names(pickedTarget??""),sound)) {
@@ -127,8 +127,8 @@ namespace MiVol {
                         var apps=chooser.Selection;
                         var names=String.Join(",",apps.Select(x=>x.Key));
                         pickedTarget=kind+names; action.Text=names;
-                        if(label.Text==s.Name || String.IsNullOrWhiteSpace(label.Text) || label.Text==suggestion) {
-                            string display=multiple?"Gruppo "+apps.Length:apps[0].Name;
+                        if(label.Text==L.Label(s) || String.IsNullOrWhiteSpace(label.Text) || label.Text==suggestion) {
+                            string display=multiple?L.T("Gruppo ","Group ")+apps.Length:apps[0].Name;
                             if(!dial)display="Mute "+display;
                             label.Text=suggestion=display.Substring(0,Math.Min(18,display.Length));
                         }
@@ -141,87 +141,87 @@ namespace MiVol {
                     action.Width=picker?302:438;
                     action.ReadOnly=picker;
                     action.Enabled=picker || kind=="key:";
-                    hint.Text=picker?"App sul PC   ·   Cerca per nome o eseguibile":dial?"Sorgente selezionata":"Combinazione, es. Ctrl+Shift+S o Win+E";
+                    hint.Text=picker?L.T("App sul PC   ·   Cerca per nome o eseguibile","Local apps   ·   Search by name or executable"):dial?L.T("Sorgente selezionata","Selected source"):L.T("Combinazione, es. Ctrl+Shift+S o Win+E","Shortcut, e.g. Ctrl+Shift+S or Win+E");
                     if(picker)action.Text=pickedTarget!=null && pickedTarget.StartsWith(kind)?String.Join(", ",AppCatalog.Names(pickedTarget)):"";
                     else if(kind=="key:")action.Text=id.StartsWith("key:")?id.Substring(4):"";
                     else action.Text=kind.StartsWith("key:")?kind.Substring(4):choices.Text;
                     if(kind=="softmaster") {
-                        hint.Text="Riduce le sessioni condivise. Il mute usa l’uscita.";
-                        action.Text="Esci da MiVol per ripristinare i livelli dei canali.";
+                        hint.Text=L.T("Riduce le sessioni condivise. Il mute usa l’uscita.","Scales shared sessions. Mute uses the output.");
+                        action.Text=L.T("Esci da MiVol per ripristinare i livelli dei canali.","Exit MiVol to restore channel levels.");
                     }
                 };
                 choices.SelectedIndex=selected;
                 if(dial) {
-                    Caption(pos==8?"Risposta del fader":"Risposta della manopola",217); modes=List(246);
-                    modes.Items.AddRange(new[]{"Aggancio   ·   raggiungi il volume attuale","Diretto   ·   il volume segue subito la posizione","Relativo   ·   1 aumenta, 127 diminuisce"});
+                    Caption(pos==8?L.T("Risposta del fader","Fader response"):L.T("Risposta della manopola","Knob response"),217); modes=List(246);
+                    modes.Items.AddRange(new[]{L.T("Aggancio   ·   raggiungi il volume attuale","Pickup   ·   match the current volume"),L.T("Diretto   ·   il volume segue subito la posizione","Direct   ·   volume follows position immediately"),L.T("Relativo   ·   1 aumenta, 127 diminuisce","Relative   ·   1 up, 127 down")});
                     modes.SelectedIndex=s.Mode=="Relative"?2:s.Mode=="Direct"?1:0;
                 } else {
-                    Caption("Le scorciatoie locali agiscono sulla finestra attiva.",225);
-                    Caption("I comandi di sistema funzionano anche dal mixer.",250);
-                    virtualKeys=Place(new CheckBox {Text="Compatibilità   ·   usa tasti virtuali",Checked=s.VirtualKeys},26,282,434,28);
+                    Caption(L.T("Le scorciatoie locali agiscono sulla finestra attiva.","Local shortcuts go to the active window."),225);
+                    Caption(L.T("I comandi di sistema funzionano anche dal mixer.","System actions also work from the mixer."),250);
+                    virtualKeys=Place(new CheckBox {Text=L.T("Compatibilità   ·   usa tasti virtuali","Compatibility   ·   use virtual keys"),Checked=s.VirtualKeys},26,282,434,28);
                     virtualKeys.Enabled=id.StartsWith("key:");
                     choices.SelectedIndexChanged+=delegate { virtualKeys.Enabled=((Option)choices.SelectedItem).Id.StartsWith("key:"); };
                 }
                 if(dial) {
-                    Caption("Passo relativo (%)",284).Width=147;
+                    Caption(L.T("Passo relativo (%)","Relative step (%)"),284).Width=147;
                     step=Place(new NumericUpDown { Minimum=1,Maximum=10,Value=s.Step,BackColor=panel },174,285,58,26);
-                    reverse=Place(new CheckBox {Text="Inverti direzione",Checked=s.Reverse},256,284,208,27);
+                    reverse=Place(new CheckBox {Text=L.T("Inverti direzione","Reverse direction"),Checked=s.Reverse},256,284,208,27);
                 }
-                Caption(dial?"Anello LED in modalità MC":"Spia LED in modalità MC",318);
+                Caption(dial?L.T("Anello LED in modalità MC","LED ring in MC mode"):L.T("Spia LED in modalità MC","Button LED in MC mode"),318);
                 lights=List(346);
-                if(dial) lights.Items.AddRange(new[]{"Stile globale","Barra di volume","Punto singolo","Spento"});
+                if(dial) lights.Items.AddRange(new[]{L.T("Stile globale","Global style"),L.T("Barra di volume","Volume bar"),L.T("Punto singolo","Single dot"),L.T("Spento","Off")});
                 else {
-                    lights.Items.AddRange(new[]{"Automatico   ·   segue l’azione mute","Spento, anche negli effetti"});
-                    for(int i=0;i<9;i++) lights.Items.Add("Mute "+(i==8?"fader":(i+1).ToString())+"   ·   "+p.Slots[slot/33*33+i].Name);
-                    lights.Items.AddRange(new[]{"Mute microfono predefinito","Mute uscita predefinita"});
+                    lights.Items.AddRange(new[]{L.T("Automatico   ·   segue l’azione mute","Automatic   ·   follow mute action"),L.T("Spento, anche negli effetti","Off, even during effects")});
+                    for(int i=0;i<9;i++) lights.Items.Add("Mute "+(i==8?"fader":(i+1).ToString())+"   ·   "+L.Label(p.Slots[slot/33*33+i]));
+                    lights.Items.AddRange(new[]{L.T("Mute microfono predefinito","Default microphone mute"),L.T("Mute uscita predefinita","Default output mute")});
                 }
                 lights.SelectedIndex=dial?s.Ring:s.Lamp;
                 lights.Enabled=pos<8 || pos>=17;
                 address=Caption("",386); ShowInput();
                 learn=Btn("MIDI Learn",26,417,159,delegate {
                     listening=!listening;
-                    learn.Text=listening?"Annulla ascolto":"MIDI Learn";
-                    message.Text=listening?(midi.Online?"Muovi o premi un controllo MIDI…":"In attesa di un ingresso MIDI…"):"";
+                    learn.Text=listening?L.T("Annulla ascolto","Stop listening"):"MIDI Learn";
+                    message.Text=listening?(midi.Online?L.T("Muovi o premi un controllo MIDI…","Move or press a MIDI control…"):L.T("In attesa di un ingresso MIDI…","Waiting for MIDI input…")):"";
                 });
-                Btn("Scollega",195,417,136,delegate { input=""; listening=false; ShowInput(); learn.Text="MIDI Learn"; message.Text=""; });
+                Btn(L.T("Scollega","Unlink"),195,417,136,delegate { input=""; listening=false; ShowInput(); learn.Text="MIDI Learn"; message.Text=""; });
                 message=Caption("",459); message.Height=64;
             }
             message.ForeColor=mint;
-            if(index<0) Btn("Esci da MiVol",26,bottom,150,delegate { ExitRequested=true; DialogResult=DialogResult.Cancel; });
-            var cancel=Btn("Annulla",212,bottom,116,delegate { DialogResult=DialogResult.Cancel; });
-            var save=Btn("Salva",340,bottom,124,Save);
+            if(index<0) Btn(L.T("Esci da MiVol","Exit MiVol"),26,bottom,150,delegate { ExitRequested=true; DialogResult=DialogResult.Cancel; });
+            var cancel=Btn(L.T("Annulla","Cancel"),212,bottom,116,delegate { DialogResult=DialogResult.Cancel; });
+            var save=Btn(L.T("Salva","Save"),340,bottom,124,Save);
             save.BackColor=mint; save.ForeColor=BackColor;
             CancelButton=cancel; AcceptButton=save;
         }
-        void ShowInput() { address.Text="MIDI    /    "+(input==""?"Non assegnato":input.Replace(":","   ·   ")); }
+        void ShowInput() { address.Text="MIDI    /    "+(input==""?L.T("Non assegnato","Unmapped"):input.Replace(":","   ·   ")); }
         public void Learn(Packet packet) {
             if(!listening || (dial && !packet.Input.StartsWith("CC:")) || (!dial && !packet.Press)) return;
             input=packet.Input; ShowInput(); listening=false; learn.Text="MIDI Learn";
             int duplicate=profile.Match(input);
-            message.Text=duplicate>=0 && duplicate!=index?"Salvando, questo controllo verrà spostato da "+profile.Slots[duplicate].Name+".":"Controllo riconosciuto. Salva per confermare.";
+            message.Text=duplicate>=0 && duplicate!=index?L.T("Salvando, questo controllo verrà spostato da ","Saving will move this control from ")+profile.Slots[duplicate].Name+".":L.T("Controllo riconosciuto. Salva per confermare.","Control detected. Save to confirm.");
         }
         void Export(object sender,EventArgs args) {
-            using(var dlg=new SaveFileDialog { Filter="Profili MiVol (*.json)|*.json",FileName="MiVol.json",DefaultExt="json" }) {
+            using(var dlg=new SaveFileDialog { Filter=L.T("Profili MiVol (*.json)|*.json","MiVol profiles (*.json)|*.json"),FileName="MiVol.json",DefaultExt="json" }) {
                 if(dlg.ShowDialog(this)!=DialogResult.OK)return;
-                try { profile.Save(dlg.FileName); message.Text="Profilo corrente esportato."; }
+                try { profile.Save(dlg.FileName); message.Text=L.T("Profilo corrente esportato.","Current profile exported."); }
                 catch(Exception e) { message.Text=e.Message; }
             }
         }
         void Import(object sender,EventArgs args) {
-            using(var dlg=new OpenFileDialog { Filter="Profili MiVol (*.json)|*.json",CheckFileExists=true }) {
+            using(var dlg=new OpenFileDialog { Filter=L.T("Profili MiVol (*.json)|*.json","MiVol profiles (*.json)|*.json"),CheckFileExists=true }) {
                 if(checkingImport || dlg.ShowDialog(this)!=DialogResult.OK)return;
                 try {
                     imported=Profile.Load(dlg.FileName);
                     if(imported.Port!="" && !ports.Items.Contains(imported.Port)) ports.Items.Add(imported.Port);
                     ports.SelectedIndex=imported.Port==""?0:ports.Items.IndexOf(imported.Port);
-                    checkingImport=true; message.Text="Controllo delle app su questo PC…";
+                    checkingImport=true; message.Text=L.T("Controllo delle app su questo PC…","Checking apps on this PC…");
                     AppCatalog.Scan(new string[0],delegate(AppCatalog found) {
                         try { BeginInvoke(new Action(delegate {
                             if(IsDisposed)return;
                             checkingImport=false;
-                            if(!found.Items.Any()) { imported=null; message.Text="Elenco app non disponibile. Riprova."; return; }
+                            if(!found.Items.Any()) { imported=null; message.Text=L.T("Elenco app non disponibile. Riprova.","App list unavailable. Try again."); return; }
                             int missing=found.RemoveUnavailable(imported);
-                            message.Text=(missing==0?"":missing+" assegnazioni o regole per app assenti escluse. ")+"Salva per importare in Prova MIDI.";
+                            message.Text=(missing==0?"":missing+L.T(" assegnazioni o regole per app assenti escluse. "," unavailable app mappings or rules excluded. "))+L.T("Salva per importare in Prova MIDI.","Save to import in MIDI test.");
                         })); }catch(InvalidOperationException) {}
                     });
                 } catch(Exception e) { imported=null; message.Text=e.Message; }
@@ -239,19 +239,19 @@ namespace MiVol {
                 } else {
                     string target=((Option)choices.SelectedItem).Id;
                     string value=action.Text.Trim();
-                    if(target=="softmaster" && target!=profile.Slots[index].Target && label.Text==profile.Slots[index].Name) label.Text="Master app";
+                    if(target=="softmaster" && target!=profile.Slots[index].Target && label.Text==L.Label(profile.Slots[index])) label.Text="Master app";
                     if(target=="key:") {
-                        if(Hotkey.Parse(value)==null) { message.Text="Combinazione non valida. Prova Ctrl+Alt+M."; return; }
+                        if(Hotkey.Parse(value)==null) { message.Text=L.T("Combinazione non valida. Prova Ctrl+Alt+M.","Invalid shortcut. Try Ctrl+Alt+M."); return; }
                         target+=value;
                     } else if(target.EndsWith("app:") || target.EndsWith("group:")) {
                         if(pickedTarget==null || !pickedTarget.StartsWith(target) || AppCatalog.Names(pickedTarget).Any(String.IsNullOrWhiteSpace)) {
-                            message.Text="Premi Scegli app e seleziona un’app del PC."; return;
+                            message.Text=L.T("Premi Scegli app e seleziona un’app del PC.","Click Choose app and select a local app."); return;
                         }
                         target=pickedTarget;
                     }
                     int other=profile.Match(input);
                     if(other>=0 && other!=index) profile.Slots[other].Input="";
-                    profile.Slots[index]=new Binding { Name=label.Text.Trim()==""?choices.Text:label.Text.Trim(),
+                    profile.Slots[index]=new Binding { Name=label.Text==L.Label(profile.Slots[index]) && target==profile.Slots[index].Target?profile.Slots[index].Name:label.Text.Trim()==""?choices.Text:label.Text.Trim(),
                         Ring=dial?lights.SelectedIndex:0,Lamp=dial?0:lights.SelectedIndex,Step=dial?(int)step.Value:1,Reverse=dial && reverse.Checked,
                         VirtualKeys=!dial && virtualKeys.Checked,
                         Target=target,Input=input,Mode=!dial||modes.SelectedIndex==0?"Pickup":modes.SelectedIndex==1?"Direct":"Relative" };

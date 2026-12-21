@@ -12,7 +12,7 @@ namespace MiVol {
     sealed class LocalApp {
         public string Name,Key,Path;
         public bool Running,Audio;
-        public string Status { get { return Audio?"Sessione audio":Running?"In esecuzione":"Installata"; } }
+        public string Status { get { return Audio?L.T("Sessione audio","Audio session"):Running?L.T("In esecuzione","Running"):L.T("Installata","Installed"); } }
     }
     sealed class AppCatalog {
         readonly Dictionary<string,LocalApp> apps=new Dictionary<string,LocalApp>(StringComparer.OrdinalIgnoreCase);

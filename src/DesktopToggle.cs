@@ -54,17 +54,17 @@ namespace MiVol {
             IntPtr active=GetForegroundWindow();
             foreach(var e in Candidates()) {
                 if(e.H==active)continue;
-                if(active!=GetForegroundWindow())return "Finestra cambiata. Riprova.";
-                if(SetForegroundWindow(e.H))return "App precedente · attivata";
-                if(GetForegroundWindow()!=active)return "Finestra cambiata.";
+                if(active!=GetForegroundWindow())return L.T("Finestra cambiata. Riprova.","Window changed. Try again.");
+                if(SetForegroundWindow(e.H))return L.T("App precedente · attivata","Previous app activated");
+                if(GetForegroundWindow()!=active)return L.T("Finestra cambiata.","Window changed.");
                 return Hotkey.Send("Alt+Tab",false,mixer);
             }
             return Hotkey.Send("Alt+Tab",false,mixer);
         }
         public string Toggle() {
-            if(hidden.Count>0) return "Ripristino finestre · "+Restore();
+            if(hidden.Count>0) return L.T("Ripristino finestre · ","Windows restored · ")+Restore();
             foreach(var e in Candidates()) if(ShowWindowAsync(e.H,6)) hidden.Add(e);
-            return "Riduzione finestre · "+hidden.Count;
+            return L.T("Riduzione finestre · ","Windows minimized · ")+hidden.Count;
         }
     }
 }

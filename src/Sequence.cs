@@ -19,7 +19,7 @@ namespace MiVol {
 
     public sealed class LedSequence {
         public const int Limit=128;
-        public string Name="Nuovo effetto";
+        public string Name=L.T("Nuovo effetto","New effect");
         public bool Loop=true, Protect=true;
         public List<LedStep> Frames=new List<LedStep>();
         public LedSequence Copy() {
@@ -29,7 +29,7 @@ namespace MiVol {
             if(String.IsNullOrWhiteSpace(Name) || Name.Length>32 || Frames==null || Frames.Count<1 || Frames.Count>Limit ||
                 Frames.Any(f=>f==null || f.Ms<50 || f.Ms>30000 || f.Keys<0 || f.Keys>65535 ||
                 f.Rings==null || f.Rings.Length!=8 || f.Rings.Any(v=>v < -11 || v>11)))
-                throw new InvalidDataException("Sequenza LED non valida.");
+                throw new InvalidDataException(L.T("Sequenza LED non valida.","Invalid LED sequence."));
         }
         public int Duration() { return Frames.Sum(f=>f.Ms); }
         public int At(long elapsed,out int delay) {
@@ -42,7 +42,7 @@ namespace MiVol {
             delay=-1; return -1;
         }
         public static LedSequence Example() {
-            var seq=new LedSequence { Name="Marea" };
+            var seq=new LedSequence { Name=L.T("Marea","Tide") };
             for(int k=0;k<8;k++) {
                 var f=new LedStep { Ms=220 };
                 for(int i=0;i<8;i++) {

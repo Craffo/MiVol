@@ -63,7 +63,7 @@ namespace MiVol {
         }
         static float[] Read(ChannelVolume channel) {
             uint count; channel.Count(out count);
-            if(count==0 || count>128)throw new COMException("Canali non disponibili.");
+            if(count==0 || count>128)throw new COMException(L.T("Canali non disponibili.","Channels unavailable."));
             var values=new float[count]; channel.GetAll(count,values);return values;
         }
         public bool Set(Dictionary<string,ChannelVolume> channels,float value) {
@@ -89,12 +89,12 @@ namespace MiVol {
                         if(!Matches(now,scaled)) {
                             Guid context=Guid.Empty;
                             pair.Value.SetAll((uint)scaled.Length,scaled,ref context);
-                            if(!Matches(Read(pair.Value),scaled)){Error="Livello non applicato";continue;}
+                            if(!Matches(Read(pair.Value),scaled)){Error=L.T("Livello non applicato","Level not applied");continue;}
                         }
                         if(value==1) { original.Remove(pair.Key); last.Remove(pair.Key); dirty=true; }
                         else last[pair.Key]=scaled;
                         Applied++;
-                    } catch(COMException) { Error="Sessione audio non disponibile"; }
+                    } catch(COMException) { Error=L.T("Sessione audio non disponibile","Audio session unavailable"); }
                 }
                 Flush();
                 if(Applied==0 && channels.Count>0)return false;

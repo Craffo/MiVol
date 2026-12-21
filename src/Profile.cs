@@ -48,15 +48,15 @@ namespace MiVol {
         public void Validate() {
             if(Lights==null) Lights=new Lighting();
             Lights.Validate();
-            if (Version != 1 || Slots == null || Slots.Length != 66 || Port == null) throw new InvalidDataException("Profilo incompatibile.");
+            if (Version != 1 || Slots == null || Slots.Length != 66 || Port == null) throw new InvalidDataException(L.T("Profilo incompatibile.","Incompatible profile."));
             var seen = new HashSet<string>();
             foreach (Binding s in Slots) {
                 if (s == null || s.Target == null || s.Name == null || s.Input == null || (s.Input != "" && !seen.Add(s.Input)))
-                    throw new InvalidDataException("Assegnazione non valida o duplicata.");
+                    throw new InvalidDataException(L.T("Assegnazione non valida o duplicata.","Invalid or duplicate mapping."));
                 if (s.Target.StartsWith("channel:") && (s.Target.Length!=9 || s.Target[8]<'0' || s.Target[8]>'7'))
-                    throw new InvalidDataException("Numero di canale non valido.");
+                    throw new InvalidDataException(L.T("Numero di canale non valido.","Invalid channel number."));
                 if(s.Ring<0 || s.Ring>3 || s.Lamp<0 || s.Lamp>12 || s.Step<1 || s.Step>10)
-                    throw new InvalidDataException("Valori dei controlli non validi.");
+                    throw new InvalidDataException(L.T("Valori dei controlli non validi.","Invalid control values."));
             }
         }
         public static Profile Load(string file) {

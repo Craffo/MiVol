@@ -1,6 +1,11 @@
-MiVol 0.5.1 beta 2  |  Windows 10 e 11 x64  |  .NET Framework 4.8
+MiVol 0.6.0 beta 3  |  Windows 10 e 11 x64  |  .NET Framework 4.8
 
 Estrai tutti i file in una cartella stabile. La beta non è firmata digitalmente.
+MiVol.exe apre la guida al primo avvio. F1 la riapre in qualsiasi momento.
+F2 mostra gli ultimi 64 eventi MIDI. Pausa ferma solo il registro.
+Con IT / EN cambi la lingua. Tab seleziona, Invio modifica, Spazio silenzia
+un canale. Usa le frecce verticali per il volume e Ctrl+1 o Ctrl+2 per i layer.
+
 Per la prima prova avvia Prova MIDI.cmd con MiVol chiuso. Se è già aperto,
 fai clic su Prova MIDI. Verifica che il pulsante arancione dica Termina prova.
 Muovi una manopola e il fader. Premi A o B sul controller in modalità MC.

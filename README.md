@@ -1,20 +1,46 @@
 # MiVol
 
-**Turn your X-TOUCH MINI into a Windows mixer.** Adjust app volumes without switching windows, map shortcuts and draw LED sequences on the controller. One native Windows executable. The interface is currently in Italian.
+**Turn your X-TOUCH MINI into a Windows mixer.** Adjust app volumes without switching windows, map shortcuts and draw LED sequences on the controller. One native Windows executable. Choose English or Italian in the mixer. Press **F1** for setup or **F2** for live MIDI diagnostics.
 
-[**Download the Windows x64 beta**](https://github.com/Craffo/MiVol/releases/download/v0.5.1-beta.2/MiVol-0.5.1-beta.2-win-x64.zip) · [English quick start](docs/QUICKSTART.md) · [Release notes and SHA-256](https://github.com/Craffo/MiVol/releases/tag/v0.5.1-beta.2) · [Report a problem](https://github.com/Craffo/MiVol/issues/new/choose)
+[**Download the Windows x64 beta**](https://github.com/Craffo/MiVol/releases/download/v0.6.0-beta.3/MiVol-0.6.0-beta.3-win-x64.zip) · [English quick start](docs/QUICKSTART.md) · [Release notes and SHA-256](https://github.com/Craffo/MiVol/releases/tag/v0.6.0-beta.3) · [Report a problem](https://github.com/Craffo/MiVol/issues/new/choose)
 
 Windows 10 or 11 x64 · .NET Framework 4.8 · MIT · no installer or telemetry
 
 ## Guida italiana
 
-[**Scarica MiVol 0.5.1 beta 2**](https://github.com/Craffo/MiVol/releases/download/v0.5.1-beta.2/MiVol-0.5.1-beta.2-win-x64.zip). Estrai lo ZIP in una cartella stabile. La beta è priva di firma digitale. Confronta il file con il checksum della release o compila dai sorgenti. Per la prima prova avvia **Prova MIDI.cmd**, poi premi A sul controller. Con **Termina prova** abiliti le azioni reali.
+[**Scarica MiVol 0.6.0 beta 3**](https://github.com/Craffo/MiVol/releases/download/v0.6.0-beta.3/MiVol-0.6.0-beta.3-win-x64.zip). Estrai lo ZIP in una cartella stabile. La beta è priva di firma digitale. Confronta il file con il checksum della release o compila dai sorgenti. Per la prima prova avvia **Prova MIDI.cmd**, poi premi A sul controller. Con **Termina prova** abiliti le azioni reali.
 
 MiVol collega un controller MIDI ai volumi e alle scorciatoie di Windows. Le manopole regolano app e dispositivi, la pressione attiva il mute e i tasti inviano combinazioni alla finestra in primo piano.
 
 ![Mixer con un esempio di assegnazioni per giochi, browser e musica](docs/mixer.png)
 
 *Esempio di profilo personalizzato. I preset iniziali dipendono dalle app e dai dispositivi rilevati.*
+
+## Guida e diagnostica
+
+Al primo avvio di **MiVol.exe** la guida cerca l’X-TOUCH MINI. Puoi scegliere anche un altro ingresso MIDI, muovere un controllo senza eseguire azioni e decidere cosa fa il fader su entrambi i layer. Se Windows segnala un’uscita a volume fisso, la guida suggerisce **Master app**. La scelta iniziale mantiene le assegnazioni. Nella pagina finale puoi provare i LED per quattro secondi con X-TOUCH MINI in MC e luci attive.
+
+![Guida al collegamento MIDI](docs/setup.png)
+
+Con un profilo esistente la guida è facoltativa. Premi **F1** per riaprirla. Il pulsante **IT / EN** cambia la lingua. La preferenza e il completamento della guida restano nel file interface.ini sotto %LOCALAPPDATA%\MiVol su questo PC.
+
+Apri **Diagnostica** con **F2** e muovi un controllo. Il dettaglio mostra il segnale fisico, l’indirizzo del profilo e il risultato. Il rilascio del tasto rimane nella cronologia senza coprire l’esito della pressione. **Pausa** ferma il registro, **Prova MIDI** sospende i comandi e rimane attiva anche chiudendo la diagnostica. Per provare davvero una combinazione, porta in primo piano l’app destinataria.
+
+![Diagnostica MIDI in modalità prova](docs/diagnostics.png)
+
+Il registro mostra gli ultimi 64 eventi. Chiudendo la finestra si elimina la cronologia. Gli eventi non vengono scritti su disco. Un volume letto dopo la regolazione mostra il valore osservato. Per le scorciatoie, «Inviato» conferma l’invio degli eventi a Windows. L’app o la shell potrebbero ignorarli.
+
+### Tastiera nel mixer
+
+| Comando | Funzione |
+| --- | --- |
+| Tab e Maiusc+Tab, frecce orizzontali | Sposta la selezione |
+| Invio | Apri l’editor del controllo o attiva il comando selezionato |
+| Spazio su un canale | Attiva o disattiva il mute |
+| ↑ e ↓, + e − | Regola il volume di due punti |
+| Ctrl+1 e Ctrl+2 | Cambia layer |
+| Ctrl+, | Apri le impostazioni |
+| Esc | Esci dalla selezione o chiudi guida e diagnostica |
 
 ## Prima prova
 
@@ -137,7 +163,7 @@ Con **Modifica** puoi scegliere lo stile di ogni anello e la spia di ogni tasto.
 
 Il protocollo MC usa CC 48–55 per gli anelli e Note sul canale 1 per tasti e layer. MiVol invia solo le variazioni. Riferimenti tecnici [xtouchmini](https://github.com/walfie/xtouchmini) e [Bome](https://forum.bome.com/t/behringer-x-touch-mini/5124). In caso di riavvio del controller premi A o B. Se le luci restano spente, usa **Ricollega MIDI** nell’area di notifica.
 
-## Supporto MIDI nella versione 0.5.1
+## Supporto MIDI nella versione 0.6.0
 
 ### X-TOUCH MINI in Mackie Control
 

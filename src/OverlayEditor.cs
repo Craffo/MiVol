@@ -32,43 +32,43 @@ namespace MiVol {
         public OverlayEditor(OverlayOptions prefs,float dpi) {
             draft=prefs.Copy();factor=dpi;
             Font=new Font("Segoe UI",10);ForeColor=Color.WhiteSmoke;BackColor=Color.FromArgb(20,23,29);
-            Text="MiVol   /   Indicatore volume";FormBorderStyle=FormBorderStyle.FixedDialog;
+            Text=L.T("MiVol   /   Indicatore volume","MiVol   /   Volume overlay");FormBorderStyle=FormBorderStyle.FixedDialog;
             AutoScaleMode=AutoScaleMode.Dpi;AutoScaleDimensions=new SizeF(96,96);
             StartPosition=FormStartPosition.CenterParent;MinimizeBox=MaximizeBox=ShowInTaskbar=false;
             ClientSize=new Size(538,477);
-            var active=Put(new CheckBox{Checked=draft.Enabled,Text="Mostra l’indicatore quando uso MiVol"},24,16,490,30);
+            var active=Put(new CheckBox{Checked=draft.Enabled,Text=L.T("Mostra l’indicatore quando uso MiVol","Show overlay when using MiVol")},24,16,490,30);
             active.ForeColor=mint;active.CheckedChanged+=delegate {draft.Enabled=active.Checked;if(draft.Enabled)ShowSample();else preview.Dismiss();};
-            Caption("Schermo",24,57,465);
+            Caption(L.T("Schermo","Display"),24,57,465);
             var monitor=Put(new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList,FlatStyle=FlatStyle.Flat,BackColor=panel},24,86,490,29);
             var screens=Screen.AllScreens;
             ids=new string[2+screens.Length];ids[0]="";ids[1]="cursor";
-            monitor.Items.Add("Schermo principale");monitor.Items.Add("Segui il puntatore");
+            monitor.Items.Add(L.T("Schermo principale","Primary display"));monitor.Items.Add(L.T("Segui il puntatore","Follow pointer"));
             for(int i=0;i<screens.Length;i++) {
                 var s=screens[i];ids[2+i]=s.DeviceName;
-                monitor.Items.Add(s.DeviceName.Replace(@"\\.\DISPLAY","Schermo ")+"    ·    "+s.Bounds.Width+" × "+s.Bounds.Height+
-                    (s.Primary?"    ·    Principale":s.Bounds.Height>s.Bounds.Width?"    ·    Verticale":""));
+                monitor.Items.Add(s.DeviceName.Replace(@"\\.\DISPLAY",L.T("Schermo ","Display "))+"    ·    "+s.Bounds.Width+" × "+s.Bounds.Height+
+                    (s.Primary?L.T("    ·    Principale","    ·    Primary"):s.Bounds.Height>s.Bounds.Width?L.T("    ·    Verticale","    ·    Portrait"):""));
             }
             int current=Array.IndexOf(ids,draft.Monitor);
-            if(current<0) { monitor.Items.Add("Schermo scollegato    ·    uso il principale");current=ids.Length; }
+            if(current<0) { monitor.Items.Add(L.T("Schermo scollegato    ·    uso il principale","Display disconnected    ·    using primary"));current=ids.Length; }
             monitor.SelectedIndex=current;
             monitor.SelectedIndexChanged+=delegate {
                 int i=monitor.SelectedIndex;
                 draft.Monitor=i==ids.Length?prefs.Monitor:ids[i]; Changed();
             };
-            Caption("Posizione",24,137,211);
-            var names=new[]{"Alto a sinistra","Alto al centro","Alto a destra","Centro a sinistra","Centro","Centro a destra","Basso a sinistra","Basso al centro","Basso a destra"};
+            Caption(L.T("Posizione","Position"),24,137,211);
+            var names=new[]{L.T("Alto a sinistra","Top left"),L.T("Alto al centro","Top center"),L.T("Alto a destra","Top right"),L.T("Centro a sinistra","Middle left"),L.T("Centro","Center"),L.T("Centro a destra","Middle right"),L.T("Basso a sinistra","Bottom left"),L.T("Basso al centro","Bottom center"),L.T("Basso a destra","Bottom right")};
             for(int i=0;i<9;i++){
                 int n=i;
                 spots[i]=Btn("●",24+i%3*76,172+i/3*48,70,42,delegate {draft.X=n%3*50;draft.Y=n/3*50;Changed();});
                 spots[i].AccessibleName=names[i];
             }
-            Caption("Durata (ms)",274,171,142); Number(427,172,500,6000,draft.Duration,100,v=>draft.Duration=v);
-            Caption("Dimensione (%)",274,219,146); Number(427,220,70,180,draft.Scale,10,v=>draft.Scale=v);
-            Caption("Margine (px)",274,267,146); Number(427,268,0,120,draft.Margin,4,v=>draft.Margin=v);
+            Caption(L.T("Durata (ms)","Duration (ms)"),274,171,142); Number(427,172,500,6000,draft.Duration,100,v=>draft.Duration=v);
+            Caption(L.T("Dimensione (%)","Size (%)"),274,219,146); Number(427,220,70,180,draft.Scale,10,v=>draft.Scale=v);
+            Caption(L.T("Margine (px)","Margin (px)"),274,267,146); Number(427,268,0,120,draft.Margin,4,v=>draft.Margin=v);
             note=Caption("",24,324,490);note.Height=56;
-            Btn("Prova",24,413,126,37,ShowSample);
-            CancelButton=Btn("Annulla",252,413,124,37,delegate{DialogResult=DialogResult.Cancel;});
-            var save=Btn("Salva",388,413,126,37,delegate {
+            Btn(L.T("Prova","Test"),24,413,126,37,ShowSample);
+            CancelButton=Btn(L.T("Annulla","Cancel"),252,413,124,37,delegate{DialogResult=DialogResult.Cancel;});
+            var save=Btn(L.T("Salva","Save"),388,413,126,37,delegate {
                 try {draft.Save();DialogResult=DialogResult.OK;}catch(Exception ex){note.Text=ex.Message;}
             });save.BackColor=mint;save.ForeColor=BackColor;AcceptButton=save;
             Changed();ready=true;
@@ -78,11 +78,11 @@ namespace MiVol {
                 bool on=draft.X==i%3*50 && draft.Y==i/3*50;
                 spots[i].BackColor=on?mint:panel;spots[i].ForeColor=on?BackColor:Color.FromArgb(122,139,158);
             }
-            note.Text="La prova simula un livello senza cambiare l’audio. La finestra lascia passare i clic e si chiude da sola.";
+            note.Text=L.T("La prova simula un livello senza cambiare l’audio. La finestra lascia passare i clic e si chiude da sola.","Preview leaves audio unchanged. The overlay ignores clicks and hides automatically.");
             if(ready)ShowSample();
         }
         void ShowSample() {
-            preview.Present(draft,"Master app","LAYER A   /   FADER",new Level{Value=.64f},false,factor);
+            preview.Present(draft,L.T("Master app","App master"),"LAYER A   /   FADER",new Level{Value=.64f},false,factor);
         }
         protected override void Dispose(bool disposing) {
             if(disposing && !IsDisposed)preview.Dispose();

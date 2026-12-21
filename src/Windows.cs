@@ -29,7 +29,7 @@ namespace MiVol {
         volatile bool stopping, reopen;
         public volatile string Port = "";
         public volatile string[] Ports = new string[0];
-        public volatile string Status = "Ricerca MIDI…";
+        public volatile string Status = L.T("Ricerca MIDI…","Scanning MIDI…");
         public volatile bool Online;
         public static bool IsMini(string name) {
             return name.ToUpperInvariant().Replace(" ","").Replace("-","").Contains("XTOUCHMINI");
@@ -66,11 +66,11 @@ namespace MiVol {
                 Ports = ports.ToArray();
                 if (reopen || active != match) { reopen = false; Close(); }
                 active = match;
-                if (index<0) Status = count==0 ? "Nessun ingresso MIDI" : "Seleziona ingresso MIDI";
+                if (index<0) Status = count==0 ? L.T("Nessun ingresso MIDI","No MIDI inputs") : L.T("Seleziona ingresso MIDI","Select MIDI input");
                 else if (handle==IntPtr.Zero) {
                     int result = midiInOpen(out handle,index,receive,UIntPtr.Zero,0x30000);
                     if (result==0) result=midiInStart(handle);
-                    if (result!=0) { Close(); Status="MIDI non disponibile (" + result + ")"; }
+                    if (result!=0) { Close(); Status=L.T("MIDI non disponibile (","MIDI unavailable (") + result + ")"; }
                     else { Online = true; Status = match; }
                 }
                 signal.WaitOne(Online ? 6000 : 2500);
@@ -138,23 +138,23 @@ namespace MiVol {
         }
         public static string Send(string text,bool virtualOnly,IntPtr mixer) {
             Keys[] keys=Parse(text);
-            if(keys==null) return "Combinazione non valida · "+text;
+            if(keys==null) return L.T("Combinazione non valida · ","Invalid shortcut · ")+text;
             var target=GetForegroundWindow(); uint pid;
             var thread=GetWindowThreadProcessId(target,out pid);
-            if(target==IntPtr.Zero || thread==0)return "Nessuna finestra attiva.";
+            if(target==IntPtr.Zero || thread==0)return L.T("Nessuna finestra attiva.","No active window.");
             Keys last=keys[keys.Length-1];
             bool global=keys.Contains(Keys.LWin) || (last==Keys.Tab && keys.Contains(Keys.LMenu)) || ((int)last>=166 && (int)last<=183) ||
                 (last==Keys.Escape && keys.Contains(Keys.LControlKey));
-            if(target==mixer && !global) return text+"   ·   MiVol è in primo piano. Seleziona prima l’app destinataria.";
+            if(target==mixer && !global) return text+L.T("   ·   MiVol è in primo piano. Seleziona prima l’app destinataria.","   ·   MiVol is in focus. Select the destination app first.");
             var packets=Build(keys,virtualOnly,GetKeyboardLayout(thread));
-            if(target!=GetForegroundWindow()) return "Finestra cambiata. Riprova "+text+".";
+            if(target!=GetForegroundWindow()) return L.T("Finestra cambiata. Riprova ","Window changed. Retry ")+text+".";
             int sent=Inject(packets);
             if(sent!=packets.Length) {
                 int error=Marshal.GetLastWin32Error();
                 if(sent>0) Inject(packets.Skip(Math.Max(sent,packets.Length-sent)).ToArray());
-                return text+"   ·   Invio incompleto ("+sent+"/"+packets.Length+", Windows "+error+"). Controlla i privilegi.";
+                return text+L.T("   ·   Invio incompleto (","   ·   Partial send (")+sent+"/"+packets.Length+", Windows "+error+L.T("). Controlla i privilegi.","). Check permissions.");
             }
-            return text+"   ·   "+(global?"Inviato a Windows":"Inviato a "+Audio.Foreground());
+            return text+"   ·   "+(global?L.T("Inviato a Windows","Sent to Windows"):L.T("Inviato a ","Sent to ")+Audio.Foreground());
         }
     }
 

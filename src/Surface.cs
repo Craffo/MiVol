@@ -9,17 +9,24 @@ namespace MiVol {
     partial class Desk {
         const int W=1156,H=662;
         static Color C(int rgb) { return Color.FromArgb(255,Color.FromArgb(rgb)); }
-        static readonly Color Bg=C(0x101216), Panel=C(0x1c2026), Edge=C(0x30353e), Ink=C(0xf6f7fa),
-            Dim=C(0xa6afbd), Faint=C(0x818b9b), Mint=C(0x62ecc2), Amber=C(0xffbf73), Red=C(0xff8783);
+        static readonly bool Contrast=SystemInformation.HighContrast;
+        static readonly Color Bg=Contrast?Color.Black:C(0x101216), Panel=Contrast?Color.Black:C(0x1c2026),
+            Edge=Contrast?C(0x565e68):C(0x30353e), Ink=Contrast?Color.White:C(0xf6f7fa),
+            Dim=Contrast?Color.White:C(0xa6afbd), Faint=Contrast?Color.White:C(0x99a5b7), Mint=C(0x62ecc2), Amber=C(0xffbf73), Red=C(0xff8783);
         static readonly Color[] Tint={Mint,Mint,C(0x94baff),C(0x94baff),C(0x94baff),C(0xc3a3ff),C(0xc3a3ff),C(0xff9f9b),Amber};
-        readonly Dictionary<string,Font> fonts=new Dictionary<string,Font>();
+        readonly Dictionary<int,Font> fonts=new Dictionary<int,Font>();
+        readonly StringFormat centered=Format(StringAlignment.Center),aligned=Format(StringAlignment.Near);
+        static StringFormat Format(StringAlignment alignment) {
+            return new StringFormat { Alignment=alignment,LineAlignment=StringAlignment.Center,
+                Trimming=StringTrimming.EllipsisCharacter,FormatFlags=StringFormatFlags.NoWrap };
+        }
         Graphics g;
         float scale=1,ox,oy;
         int hover=-1,drag=-1;
         float initial,y0;
         bool moved;
         Font Face(int size,string kind) {
-            string key=kind+size;
+            int key=size*4+(kind=="icon"?1:kind=="mono"?2:kind=="bold"?3:0);
             Font f;
             if(!fonts.TryGetValue(key,out f)) {
                 string family=kind=="icon"?"Segoe MDL2 Assets":kind=="mono"?"Consolas":kind=="bold"?"Segoe UI Semibold":"Segoe UI";
@@ -28,9 +35,7 @@ namespace MiVol {
             return f;
         }
         void TextAt(string s,float x,float y,float width,int size,Color color,string kind="regular",bool center=true) {
-            using(var format=new StringFormat { Alignment=center?StringAlignment.Center:StringAlignment.Near,
-                LineAlignment=StringAlignment.Center,Trimming=StringTrimming.EllipsisCharacter,FormatFlags=StringFormatFlags.NoWrap })
-            using(var b=new SolidBrush(color)) g.DrawString(s,Face(size,kind),b,new RectangleF(x,y-20,width,40),format);
+            using(var b=new SolidBrush(color)) g.DrawString(s,Face(size,kind),b,new RectangleF(x,y-20,width,40),center?centered:aligned);
         }
         void Line(Color color,float width,float x,float y,float x2,float y2) {
             using(var p=new Pen(color,width)) g.DrawLine(p,x,y,x2,y2);
@@ -54,7 +59,8 @@ namespace MiVol {
         }
         void Heading(string label,int y,string hint) {
             TextAt(label,32,y,195,20,Ink,"bold",false);
-            TextAt(hint,200,y,780,14,Dim,"regular",false);
+            if(focusId>=0 && y==122)hint=L.T("Invio per modificare  ·  Spazio per mute  ·  ↑ ↓ per il volume","Enter to edit  ·  Space to mute  ·  ↑ ↓ for volume");
+            TextAt(hint,178,y,551,14,Dim,"regular",false);
         }
         protected override void OnPaint(PaintEventArgs e) {
             g=e.Graphics; g.Clear(Bg);
@@ -75,7 +81,7 @@ namespace MiVol {
             TextAt(midi.Status+(mackie?"   ·   MC":""),234,42,207,14,Dim,"bold",false);
             TextAt("\uE70D",440,43,18,11,Dim,"icon");
             Box(479,23,156,40,9,monitor?Amber:hover==105?Edge:Panel,monitor?Amber:Edge);
-            TextAt(monitor?"Termina prova":"Prova MIDI",479,42,156,15,monitor?Bg:Ink,"bold");
+            TextAt(monitor?L.T("Termina prova","End test"):L.T("Prova MIDI","MIDI test"),479,42,156,15,monitor?Bg:Ink,"bold");
             Box(658,23,208,40,10,C(0x191c22),Edge);
             for(int i=0;i<2;i++) {
                 if(layer==i || hover==102+i) Box(662+i*100,27,100,32,7,layer==i?C(0x343b45):Edge);
@@ -83,26 +89,29 @@ namespace MiVol {
             }
             Box(884,23,174,40,9,editing?Mint:hover==104?Edge:Panel,editing?Mint:Edge);
             TextAt(editing?"\uE73E":"\uE70F",897,43,32,15,editing?Bg:Ink,"icon");
-            TextAt(editing?"Fine":"Modifica",927,42,112,15,editing?Bg:Ink,"bold");
+            TextAt(editing?L.T("Fine","Done"):L.T("Modifica","Edit"),927,42,112,15,editing?Bg:Ink,"bold");
             Box(1082,23,42,40,9,hover==101?Edge:Panel,Edge);
             TextAt("\uE713",1082,43,42,18,Ink,"icon");
             Line(Edge,1,0,86,W,86);
-            Heading("Mixer",122,monitor?"Prova MIDI   ·   I valori azzurri seguono i controlli. L’audio di Windows resta invariato.":editing?"Scegli una manopola, una pressione o il fader da configurare.":"Trascina per il volume  ·  Clic per silenziare  ·  Tasto destro per configurare");
+            Heading("Mixer",122,monitor?L.T("I valori azzurri seguono il MIDI. L’audio resta invariato.","Blue values follow MIDI. Windows audio stays unchanged."):editing?L.T("Scegli una manopola, una pressione o il fader da configurare.","Choose a knob, a press or the fader to configure."):L.T("Trascina per il volume  ·  Clic per silenziare  ·  Tasto destro per configurare","Drag for volume  ·  Click to mute  ·  Right-click to edit"));
+            Tool(109,737,123,L.T("Guida","Setup"),"F1");
+            Tool(110,869,158,L.T("Diagnostica","Diagnostics"),"F2");
+            Tool(111,1036,88,L.T("IT","EN"),"\uE774",true);
             for(int i=0;i<9;i++) DrawChannel(i);
-            Heading("Scorciatoie",408,monitor?"Premi un tasto sul controller per vedere il comando associato.":editing?"Scegli un tasto per cambiare azione o usare MIDI Learn.":"Clicca un tasto per configurarlo. Le azioni partono dal controller.");
+            Heading(L.T("Scorciatoie","Shortcuts"),408,monitor?L.T("Premi un tasto sul controller per vedere il comando associato.","Press a controller button to see its action."):editing?L.T("Scegli un tasto per cambiare azione o usare MIDI Learn.","Choose a button to edit or use MIDI Learn."):L.T("Clicca un tasto per configurarlo. Le azioni partono dal controller.","Click to configure. Actions run from the controller."));
             for (int i=0;i<16;i++) DrawPad(i);
             Line(Edge,1,32,609,1124,609);
             TextAt("\uE9D9",30,634,24,16,Mint,"icon");
-            string status=notice!=""?notice:editing?"Modalità modifica    /    Le assegnazioni vengono salvate su questo PC.":
-                midi.Online?"In ascolto    /    "+midi.Status:"Collega X-TOUCH MINI in modalità Standard o MC, oppure seleziona un ingresso.";
-            TextAt(hover==108?"Riapri MiVol dall’icona vicino all’orologio o da MiVol.exe.":status,64,634,462,14,Dim,"regular",false);
+            string status=notice!=""?notice:editing?L.T("Modalità modifica    /    Le assegnazioni vengono salvate su questo PC.","Editing    /    Mappings are saved locally."):
+                midi.Online?L.T("In ascolto    /    ","Listening    /    ")+midi.Status:L.T("Collega X-TOUCH MINI in modalità Standard o MC, oppure seleziona un ingresso.","Connect X-TOUCH MINI or select an input.");
+            TextAt(focusId>=0?ItemName(focusId):hover==108?L.T("Riapri MiVol dall’icona vicino all’orologio o da MiVol.exe.","Reopen MiVol from the tray icon or MiVol.exe."):status,64,634,462,14,Dim,"regular",false);
             Box(540,617,150,34,8,hover==108?Edge:Panel,Edge);
-            TextAt("In background",540,633,150,14,Ink,"bold");
+            TextAt(L.T("In background","Background"),540,633,150,14,Ink,"bold");
             Box(703,617,149,34,8,hover==107?Edge:Panel,Edge);
-            TextAt("Editor LED",703,633,149,14,Mint,"bold");
+            TextAt(L.T("Editor LED","LED editor"),703,633,149,14,Mint,"bold");
             Box(865,617,259,34,8,hover==106?Edge:Panel,Edge);
             Dot(883,634,4,ledActive?Amber:Faint);
-            TextAt("Luci ed effetti   /   "+ledCaption,895,633,222,14,ledActive?Amber:Ink,"bold",false);
+            TextAt(L.T("Luci ed effetti   /   ","Lights and effects   /   ")+ledCaption,895,633,222,14,ledActive?Amber:Ink,"bold",false);
             if(ledActive && !inDialog && rule<0 && profile.Lights.Idle>0) {
                 var light=profile.Lights;
                 long ms=uptime.ElapsedMilliseconds-touched;
@@ -110,6 +119,10 @@ namespace MiVol {
                     light.RestSeconds>0 ? (ms-light.Seconds*1000L)/(light.RestSeconds*1000.0) : 1;
                 float width=(float)(235*Math.Max(0,Math.Min(1,amount)));
                 if(width>0)Line(effect==0?Mint:Amber,2,877,649,877+width,649);
+            }
+            if(focusId>=0 && ContainsFocus) {
+                var rect=BoundsOf(focusId);rect.Inflate(3,3);
+                using(var pen=new Pen(Ink,2))g.DrawRectangle(pen,rect);
             }
             g=null;
         }
@@ -126,10 +139,10 @@ namespace MiVol {
             bool hot=hover==i || flash==i || drag==i;
             Box(x,153,w,master?429:218,13,hot?C(0x242a31):Panel,hot?Tint[i]:Edge);
             TextAt(input?"MIDI "+(master?"FD":(i+1).ToString("00")):master?"FADER":(i+1).ToString("00"),x,174,w,13,input?signal:Tint[i],"mono");
-            TextAt(s.Name,x+3,198,w-6,s.Name.Length>10?13:15,Ink,"bold");
+            TextAt(L.Label(s),x+3,198,w-6,s.Name.Length>10?13:15,Ink,"bold");
             if(master) {
-                string mode=monitor?"Solo prova":s.Target=="master" && audio.FixedVolume?"Uscita fissa":s.Target==""?"":s.Mode=="Relative"?"Relativo":s.Mode=="Direct"?"Diretto":waiting[ix]?"Aggancia":"Aggancio";
-                TextAt(mode,x,217,w,12,(waiting[ix]&&!monitor)||mode=="Uscita fissa"?Amber:Dim,"bold");
+                string mode=monitor?L.T("Solo prova","Test only"):s.Target=="master" && audio.FixedVolume?L.T("Uscita fissa","Fixed output"):s.Target==""?"":s.Mode=="Relative"?L.T("Relativo","Relative"):s.Mode=="Direct"?L.T("Diretto","Direct"):waiting[ix]?L.T("Aggancia","Match"):L.T("Aggancio","Pickup");
+                TextAt(mode,x,217,w,12,(waiting[ix]&&!monitor)||mode==L.T("Uscita fissa","Fixed output")?Amber:Dim,"bold");
             }
             float val=input?incoming[ix].Value:l==null?0:l.Value;
             string amount=l==null&&!input?"—":Math.Round(val*100)+"%";
@@ -162,14 +175,14 @@ namespace MiVol {
             }
             int button=master?99:i+9,by=master?534:321;
             bool muted=l!=null && l.Muted;
-            string press=master?"Mute":profile.Slots[layer*33+9+i].Name;
+            string press=master?"Mute":L.Label(profile.Slots[layer*33+9+i]);
             bool custom=!master && !profile.Slots[layer*33+9+i].Target.StartsWith("channel:");
             Box(x+11,by,w-22,33,7,hover==button||flash==button?Edge:muted?C(0x482d34):C(0x252b33));
             if(input && l!=null) TextAt((monitor?"Win ":val<l.Value?"↑ ":"↓ ")+Math.Round(l.Value*100)+"%",x+10,by+16,w-20,13,monitor?Dim:Amber,"bold");
-            else if(custom||l==null) TextAt(custom?press:s.Target==""?"Configura":"In attesa",x+12,by+16,w-24,13,Dim,"bold");
+            else if(custom||l==null) TextAt(custom?press:s.Target==""?L.T("Configura","Set up"):L.T("In attesa","Waiting"),x+12,by+16,w-24,13,Dim,"bold");
             else {
                 TextAt(muted?"\uE74F":"\uE767",x+18,by+17,21,14,muted?Red:Dim,"icon");
-                TextAt(muted?"Muto":"Mute",x+37,by+16,w-50,13,muted?Red:Dim,"bold");
+                TextAt(muted?L.T("Muto","Muted"):"Mute",x+37,by+16,w-50,13,muted?Red:Dim,"bold");
             }
         }
         void DrawPad(int i) {
@@ -177,7 +190,7 @@ namespace MiVol {
             var s=profile.Slots[layer*33+i+17];
             bool hot=hover==i+17 || flash==i+17;
             bool mute=s.Target.StartsWith("mute:") || s.Target.StartsWith("channel:");
-            string hint=mute?"Mute":s.Target.StartsWith("key:")?s.Target.Substring(4):s.Target=="sys:previous"?"Alt+Tab":s.Target.StartsWith("sys:")?"Sistema":"—";
+            string hint=mute?"Mute":s.Target.StartsWith("key:")?s.Target.Substring(4):s.Target=="sys:previous"?"Alt+Tab":s.Target.StartsWith("sys:")?L.T("Sistema","System"):"—";
             if(hint=="MediaPlayPause") hint="▶  Ⅱ";
             if(hint=="MediaPreviousTrack") hint="|◀";
             if(hint=="MediaNextTrack") hint="▶|";
@@ -191,12 +204,17 @@ namespace MiVol {
                     }
                 }
             }
-            TextAt(s.Name,x+3,y+29,105,14,Ink,"bold");
+            TextAt(L.Label(s),x+3,y+29,105,14,Ink,"bold");
             TextAt(hint,x+2,y+50,107,hint.Length>=13?11:12,i<5&&layer==0?Mint:Dim);
         }
         PointF Local(MouseEventArgs e) { return new PointF((e.X-ox)/scale,(e.Y-oy)/scale); }
         int Hit(PointF p) {
             float x=p.X,y=p.Y;
+            if(y>=104 && y<=140) {
+                if(x>=737 && x<=860)return 109;
+                if(x>=869 && x<=1027)return 110;
+                if(x>=1036 && x<=1124)return 111;
+            }
             if(x>=540 && x<=690 && y>=617 && y<=651) return 108;
             if(x>=703 && x<=852 && y>=617 && y<=651) return 107;
             if(x>=865 && x<=1124 && y>=617 && y<=651) return 106;
@@ -226,17 +244,8 @@ namespace MiVol {
         protected override void OnMouseCaptureChanged(EventArgs e) { if(!Capture) drag=-1; }
         protected override void OnMouseDown(MouseEventArgs e) {
             PointF p=Local(e); int h=Hit(p); if(h<0) return;
-            if(h==108) { Background(); return; }
-            if(h==107) { OpenSequences(); return; }
-            if(h==106) { OpenLights(); return; }
-            if(h==101) { Edit(-1); return; }
-            if(h==102||h==103) { ChangeLayer(h-102); return; }
-            if(h==105) {
-                monitor=!monitor; editing=false; drag=-1; Capture=false; ResetInput();
-                Say(monitor?"Prova MIDI   ·   Muovi o premi un controllo.":"Prova terminata   ·   Mixer e scorciatoie attivi.");
-                return;
-            }
-            if(h==104) { editing=!editing; notice=""; Invalidate(); return; }
+            focusId=-1;
+            if(h>=101) { ActivateTool(h);return; }
             if(monitor && !editing) return;
             if(h==99) { if(editing) Edit(layer*33+8); else Toggle(profile.Slots[layer*33+8].Target,8); return; }
             if(editing||e.Button==MouseButtons.Right||h>=17) { Edit(layer*33+h); return; }

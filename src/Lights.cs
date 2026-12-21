@@ -12,8 +12,11 @@ namespace MiVol {
         public string Describe(Lighting cfg) { return App+".exe    /    "+Lighting.Triggers[Trigger]+"    /    "+cfg.Title(Effect); }
     }
     public class Lighting {
-        public static readonly string[] Patterns={"Mixer","Onda","Respiro","Scanner","Orbita","Cascata","Buio"};
-        public static readonly string[] Triggers={"In primo piano","In esecuzione","All’avvio · 8 s"};
+        public const int PatternCount=7;
+        static readonly string[] Italian={"Mixer","Onda","Respiro","Scanner","Orbita","Cascata","Buio"};
+        static readonly string[] English={"Mixer","Wave","Breathe","Scanner","Orbit","Waterfall","Blackout"};
+        public static string[] Patterns { get { return L.English?English:Italian; } }
+        public static string[] Triggers { get { return new[]{L.T("In primo piano","Foreground"),L.T("In esecuzione","Running"),L.T("All’avvio · 8 s","On launch · 8 s")}; } }
         public bool Enabled=true, Instant=false, AnimateKeys=true, DarkMuted=false;
         public int Idle=1, Seconds=60, Speed=100, Style=0, Mute=0;
         public int RestSeconds=0;
@@ -31,10 +34,10 @@ namespace MiVol {
         public List<Cue> Rules=new List<Cue>();
         public List<LedSequence> Sequences=new List<LedSequence>();
         public string[] Titles() { return Patterns.Concat(Sequences.Select(s=>s.Name)).ToArray(); }
-        public string Title(int index) { return index<Patterns.Length?Patterns[index]:Sequences[index-Patterns.Length].Name; }
-        public LedSequence Sequence(int index) { return index<Patterns.Length?null:Sequences[index-Patterns.Length]; }
+        public string Title(int index) { return index<PatternCount?Patterns[index]:Sequences[index-PatternCount].Name; }
+        public LedSequence Sequence(int index) { return index<PatternCount?null:Sequences[index-PatternCount]; }
         public void RemoveSequence(int n) {
-            int index=Patterns.Length+n;
+            int index=PatternCount+n;
             Sequences.RemoveAt(n);
             if(Idle==index) Idle=0; else if(Idle>index) Idle--;
             foreach(var cue in Rules) {
@@ -43,14 +46,14 @@ namespace MiVol {
         }
         public void Validate() {
             if(Sequences==null || Sequences.Count>48 || Sequences.Any(x=>x==null))
-                throw new System.IO.InvalidDataException("Libreria LED non valida.");
+                throw new System.IO.InvalidDataException(L.T("Libreria LED non valida.","Invalid LED library."));
             foreach(var seq in Sequences)seq.Validate();
-            int total=Patterns.Length+Sequences.Count;
+            int total=PatternCount+Sequences.Count;
             if(Idle<0 || Idle>=total || Speed<25 || Speed>200 || Seconds<5 || Seconds>3600 || RestSeconds<0 || RestSeconds>86400 ||
                Style<0 || Style>1 || Mute<0 || Mute>2 || Rules==null || Rules.Count>64 ||
                Rules.Any(r=>r==null || String.IsNullOrWhiteSpace(r.App) || r.Effect<0 || r.Effect>=total ||
                    r.Trigger<0 || r.Trigger>=Triggers.Length))
-                throw new System.IO.InvalidDataException("Impostazioni LED non valide.");
+                throw new System.IO.InvalidDataException(L.T("Impostazioni LED non valide.","Invalid LED settings."));
         }
     }
 
@@ -182,7 +185,8 @@ namespace MiVol {
         Thread thread;
         IntPtr handle;
         readonly int[] sent=new int[26];
-        public volatile string Status="In attesa di MC";
+        public volatile bool Connected;
+        public volatile string Status=L.T("In attesa di MC","Waiting for MC");
         public void Publish(string name,LedFrame next) {
             if(thread==null && next==null) return;
             if(thread==null) {
@@ -201,13 +205,14 @@ namespace MiVol {
                 if(midiOutGetDevCapsW((UIntPtr)(uint)i,out c,Marshal.SizeOf(typeof(Caps)))!=0 ||
                     !String.Equals(name,c.name,StringComparison.OrdinalIgnoreCase)) continue;
                 int result=midiOutOpen(out handle,i,IntPtr.Zero,IntPtr.Zero,0);
-                if(result!=0) { handle=IntPtr.Zero; Status="Porta occupata · "+result; return false; }
+                if(result!=0) { handle=IntPtr.Zero; Status=L.T("Porta occupata · ","Port busy · ")+result; return false; }
                 for(int n=0;n<26;n++) sent[n]=-1;
-                Status="Collegati"; return true;
+                Connected=true;Status=L.T("Collegati","Connected"); return true;
             }
-            Status="Uscita non trovata"; return false;
+            Status=L.T("Uscita non trovata","Output missing"); return false;
         }
         void Close() {
+            Connected=false;
             if(handle==IntPtr.Zero) return;
             for(int i=0;i<26;i++) if(sent[i]>0) midiOutShortMsg(handle,LedFrame.Message(i,0));
             midiOutClose(handle); handle=IntPtr.Zero;
@@ -221,7 +226,7 @@ namespace MiVol {
                 while(!stop) {
                     var current=frame;
                     if(reopen || current==null) { reopen=false; Close(); retry=0; }
-                    if(current==null) { Status="In attesa"; changed.WaitOne(); continue; }
+                    if(current==null) { Status=L.T("In attesa","Waiting"); changed.WaitOne(); continue; }
                     long now=watch.ElapsedMilliseconds;
                     if(handle==IntPtr.Zero && (now<retry || !Open(port))) {
                         if(now>=retry) retry=now+3000;
@@ -235,7 +240,7 @@ namespace MiVol {
                     for(int i=0;i<26;i++) {
                         if(values[i]==sent[i]) continue;
                         int err=midiOutShortMsg(handle,LedFrame.Message(i,values[i]));
-                        if(err!=0) { Status="Errore MIDI · "+err; Close(); retry=watch.ElapsedMilliseconds+2500; break; }
+                        if(err!=0) { Status=L.T("Errore MIDI · ","MIDI error · ")+err; Close(); retry=watch.ElapsedMilliseconds+2500; break; }
                         sent[i]=values[i];
                     }
                     changed.WaitOne(handle==IntPtr.Zero?500:delay<0?Timeout.Infinite:Math.Max(1,delay-(int)(watch.ElapsedMilliseconds-start)));

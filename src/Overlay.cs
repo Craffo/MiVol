@@ -29,7 +29,7 @@ namespace MiVol {
         public void Validate() {
             if(Monitor==null || Monitor.Length>256 || X<0 || X>100 || Y<0 || Y>100 ||
                Scale<70 || Scale>180 || Duration<500 || Duration>6000 || Margin<0 || Margin>120)
-                throw new InvalidDataException("Impostazioni dell’indicatore non valide.");
+                throw new InvalidDataException(L.T("Impostazioni dell’indicatore non valide.","Invalid overlay settings."));
         }
         public void Save() {
             Validate();
@@ -129,7 +129,7 @@ namespace MiVol {
                 string icon=microphone?"\uE720":muted||volume==0?"\uE74F":volume<.34?"\uE993":volume<.68?"\uE994":"\uE995";
                 g.DrawString(icon,symbol,color,new RectangleF(14,22,40,40),align);
                 align.Alignment=StringAlignment.Near;
-                g.DrawString(muted?"MUTO   /   "+detail:detail,smallFont,color,new RectangleF(62,10,174,18),align);
+                g.DrawString(muted?L.T("MUTO   /   ","MUTED   /   ")+detail:detail,smallFont,color,new RectangleF(62,10,174,18),align);
                 g.DrawString(title,nameFont,text,new RectangleF(61,26,174,28),align);
                 align.Alignment=StringAlignment.Far;
                 g.DrawString(Math.Round(volume*100)+"%",valueFont,muted?color:text,new RectangleF(224,16,87,38),align);

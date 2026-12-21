@@ -57,7 +57,7 @@ namespace MiVol {
             var js=new JavaScriptSerializer();
             cfg=js.Deserialize<Lighting>(js.Serialize(p.Lights));
             if(cfg.Sequences.Count==0) cfg.Sequences.Add(LedSequence.Example());
-            Text="MiVol   /   Editor LED"; BackColor=Base; AutoScaleMode=AutoScaleMode.None;
+            Text=L.T("MiVol   /   Editor LED","MiVol   /   LED editor"); BackColor=Base; AutoScaleMode=AutoScaleMode.None;
             FormBorderStyle=FormBorderStyle.FixedDialog; MinimizeBox=MaximizeBox=ShowInTaskbar=false;
             StartPosition=FormStartPosition.CenterParent; KeyPreview=true;
             var area=Screen.FromPoint(Cursor.Position).WorkingArea;
@@ -66,7 +66,7 @@ namespace MiVol {
             medium=new Font("Segoe UI Semibold",14,GraphicsUnit.Pixel);
             small=new Font("Consolas",12,GraphicsUnit.Pixel);
             ClientSize=new Size(ScalePx(988),ScalePx(652));
-            LabelAt("SEQUENZE",24,18,96,Mint);
+            LabelAt(L.T("SEQUENZE","SEQUENCES"),24,18,96,Mint);
             library=Put(new ComboBox {BackColor=Field,FlatStyle=FlatStyle.Flat,DropDownStyle=ComboBoxStyle.DropDownList,
                 DrawMode=DrawMode.OwnerDrawFixed,ItemHeight=ScalePx(24),DropDownWidth=ScalePx(320)},124,18,205,32);
             library.DrawItem+=delegate(object sender,DrawItemEventArgs e) {
@@ -76,22 +76,22 @@ namespace MiVol {
                     (e.State&DrawItemState.Selected)!=0?Mint:Ink,TextFormatFlags.VerticalCenter|TextFormatFlags.NoPrefix|TextFormatFlags.EndEllipsis|TextFormatFlags.SingleLine);
             };
             library.SelectionChangeCommitted+=delegate { SelectSequence(library.SelectedIndex); };
-            Btn("+ Nuova",339,16,84,()=>Create(false));
-            Btn("Copia",430,16,71,()=>Create(true));
-            Btn("Elimina",508,16,78,Remove);
-            LabelAt("Nome",616,18,54,Dim);
+            Btn(L.T("+ Nuova","+ New"),339,16,84,()=>Create(false));
+            Btn(L.T("Copia","Copy"),430,16,71,()=>Create(true));
+            Btn(L.T("Elimina","Delete"),508,16,78,Remove);
+            LabelAt(L.T("Nome","Name"),616,18,54,Dim);
             name=Put(new TextBox {BackColor=Field,BorderStyle=BorderStyle.FixedSingle,MaxLength=32},671,20,293,28);
             name.TextChanged+=delegate {
                 if(guard)return;
                 Current.Name=name.Text.Trim(); dirty=true;
-                library.Items[index]=Current.Name.Length==0?"Senza nome":Current.Name;
+                library.Items[index]=Current.Name.Length==0?L.T("Senza nome","Untitled"):Current.Name;
             };
             counter=LabelAt("",24,68,206,Mint);
-            bar=Btn("Barra",239,65,84,()=>Tool(1));
-            dot=Btn("Punto",329,65,84,()=>Tool(-1));
-            Btn("Svuota",425,65,80,Clear);
-            undo=Btn("Annulla",512,65,86,Undo);
-            live=Check("Live su X-TOUCH",621,68,169,true);
+            bar=Btn(L.T("Barra","Bar"),239,65,84,()=>Tool(1));
+            dot=Btn(L.T("Punto","Dot"),329,65,84,()=>Tool(-1));
+            Btn(L.T("Svuota","Clear"),425,65,80,Clear);
+            undo=Btn(L.T("Annulla","Undo"),512,65,86,Undo);
+            live=Check(L.T("Live su X-TOUCH","Live on X-TOUCH"),621,68,169,true);
             connection=LabelAt("",795,68,169,Gold);
             surface=Put(new Canvas {BackColor=Dark,Cursor=Cursors.Hand},24,108,940,214);
             surface.Paint+=DrawBoard;
@@ -99,13 +99,13 @@ namespace MiVol {
             surface.MouseMove+=delegate(object o,MouseEventArgs e){if(dragKind!=0)PaintAt(e);};
             surface.MouseUp+=delegate { dragKind=0; surface.Capture=false; };
             surface.MouseCaptureChanged+=delegate { if(!surface.Capture)dragKind=0; };
-            LabelAt("Clic sui segmenti o sui tasti, trascina per disegnare. Tasto destro per spegnere.",24,325,660,Dim);
-            protect=Check("Proteggi spie mute",760,325,204,true);
-            play=Btn("Riproduci",24,364,118,TogglePlay);
+            LabelAt(L.T("Clic sui segmenti o sui tasti, trascina per disegnare. Tasto destro per spegnere.","Click segments or buttons. Drag to draw. Right-click to erase."),24,325,660,Dim);
+            protect=Check(L.T("Proteggi spie mute","Keep mute LEDs"),760,325,204,true);
+            play=Btn(L.T("Riproduci","Play"),24,364,118,TogglePlay);
             play.BackColor=Mint;play.ForeColor=Base;
             Btn("Stop",149,364,66,()=>Stop(true));
-            loop=Check("Ripeti",230,366,85,true);
-            LabelAt("Durata (ms)",331,366,101,Dim);
+            loop=Check(L.T("Ripeti","Loop"),230,366,85,true);
+            LabelAt(L.T("Durata (ms)","Duration (ms)"),331,366,101,Dim);
             duration=Put(new NumericUpDown { Minimum=50,Maximum=30000,Increment=50,Value=250,BackColor=Field },432,368,101,26);
             total=LabelAt("",553,366,226,Gold);
             Btn("‹",878,364,40,()=>SelectStep(step-1));
@@ -117,15 +117,15 @@ namespace MiVol {
                 if(n<Current.Frames.Count)SelectStep(n);
             };
             strip.MouseWheel+=delegate(object o,MouseEventArgs e){SelectStep(step-Math.Sign(e.Delta));};
-            Btn("+ Vuoto",24,514,101,()=>Insert(false));
-            Btn("Duplica",133,514,103,()=>Insert(true));
-            Btn("Sposta ‹",244,514,96,()=>Shift(-1));
-            Btn("Sposta ›",348,514,96,()=>Shift(1));
-            Btn("Rimuovi",452,514,100,DeleteFrame);
-            idle=Check("Usa durante l’inattività",723,516,242,false);
+            Btn(L.T("+ Vuoto","+ Blank"),24,514,101,()=>Insert(false));
+            Btn(L.T("Duplica","Duplicate"),133,514,103,()=>Insert(true));
+            Btn(L.T("Sposta ‹","Move ‹"),244,514,96,()=>Shift(-1));
+            Btn(L.T("Sposta ›","Move ›"),348,514,96,()=>Shift(1));
+            Btn(L.T("Rimuovi","Remove"),452,514,100,DeleteFrame);
+            idle=Check(L.T("Usa durante l’inattività","Use when idle"),723,516,242,false);
             info=LabelAt("",24,590,628,Dim);
-            var cancel=Btn("Chiudi",672,589,116,()=>Close()); CancelButton=cancel;
-            var save=Btn("Salva sequenze",797,589,167,Save);
+            var cancel=Btn(L.T("Chiudi","Close"),672,589,116,()=>Close()); CancelButton=cancel;
+            var save=Btn(L.T("Salva sequenze","Save sequences"),797,589,167,Save);
             save.BackColor=Mint; save.ForeColor=Base;
             duration.ValueChanged+=delegate {
                 if(guard)return; Stop(false); Remember();
@@ -145,7 +145,7 @@ namespace MiVol {
             Shown+=delegate { Tool(1); SelectSequence(0);timer.Start(); };
             FormClosing+=delegate(object sender,FormClosingEventArgs e) {
                 if(dirty && DialogResult!=DialogResult.OK && e.CloseReason==CloseReason.UserClosing &&
-                    MessageBox.Show(this,"Chiudere senza salvare le modifiche alle sequenze?","MiVol",MessageBoxButtons.YesNo,
+                    MessageBox.Show(this,L.T("Chiudere senza salvare le modifiche alle sequenze?","Close without saving sequence changes?"),"MiVol",MessageBoxButtons.YesNo,
                         MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)e.Cancel=true;
             };
         }
@@ -157,21 +157,21 @@ namespace MiVol {
             if(id<0)return;
             playing=false; clock.Reset(); index=id; step=first=0; history.Clear();
             guard=true;
-            library.Items.Clear();library.Items.AddRange(cfg.Sequences.Select(s=>s.Name==""?"Senza nome":s.Name).ToArray());
+            library.Items.Clear();library.Items.AddRange(cfg.Sequences.Select(s=>s.Name==""?L.T("Senza nome","Untitled"):s.Name).ToArray());
             library.SelectedIndex=index;name.Text=Current.Name;
             idle.Checked=cfg.Idle==Lighting.Patterns.Length+index;
             guard=false; RefreshView();
         }
         void Create(bool copy) {
-            if(cfg.Sequences.Count>=48){ info.Text="Puoi salvare fino a 48 sequenze.";return; }
+            if(cfg.Sequences.Count>=48){ info.Text=L.T("Puoi salvare fino a 48 sequenze.","You can save up to 48 sequences.");return; }
             var next=copy?Current.Copy():new LedSequence {Frames=new List<LedStep>{new LedStep()}};
-            string root=copy?"Copia":"Effetto";
+            string root=copy?L.T("Copia","Copy"):L.T("Effetto","Effect");
             int n=1;
             do {next.Name=root+" "+n++;}while(cfg.Sequences.Any(s=>s.Name==next.Name));
             cfg.Sequences.Add(next);dirty=true;SelectSequence(cfg.Sequences.Count-1);name.Focus();name.SelectAll();
         }
         void Remove() {
-            if(MessageBox.Show(this,"Eliminare la sequenza? Le regole associate torneranno al mixer.",
+            if(MessageBox.Show(this,L.T("Eliminare la sequenza? Le regole associate torneranno al mixer.","Delete sequence? Linked rules will return to the mixer."),
                 "MiVol",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
             cfg.RemoveSequence(index);dirty=true;
             if(cfg.Sequences.Count==0)cfg.Sequences.Add(new LedSequence {Frames=new List<LedStep>{new LedStep()}});
@@ -181,7 +181,7 @@ namespace MiVol {
             Stop(false);
             if(cfg.Sequences.Any(s=>String.IsNullOrWhiteSpace(s.Name)) ||
                 cfg.Titles().Distinct(StringComparer.OrdinalIgnoreCase).Count()!=cfg.Titles().Length) {
-                info.Text="Usa un nome diverso e non vuoto per ogni sequenza.";return;
+                info.Text=L.T("Usa un nome diverso e non vuoto per ogni sequenza.","Choose a unique, non-empty name for each sequence.");return;
             }
             var old=profile.Lights;
             try {
@@ -206,7 +206,7 @@ namespace MiVol {
             Stop(false);Remember(); Frame.Keys=0;Array.Clear(Frame.Rings,0,8);RefreshView();
         }
         void Insert(bool copy) {
-            if(Current.Frames.Count>=LedSequence.Limit){info.Text="Limite di 128 fotogrammi raggiunto.";return;}
+            if(Current.Frames.Count>=LedSequence.Limit){info.Text=L.T("Limite di 128 fotogrammi raggiunto.","128 frame limit reached.");return;}
             Stop(false);Remember();
             Current.Frames.Insert(step+1,copy?Frame.Copy():new LedStep {Ms=Frame.Ms});SelectStep(step+1);
         }
@@ -232,7 +232,7 @@ namespace MiVol {
             send(playing?Current.Copy():new LedSequence {Protect=Current.Protect,Frames=new List<LedStep>{Frame.Copy()}});
         }
         void Advance() {
-            connection.Text=live.Checked?status():"Solo schermo";
+            connection.Text=live.Checked?status():L.T("Solo schermo","Screen only");
             if(!playing)return;
             int delay;
             int n=Current.At(clock.ElapsedMilliseconds,out delay);
@@ -243,21 +243,21 @@ namespace MiVol {
             if(step<first) first=step;
             if(step>=first+8) first=step-7;
             first=Math.Min(first,Math.Max(0,Current.Frames.Count-8));
-            counter.Text="FOTOGRAMMA    "+(step+1).ToString("00")+" / "+Current.Frames.Count.ToString("00");
+            counter.Text=L.T("FOTOGRAMMA    ","FRAME    ")+(step+1).ToString("00")+" / "+Current.Frames.Count.ToString("00");
             guard=true;duration.Value=Frame.Ms;guard=false;
             strip.Invalidate();surface.Invalidate();
         }
         void RefreshView() {
             guard=true;
             loop.Checked=Current.Loop;protect.Checked=Current.Protect;
-            play.Text=playing?"Pausa":"Riproduci";timer.Interval=playing?16:150;
+            play.Text=playing?L.T("Pausa","Pause"):L.T("Riproduci","Play");timer.Interval=playing?16:150;
             undo.Enabled=history.Count>0;
-            total.Text="Totale   "+(Current.Duration()/1000.0).ToString("0.00#")+" s";
+            total.Text=L.T("Totale   ","Total   ")+(Current.Duration()/1000.0).ToString("0.00#")+" s";
             guard=false;
             if(playing){step=0;showing=0;}
-            info.Text=Current.Protect?"Le spie mute seguono Windows. I tempi sono indipendenti dalla velocità globale.":
-                "La sequenza controlla tutti i tasti, incluse le spie mute.";
-            UpdateStep();Publish();connection.Text=live.Checked?status():"Solo schermo";
+            info.Text=Current.Protect?L.T("Le spie mute seguono Windows. I tempi sono indipendenti dalla velocità globale.","Mute LEDs follow Windows. Timing is independent of global speed."):
+                L.T("La sequenza controlla tutti i tasti, incluse le spie mute.","This sequence controls all buttons, including mute LEDs.");
+            UpdateStep();Publish();connection.Text=live.Checked?status():L.T("Solo schermo","Screen only");
         }
         protected override bool ProcessCmdKey(ref Message msg,Keys key) {
             if(!name.Focused && !duration.ContainsFocus && !library.DroppedDown) {
