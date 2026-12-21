@@ -1,0 +1,223 @@
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Drawing.Text;
+using System.Windows.Forms;
+
+namespace MiVol {
+    partial class Desk {
+        const int W=1156,H=662;
+        static Color C(int rgb) { return Color.FromArgb(255,Color.FromArgb(rgb)); }
+        static readonly Color Bg=C(0x101216), Panel=C(0x1c2026), Edge=C(0x30353e), Ink=C(0xf6f7fa),
+            Dim=C(0xa6afbd), Faint=C(0x818b9b), Mint=C(0x62ecc2), Amber=C(0xffbf73), Red=C(0xff8783);
+        static readonly Color[] Tint={Mint,Mint,C(0x94baff),C(0x94baff),C(0x94baff),C(0xc3a3ff),C(0xc3a3ff),C(0xff9f9b),Amber};
+        readonly Dictionary<string,Font> fonts=new Dictionary<string,Font>();
+        Graphics g;
+        float scale=1,ox,oy;
+        int hover=-1,drag=-1;
+        float initial,y0;
+        bool moved;
+        Font Face(int size,string kind) {
+            string key=kind+size;
+            Font f;
+            if(!fonts.TryGetValue(key,out f)) {
+                string family=kind=="icon"?"Segoe MDL2 Assets":kind=="mono"?"Consolas":kind=="bold"?"Segoe UI Semibold":"Segoe UI";
+                fonts[key]=f=new Font(family,size,FontStyle.Regular,GraphicsUnit.Pixel);
+            }
+            return f;
+        }
+        void TextAt(string s,float x,float y,float width,int size,Color color,string kind="regular",bool center=true) {
+            using(var format=new StringFormat { Alignment=center?StringAlignment.Center:StringAlignment.Near,
+                LineAlignment=StringAlignment.Center,Trimming=StringTrimming.EllipsisCharacter,FormatFlags=StringFormatFlags.NoWrap })
+            using(var b=new SolidBrush(color)) g.DrawString(s,Face(size,kind),b,new RectangleF(x,y-20,width,40),format);
+        }
+        void Line(Color color,float width,float x,float y,float x2,float y2) {
+            using(var p=new Pen(color,width)) g.DrawLine(p,x,y,x2,y2);
+        }
+        void Box(float x,float y,float w,float h,float r,Color fill,Color? stroke=null) {
+            using(var path=new GraphicsPath()) {
+                float d=r*2;
+                path.AddArc(x,y,d,d,180,90); path.AddArc(x+w-d,y,d,d,270,90);
+                path.AddArc(x+w-d,y+h-d,d,d,0,90); path.AddArc(x,y+h-d,d,d,90,90); path.CloseFigure();
+                using(var b=new SolidBrush(fill)) g.FillPath(b,path);
+                if(stroke.HasValue) using(var p=new Pen(stroke.Value)) g.DrawPath(p,path);
+            }
+        }
+        void Ring(float x,float y,float radius,Color color,float sweep,float thickness) {
+            if(sweep<=0) return;
+            using(var p=new Pen(color,thickness) { StartCap=LineCap.Round, EndCap=LineCap.Round })
+                g.DrawArc(p,x-radius,y-radius,2*radius,2*radius,135,sweep);
+        }
+        void Dot(float x,float y,float r,Color color) {
+            using(var b=new SolidBrush(color)) g.FillEllipse(b,x-r,y-r,r*2,r*2);
+        }
+        void Heading(string label,int y,string hint) {
+            TextAt(label,32,y,195,20,Ink,"bold",false);
+            TextAt(hint,200,y,780,14,Dim,"regular",false);
+        }
+        protected override void OnPaint(PaintEventArgs e) {
+            g=e.Graphics; g.Clear(Bg);
+            scale=Math.Min(ClientSize.Width/(float)W,ClientSize.Height/(float)H);
+            if(scale<=0) return;
+            ox=(ClientSize.Width-W*scale)/2; oy=(ClientSize.Height-H*scale)/2;
+            g.TranslateTransform(ox,oy); g.ScaleTransform(scale,scale);
+            g.SmoothingMode=SmoothingMode.AntiAlias; g.TextRenderingHint=TextRenderingHint.ClearTypeGridFit;
+            Box(32,23,39,39,11,Mint);
+            for (int i=0;i<3;i++) {
+                int x=43+i*8; Line(Bg,2,x,32,x,53);
+                Box(x-3, i==1?44:35,6,6,2,Bg);
+            }
+            TextAt("MiVol",81,40,114,27,Ink,"bold",false);
+            Line(Edge,1,188,28,188,57);
+            Box(205,24,263,37,8,hover==101?Panel:Bg);
+            Dot(222,43,4,midi.Online?Mint:Amber);
+            TextAt(midi.Status,234,42,207,14,Dim,"bold",false);
+            TextAt("\uE70D",440,43,18,11,Dim,"icon");
+            Box(658,23,208,40,10,C(0x191c22),Edge);
+            for(int i=0;i<2;i++) {
+                if(layer==i || hover==102+i) Box(662+i*100,27,100,32,7,layer==i?C(0x343b45):Edge);
+                TextAt(i==0?"Layer A":"Layer B",662+i*100,42,100,14,layer==i?Ink:Dim,"bold");
+            }
+            Box(884,23,174,40,9,editing?Mint:hover==104?Edge:Panel,editing?Mint:Edge);
+            TextAt(editing?"\uE73E":"\uE70F",897,43,32,15,editing?Bg:Ink,"icon");
+            TextAt(editing?"Fine":"Modifica",927,42,112,15,editing?Bg:Ink,"bold");
+            Box(1082,23,42,40,9,hover==101?Edge:Panel,Edge);
+            TextAt("\uE713",1082,43,42,18,Ink,"icon");
+            Line(Edge,1,0,86,W,86);
+            Heading("Mixer",122,editing?"Scegli una manopola, una pressione o il fader da configurare.":"Trascina per il volume  ·  Clic per silenziare  ·  Tasto destro per configurare");
+            for(int i=0;i<9;i++) DrawChannel(i);
+            Heading("Scorciatoie",408,editing?"Scegli un tasto per cambiare azione o usare MIDI Learn.":"Clicca un tasto per configurarlo. Le azioni partono dal controller.");
+            for (int i=0;i<16;i++) DrawPad(i);
+            Line(Edge,1,32,609,1124,609);
+            TextAt("\uE9D9",30,634,24,16,Mint,"icon");
+            string status=notice!=""?notice:editing?"Modalità modifica    /    Le assegnazioni vengono salvate su questo PC.":
+                midi.Online?"In ascolto    /    "+midi.Status:"Collega X-TOUCH MINI in modalità Standard o seleziona un ingresso nelle impostazioni.";
+            TextAt(status,64,634,946,14,Dim,"regular",false);
+            TextAt("v0.1.0",1042,635,82,13,Faint,"mono");
+            g=null;
+        }
+        void DrawChannel(int i) {
+            bool master=i==8;
+            int x=master?1008:32+i*121,w=master?116:111,cx=x+w/2;
+            Level l=levels[i];
+            Binding s=profile.Slots[layer*33+i];
+            Color accent=l==null?Faint:l.Muted?Red:Tint[i];
+            bool hot=hover==i || flash==i || drag==i;
+            Box(x,153,w,master?429:218,13,hot?C(0x242a31):Panel,hot?Tint[i]:Edge);
+            TextAt(master?"FADER":(i+1).ToString("00"),x,174,w,13,Tint[i],"mono");
+            TextAt(s.Name,x+3,198,w-6,s.Name.Length>10?13:15,Ink,"bold");
+            float val=l==null?0:l.Value;
+            string amount=l==null?"—":Math.Round(val*100)+"%";
+            if(master) {
+                for (int t=0;t<=20;t++) {
+                    int y=235+12*t;
+                    Line(t%5==0?Dim:Faint,1,cx-31,y,cx-(t%5==0?17:24),y);
+                    Line(t%5==0?Dim:Faint,1,cx+31,y,cx+(t%5==0?17:24),y);
+                }
+                Box(cx-4,229,8,252,4,Bg);
+                if(val>0) Box(cx-2,475-val*240,4,val*240+3,2,accent);
+                float handle=475-val*240;
+                Box(cx-20,handle-10,40,21,5,accent);
+                Line(Bg,2,cx-13,handle,cx+13,handle);
+                TextAt(amount,x,509,w,21,accent,"bold");
+            } else {
+                for (int t=0;t<=12;t++) {
+                    double a=(135+22.5*t)*Math.PI/180;
+                    Dot(cx+(float)Math.Cos(a)*45,266+(float)Math.Sin(a)*45,1.3f,
+                        l!=null && val*12>=t?accent:C(0x4a525e));
+                }
+                Ring(cx,266,37,C(0x363e48),270,5);
+                Ring(cx,266,37,accent,270*val,5);
+                Dot(cx,266,29,C(0x14181d));
+                TextAt(amount,x,265,w,18,l==null?Faint:Ink,"bold");
+            }
+            int button=master?99:i+9,by=master?534:321;
+            bool muted=l!=null && l.Muted;
+            string press=master?"Mute":profile.Slots[layer*33+9+i].Name;
+            bool custom=!master && !profile.Slots[layer*33+9+i].Target.StartsWith("channel:");
+            Box(x+11,by,w-22,33,7,hover==button||flash==button?Edge:muted?C(0x482d34):C(0x252b33));
+            if(custom||l==null) TextAt(custom?press:"In attesa",x+12,by+16,w-24,13,Dim,"bold");
+            else {
+                TextAt(muted?"\uE74F":"\uE767",x+18,by+17,21,14,muted?Red:Dim,"icon");
+                TextAt(muted?"Muto":"Mute",x+37,by+16,w-50,13,muted?Red:Dim,"bold");
+            }
+        }
+        void DrawPad(int i) {
+            int x=32+(i%8)*121,y=437+(i/8)*77;
+            var s=profile.Slots[layer*33+i+17];
+            bool hot=hover==i+17 || flash==i+17;
+            bool mute=s.Target.StartsWith("mute:");
+            string hint=mute?"Mute":s.Target.StartsWith("key:")?s.Target.Substring(4):"—";
+            if(hint=="MediaPlayPause") hint="▶  Ⅱ";
+            if(hint=="MediaPreviousTrack") hint="|◀";
+            if(hint=="MediaNextTrack") hint="▶|";
+            Box(x,y,111,67,10,hot?C(0x29343a):Panel,hot?Mint:Edge);
+            TextAt((i+1).ToString("00"),x+9,y+15,24,11,Faint,"mono",false);
+            if(mute) {
+                string target=s.Target.Substring(5);
+                for(int channel=0;channel<9;channel++) {
+                    if(profile.Slots[layer*33+channel].Target==target && levels[channel]!=null) {
+                        Dot(x+96,y+15,3,levels[channel].Muted?Red:Mint); break;
+                    }
+                }
+            }
+            TextAt(s.Name,x+3,y+29,105,14,Ink,"bold");
+            TextAt(hint,x+2,y+50,107,hint.Length>=13?11:12,i<5&&layer==0?Mint:Dim);
+        }
+        PointF Local(MouseEventArgs e) { return new PointF((e.X-ox)/scale,(e.Y-oy)/scale); }
+        int Hit(PointF p) {
+            float x=p.X,y=p.Y;
+            if(y>=20&&y<=65) {
+                if((x>=205&&x<=468)||(x>=1080&&x<=1125)) return 101;
+                if(x>=658&&x<=866) return x<762?102:103;
+                if(x>=884&&x<=1058) return 104;
+            }
+            if(x>=1008&&x<=1124&&y>=153&&y<=582) return y>=530?99:8;
+            if(x<32||x>990||(x-32)%121>111) return -1;
+            int col=(int)((x-32)/121);
+            if(y>=153&&y<=371) return y>=316?9+col:col;
+            if(y>=437&&y<=581&&(y-437)%77<=67) return 17+col+(y>=514?8:0);
+            return -1;
+        }
+        protected override void OnMouseMove(MouseEventArgs e) {
+            PointF p=Local(e); int hit=Hit(p);
+            if(hit!=hover) { hover=hit; Cursor=hit<0?Cursors.Default:Cursors.Hand; Invalidate(); }
+            if(drag<0) return;
+            if(Math.Abs(p.Y-y0)>2) moved=true;
+            if(moved) Apply(profile.Slots[layer*33+drag].Target,drag==8?(475-p.Y)/240:initial+(y0-p.Y)/175,null);
+        }
+        protected override void OnMouseLeave(EventArgs e) { hover=-1; Invalidate(); }
+        protected override void OnMouseCaptureChanged(EventArgs e) { if(!Capture) drag=-1; }
+        protected override void OnMouseDown(MouseEventArgs e) {
+            PointF p=Local(e); int h=Hit(p); if(h<0) return;
+            if(h==101) { Edit(-1); return; }
+            if(h==102||h==103) { ChangeLayer(h-102); return; }
+            if(h==104) { editing=!editing; notice=""; Invalidate(); return; }
+            if(h==99) { if(editing) Edit(layer*33+8); else Toggle(profile.Slots[layer*33+8].Target); return; }
+            if(editing||e.Button==MouseButtons.Right||h>=17) { Edit(layer*33+h); return; }
+            if(h>=9) {
+                if(profile.Slots[layer*33+h].Target.StartsWith("channel:")) Toggle(profile.Slots[layer*33+h-9].Target);
+                else Edit(layer*33+h);
+                return;
+            }
+            if(levels[h]==null) { Edit(layer*33+h); return; }
+            if(h==8 && (p.Y<220 || p.Y>490)) return;
+            drag=h; initial=levels[h].Value; y0=p.Y; moved=false; Capture=true;
+        }
+        protected override void OnMouseUp(MouseEventArgs e) {
+            if(drag<0) return;
+            int i=drag; drag=-1; Capture=false;
+            if(!moved) {
+                string id=profile.Slots[layer*33+i].Target;
+                if(i==8) Apply(id,(475-Local(e).Y)/240,null);
+                else Toggle(id);
+            }
+        }
+        protected override void OnMouseWheel(MouseEventArgs e) {
+            int h=Hit(Local(e));
+            if(!editing && h>=0 && h<=8 && levels[h]!=null)
+                Apply(profile.Slots[layer*33+h].Target,levels[h].Value+.02f*(e.Delta/120f),null);
+        }
+    }
+}

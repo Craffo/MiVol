@@ -1,0 +1,99 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Collections.Generic;
+using System.Web.Script.Serialization;
+using System.Windows.Forms;
+
+namespace MiVol {
+    public class Binding {
+        public string Name = "", Target = "", Input = "", Mode = "Pickup";
+        public override string ToString() { return Name; }
+        public Binding Copy() { return (Binding)MemberwiseClone(); }
+    }
+    public class Profile {
+        public int Version = 1;
+        public string Port = "";
+        public Binding[] Slots = new Binding[66];
+        public static string PathName {
+            get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"MiVol","profile.json"); }
+        }
+        public static Profile Factory(bool sonar) {
+            Profile p = new Profile();
+            for (int b = 0; b < 2; b++) {
+                string[] audio = b == 0 && sonar ?
+                    new[]{"Media|sonar:Media","Chat|sonar:Chat","Brave|app:brave","Discord|app:discord","Spotify|app:spotify","Sistema|system","In primo piano|focus","Microfono|mic"} :
+                    b == 0 ? new[]{"In primo piano|focus","Browser|app:chrome","Musica|app:spotify","Discord|app:discord","Teams|app:ms-teams","VLC|app:vlc","Sistema|system","Microfono|mic"} :
+                    new[]{"Steam|app:steamwebhelper","VLC|app:vlc","Edge|app:msedge","Chrome|app:chrome","Firefox|app:firefox","Teams|app:ms-teams","OBS|app:obs64","Gaming|"+(sonar?"sonar:Gaming":"focus")};
+                string[] keys = b == 0 ?
+                    new[]{"Microfono|mute:mic","Audio|mute:master","Precedente|key:MediaPreviousTrack","Play / Pausa|key:MediaPlayPause","Successivo|key:MediaNextTrack","Cattura|key:Win+Shift+S","Esplora file|key:Win+E","Desktop|key:Win+D",
+                    "Copia|key:Ctrl+C","Incolla|key:Ctrl+V","Annulla|key:Ctrl+Z","Ripeti|key:Ctrl+Y","Salva|key:Ctrl+S","Appunti|key:Win+V","Cerca|key:Ctrl+F","Finestre|key:Win+Tab"} :
+                    new[]{"Nuova scheda|key:Ctrl+T","Riapri scheda|key:Ctrl+Shift+T","Indietro|key:Alt+Left","Avanti|key:Alt+Right","Ricarica|key:F5","Indirizzo|key:Ctrl+L","Preferiti|key:Ctrl+D","Download|key:Ctrl+J",
+                    "A sinistra|key:Win+Left","A destra|key:Win+Right","Ingrandisci|key:Win+Up","Riduci|key:Win+Down","Desktop −|key:Win+Ctrl+Left","Desktop +|key:Win+Ctrl+Right","Impostazioni|key:Win+I","Gestione att.|key:Ctrl+Shift+Esc"};
+                int start = b*33;
+                for (int i = 0; i < 33; i++) {
+                    string[] parts = (i < 8 ? audio[i] : i == 8 ? "Master|master" : i < 17 ? "Mute|channel:"+(i-9) : keys[i-17]).Split('|');
+                    string input = i < 9 ? "CC:11:" + (i == 8 ? 9+b : 1+10*b+i) : "Note:11:" + (i-9+24*b);
+                    p.Slots[start+i] = new Binding { Name=parts[0], Target=parts[1], Input=input };
+                }
+            }
+            return p;
+        }
+        public static bool IsDial(int index) { return index%33 < 9; }
+        public int Match(string input) { return Array.FindIndex(Slots, x=>x.Input == input && input != ""); }
+        public void Validate() {
+            if (Version != 1 || Slots == null || Slots.Length != 66 || Port == null) throw new InvalidDataException("Profilo incompatibile.");
+            var seen = new HashSet<string>();
+            foreach (Binding s in Slots) {
+                if (s == null || s.Target == null || s.Name == null || s.Input == null || (s.Input != "" && !seen.Add(s.Input)))
+                    throw new InvalidDataException("Assegnazione non valida o duplicata.");
+                if (s.Target.StartsWith("channel:") && (s.Target.Length!=9 || s.Target[8]<'0' || s.Target[8]>'7'))
+                    throw new InvalidDataException("Numero di canale non valido.");
+            }
+        }
+        public static Profile Load(string file) {
+            var p = new JavaScriptSerializer().Deserialize<Profile>(File.ReadAllText(file));
+            if (p == null) throw new InvalidDataException();
+            p.Validate(); return p;
+        }
+        public void Save(string file) {
+            Validate();
+            Directory.CreateDirectory(Path.GetDirectoryName(file));
+            string temp = file + ".tmp";
+            File.WriteAllText(temp, new JavaScriptSerializer().Serialize(this));
+            if (File.Exists(file)) File.Replace(temp, file, file+".bak");
+            else File.Move(temp,file);
+        }
+    }
+    class Packet {
+        public string Input;
+        public int Value;
+        public bool Press;
+        public static Packet Decode(int data) {
+            int type = data & 240, n = (data >> 8)&127, v = (data >> 16)&127;
+            if (type != 176 && type != 144 && type != 128) return null;
+            return new Packet {Input = (type == 176 ? "CC:" : "Note:") + (1+(data&15)) + ":" + n,
+                Value = type==128 ? 0 : v, Press = v>0 && type!=128};
+        }
+    }
+    class Pickup {
+        float? previous, last;
+        string source;
+        public float? Move(int value, float actual, string mode, string id) {
+            float v = value/127f;
+            if (mode == "Direct") return v;
+            if (mode == "Relative") {
+                int delta = value == 64 ? 0 : value > 64 ? value-128 : value;
+                return Math.Max(0, Math.Min(1,actual + delta/100f));
+            }
+            if (source != id || (last.HasValue && Math.Abs(actual-last.Value) > .016f)) {
+                previous = last = null; source = id;
+            }
+            bool close = Math.Abs(v-actual) < .02f;
+            bool crossed = previous.HasValue && (previous.Value-actual)*(v-actual)<=0;
+            previous = v;
+            if (!last.HasValue && !crossed && !close) return null;
+            last = v; return v;
+        }
+    }
+}

@@ -1,0 +1,23 @@
+param([switch]$Test, [switch]$Desktop, [switch]$AudioTest)
+$ErrorActionPreference = 'Stop'
+Push-Location $PSScriptRoot
+try {
+    $compiler = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+    if (!(Test-Path -LiteralPath $compiler)) { throw 'Windows x64 with .NET Framework 4.8 required' }
+    New-Item -ItemType Directory -Force -Path bin | Out-Null
+    $flags = @('/nologo','/codepage:65001','/optimize+','/platform:x64','/warnaserror+','/r:System.Web.Extensions.dll','/win32icon:src\MiVol.ico')
+    & $compiler @flags /target:winexe /out:bin\MiVol.exe src\*.cs
+    if ($LASTEXITCODE -ne 0) { throw 'Compile failed' }
+    if ($Test -or $Desktop -or $AudioTest) {
+        & $compiler @flags /target:exe /main:MiVol.Desk /out:bin\MiVol.SessionTests.exe src\*.cs tests\*.cs
+        if ($LASTEXITCODE -ne 0) { throw 'Test compile failed' }
+        $options = @()
+        if ($Desktop) { $options += '--desktop' }
+        if ($AudioTest) { $options += '--audio' }
+        & .\bin\MiVol.SessionTests.exe @options
+        if ($LASTEXITCODE -ne 0) { throw 'Tests failed' }
+    }
+    Get-Item -LiteralPath bin\MiVol.exe | Select-Object Name, Length
+} finally {
+    Pop-Location
+}
