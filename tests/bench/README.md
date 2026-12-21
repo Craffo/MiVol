@@ -8,7 +8,7 @@ Usa cartelle nuove su un disco locale. I file grezzi restano lì.
 ## Riproduzione
 
 Dalla radice del repository esporta le revisioni da confrontare. Per la prima
-misura la candidata è `f6f0322`. Per confrontare altre modifiche indica il commit
+misura la candidata è `f6f0322`. Ripeti con `0d0f984` per la versione local.2.
 desiderato. Il riferimento usa il formato v1 e la candidata il v2.
 
 ```powershell
@@ -58,7 +58,10 @@ versione del runtime e altri carichi oltre al manifesto automatico.
   60 secondi di riscaldamento e 600 secondi a 50 movimenti/s. Ogni secondo
   richiama `Follow`. Ogni minuto torna al 100% e riparte al 20%. Cronometra
   separatamente `move`, `scan`, `unity` e `attach`. Si scrive un registro
-  temporaneo reale. Il passaggio al 100% riattiva le basi sintetiche.
+  temporaneo reale. Nella local.2 `scan` misura il ritorno al chiamante.
+  La scrittura può risultare ancora in corso. Il ritorno al 100% comprende
+  le attese per il salvataggio precedente. La chiusura non è cronometrata.
+  Il passaggio al 100% riattiva le basi sintetiche.
   Non è una riconnessione USB. Le coppie di letture del clock a vuoto
   (`empty`) stimano il costo del timer e rimangono nei risultati.
 * **Riepiloghi**. I due script convalidano la conclusione della prova,

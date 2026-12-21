@@ -227,6 +227,7 @@ namespace MiVol {
             }
             PartialArrival(false); PartialArrival(true);
             MoveWhileDisconnected();
+            MultichannelSweep();
             for(int bank=0;bank<2;bank++)
                 foreach(int value in new[]{0,1,25,26,64,126,127}) Fader(bank,value);
             Console.WriteLine("OK - {0} output handovers, D2 gain retained. Both layers, partial writes and offline fader passed.",cycles);

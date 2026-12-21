@@ -1206,6 +1206,8 @@ Valutazioni proposte prima delle mitigazioni. Le responsabilità indicano ruoli 
 
 **A10 completata sul banco.** Il fader conserva il 20% in tutte le 160 ripetizioni, senza alzare i vecchi canali. Il guadagno viene applicato alle nuove sessioni disponibili. Una scrittura respinta su una sessione in arrivo è segnalata e ritentata, senza riscrivere quella già regolata. Il cambio di uscita non richiama più il ripristino esplicito. Gli output non più predefiniti possono conservare l’attenuazione. I test sintetici usano il percorso audio effettivo e due layer MC con valori MIDI discreti. La verifica hardware resta separata.
 
+**Canali multipli.** In `tests/MultichannelTests.cs` una sequenza di 2.048 movimenti attraversa tutti i 128 valori su entrambi i layer. Si alternano gruppi da 1, 2, 6 e 8 canali, con intervalli senza uscita, nomi di sessione uguali e almeno un canale a zero nei gruppi multicanale. I controlli prima e dopo ciascun gesto verificano la scala dei canali attivi e l’invarianza delle altre uscite. Alterare il sesto canale in una copia isolata ha fatto fallire la prova.
+
 Il comando `./build.ps1 -Test` esegue le regressioni. Per leggere le sequenze dettagliate usare `.\bin\MiVol.SessionTests.exe --r00`. Il checkpoint storico `c5275b1` conserva la versione dello stesso comando che riproduce il problema iniziale.
 
 ### R00 · Situazione prima della correzione
