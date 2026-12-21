@@ -1,4 +1,4 @@
-MiVol 0.5.0 beta 1  |  Windows 10 e 11 x64  |  .NET Framework 4.8
+MiVol 0.5.1 beta 2  |  Windows 10 e 11 x64  |  .NET Framework 4.8
 
 Estrai tutti i file in una cartella stabile. La beta non è firmata digitalmente.
 Per la prima prova avvia Prova MIDI.cmd con MiVol chiuso. Se è già aperto,
@@ -17,6 +17,10 @@ Le app nuove possono emettere i primi suoni al livello originale.
 Al 100% o uscendo da MiVol si ripristinano i canali disponibili.
 Abbassa il volume fisico prima di uscire. Dopo un'interruzione riapri le app
 sulla stessa uscita e porta Master app al 100% per recuperare i livelli.
+
+Per mostrare il volume apri Indicatore volume nelle impostazioni o dal menu
+dell'icona accanto all'orologio. Attiva il riquadro, scegli schermo e posizione,
+premi Prova e Salva. La prova non cambia i volumi.
 
 Per i LED usa la modalità MC e apri Luci ed effetti. Il tempo di inattività
 riparte quando tocchi il controller. Riposo dopo (s) a zero lascia attivo

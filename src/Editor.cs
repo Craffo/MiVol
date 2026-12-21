@@ -53,12 +53,12 @@ namespace MiVol {
             b.FlatAppearance.BorderSize=0; b.Click+=click; return b;
         }
         void Add(string caption,string id) { choices.Items.Add(new Option {Caption=caption,Id=id}); }
-        public Editor(Profile p,int slot,Audio a,Midi m) {
+        public Editor(Profile p,int slot,Audio a,Midi m,Action<IWin32Window> overlay=null) {
             profile=p; index=slot; midi=m;
             Font=new Font("Segoe UI",10); BackColor=Color.FromArgb(22,25,30); ForeColor=Color.WhiteSmoke;
             FormBorderStyle=FormBorderStyle.FixedDialog; MinimizeBox=MaximizeBox=ShowInTaskbar=false;
             StartPosition=FormStartPosition.CenterParent; AutoScaleMode=AutoScaleMode.Dpi; AutoScaleDimensions=new SizeF(96,96);
-            int bottom=index<0?415:530;
+            int bottom=index<0?464:530;
             ClientSize=new Size(490,bottom+66);
             if(index<0) {
                 Text="MiVol   /   Impostazioni";
@@ -77,7 +77,8 @@ namespace MiVol {
                 Caption("Profili   ·   Salva o ripristina le tue assegnazioni e luci",258).ForeColor=mint;
                 Btn("Esporta profilo",26,295,205,Export);
                 Btn("Carica profilo",243,295,221,Import);
-                message=Caption(m.Status,341); message.Height=67;
+                Btn("Indicatore volume   ·   Schermo e posizione",26,347,438,delegate { if(overlay!=null)overlay(this); });
+                message=Caption(m.Status,393); message.Height=60;
             } else {
                 int pos=index%33;
                 dial=pos<9;

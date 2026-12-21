@@ -14,6 +14,20 @@ namespace MiVol {
             checks++;
         }
         static void Logic() {
+            var opts=new OverlayOptions();
+            Check(!opts.Enabled,"Overlay is opt-in");
+            foreach(var area in new[]{new System.Drawing.Rectangle(-1080,-836,1080,1872),new System.Drawing.Rectangle(0,0,1920,1032),new System.Drawing.Rectangle(12,30,320,138)}) {
+                for(int pos=0;pos<9;pos++) {
+                    opts.X=pos%3*50;opts.Y=pos/3*50;
+                    var rect=opts.Bounds(area,1.5f);
+                    Check(area.Contains(rect),"OSD inside work area");
+                    if(area.Width==1920 && pos==8)Check(rect.Right==area.Right-42 && rect.Bottom==area.Bottom-42,"OSD bottom right margin");
+                }
+            }
+            opts.Monitor="__absent__"; opts.Validate();
+            opts.Scale=0;
+            bool rejected=false;try{opts.Validate();}catch(InvalidDataException){rejected=true;}
+            Check(rejected,"Invalid display scaling");
             var idleCfg=new Lighting{Idle=3,Seconds=60,RestSeconds=90};
             Check(idleCfg.IdleEffect(59999,-1)==0 && idleCfg.IdleEffect(60000,-1)==3,"Precise controller idle threshold");
             Check(idleCfg.IdleEffect(149999,-1)==3 && idleCfg.IdleEffect(150000,-1)==6,"Rest starts after animation");
@@ -235,6 +249,7 @@ namespace MiVol {
                 writer.Write(0x61746164); writer.Write(size); writer.Write(new byte[size]); stream.Position=0;
                 using(var sound=new SoundPlayer(stream))
                 using(var d=new Desk(false)) {
+                    d.overlayOptions.Enabled=false;
                     sound.PlayLooping();
                     string id="app:"+Process.GetCurrentProcess().ProcessName;
                     d.profile=Profile.Factory(false); d.profile.Slots[0].Target=id;
@@ -352,6 +367,11 @@ namespace MiVol {
                         if(++ticks>100) throw new Exception("Startup timeout");
                         if(d.first || d.trayIcon==null || d.midi.Status=="Ricerca MIDI…") return;
                         Check(!d.Visible && d.trayIcon.Visible,"Hidden startup");
+                        var osdOptions=new OverlayOptions{Enabled=true,Monitor="__removed__"};
+                        Check(osdOptions.Display().Primary,"OSD monitor fallback");
+                        using(var window=new OverlayEditor(osdOptions,1)) {
+                            Check(window.Controls.OfType<Button>().Count(b=>b.AccessibleName!=null)==9,"OSD positions");
+                        }
                         Check(d.trayIcon.ContextMenuStrip.Items.OfType<ToolStripMenuItem>().Any(item=>item.Text=="Avvia con Windows"),"Tray startup menu");
                         Check(d.Hit(new System.Drawing.PointF(616,634))==108,"Background button");
                         using(var settings=new Editor(d.profile,-1,d.audio,d.midi)) {

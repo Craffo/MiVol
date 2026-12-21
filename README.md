@@ -2,13 +2,13 @@
 
 **Turn your X-TOUCH MINI into a Windows mixer.** Adjust app volumes without switching windows, map shortcuts and draw LED sequences on the controller. One native Windows executable. The interface is currently in Italian.
 
-[**Download the Windows x64 beta**](https://github.com/Craffo/MiVol/releases/download/v0.5.0-beta.1/MiVol-0.5.0-beta.1-win-x64.zip) · [English quick start](docs/QUICKSTART.md) · [Release notes and SHA-256](https://github.com/Craffo/MiVol/releases/tag/v0.5.0-beta.1) · [Report a problem](https://github.com/Craffo/MiVol/issues/new/choose)
+[**Download the Windows x64 beta**](https://github.com/Craffo/MiVol/releases/download/v0.5.1-beta.2/MiVol-0.5.1-beta.2-win-x64.zip) · [English quick start](docs/QUICKSTART.md) · [Release notes and SHA-256](https://github.com/Craffo/MiVol/releases/tag/v0.5.1-beta.2) · [Report a problem](https://github.com/Craffo/MiVol/issues/new/choose)
 
 Windows 10 or 11 x64 · .NET Framework 4.8 · MIT · no installer or telemetry
 
 ## Guida italiana
 
-[**Scarica MiVol 0.5.0 beta 1**](https://github.com/Craffo/MiVol/releases/download/v0.5.0-beta.1/MiVol-0.5.0-beta.1-win-x64.zip). Estrai lo ZIP in una cartella stabile. La beta è priva di firma digitale. Confronta il file con il checksum della release o compila dai sorgenti. Per la prima prova avvia **Prova MIDI.cmd**, poi premi A sul controller. Con **Termina prova** abiliti le azioni reali.
+[**Scarica MiVol 0.5.1 beta 2**](https://github.com/Craffo/MiVol/releases/download/v0.5.1-beta.2/MiVol-0.5.1-beta.2-win-x64.zip). Estrai lo ZIP in una cartella stabile. La beta è priva di firma digitale. Confronta il file con il checksum della release o compila dai sorgenti. Per la prima prova avvia **Prova MIDI.cmd**, poi premi A sul controller. Con **Termina prova** abiliti le azioni reali.
 
 MiVol collega un controller MIDI ai volumi e alle scorciatoie di Windows. Le manopole regolano app e dispositivi, la pressione attiva il mute e i tasti inviano combinazioni alla finestra in primo piano.
 
@@ -27,6 +27,14 @@ MiVol collega un controller MIDI ai volumi e alle scorciatoie di Windows. Le man
 ### Avvio con Windows
 
 Nell’ingranaggio seleziona **Avvia con Windows in background** e premi **Salva**. Puoi attivare o disattivare la stessa opzione con il tasto destro sull’icona vicino all’orologio. La preferenza riguarda solo l’utente Windows corrente. Inizialmente è disattivata. Al login Windows esegue `MiVol.exe --tray`. Dopo uno spostamento del file, riattiva l’opzione dal nuovo percorso.
+
+## Indicatore volume
+
+![Indicatore del fader](docs/overlay.png) ![Indicatore del microfono silenziato](docs/overlay-mute.png)
+
+Apri **⚙ → Indicatore volume** o scegli la stessa voce dal menu dell’icona accanto all’orologio. Attiva l’indicatore e scegli il monitor principale, un monitor specifico oppure **Segui il puntatore**. La griglia offre nove posizioni. Puoi regolare dimensione, distanza dal bordo e durata fra 0,5 e 6 secondi. **Prova** mostra una simulazione senza scrivere sull’audio. Premi **Salva** nella finestra dell’indicatore.
+
+Il riquadro compare per volume e mute comandati da MiVol, anche in background. Lascia passare i clic e non prende il focus. Le modifiche fatte fuori da MiVol non generano notifiche. Se un monitor manca, MiVol usa il principale. Alcuni giochi a schermo intero esclusivo possono coprire il riquadro. L’opzione è disattivata sui nuovi PC e viene salvata in `%LOCALAPPDATA%\MiVol\overlay.json`, separata dal profilo MIDI.
 
 ## Master software e cuffie USB
 
@@ -129,7 +137,7 @@ Con **Modifica** puoi scegliere lo stile di ogni anello e la spia di ogni tasto.
 
 Il protocollo MC usa CC 48–55 per gli anelli e Note sul canale 1 per tasti e layer. MiVol invia solo le variazioni. Riferimenti tecnici [xtouchmini](https://github.com/walfie/xtouchmini) e [Bome](https://forum.bome.com/t/behringer-x-touch-mini/5124). In caso di riavvio del controller premi A o B. Se le luci restano spente, usa **Ricollega MIDI** nell’area di notifica.
 
-## Supporto MIDI nella versione 0.5.0
+## Supporto MIDI nella versione 0.5.1
 
 ### X-TOUCH MINI in Mackie Control
 

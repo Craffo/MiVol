@@ -219,7 +219,7 @@ namespace MiVol {
             if(drag<0) return;
             if(Math.Abs(p.Y-y0)>2) moved=true;
             if(moved) {
-                Apply(profile.Slots[layer*33+drag].Target,drag==8?(475-p.Y)/240:initial+(y0-p.Y)/175,null);
+                Apply(profile.Slots[layer*33+drag].Target,drag==8?(475-p.Y)/240:initial+(y0-p.Y)/175,null,drag);
             }
         }
         protected override void OnMouseLeave(EventArgs e) { hover=-1; Invalidate(); }
@@ -238,11 +238,11 @@ namespace MiVol {
             }
             if(h==104) { editing=!editing; notice=""; Invalidate(); return; }
             if(monitor && !editing) return;
-            if(h==99) { if(editing) Edit(layer*33+8); else Toggle(profile.Slots[layer*33+8].Target); return; }
+            if(h==99) { if(editing) Edit(layer*33+8); else Toggle(profile.Slots[layer*33+8].Target,8); return; }
             if(editing||e.Button==MouseButtons.Right||h>=17) { Edit(layer*33+h); return; }
             if(h>=9) {
                 string target=profile.Slots[layer*33+h].Target;
-                if(target.StartsWith("channel:")) Toggle(profile.Slots[layer*33+target[8]-'0'].Target);
+                if(target.StartsWith("channel:")) Toggle(profile.Slots[layer*33+target[8]-'0'].Target,target[8]-'0');
                 else Edit(layer*33+h);
                 return;
             }
@@ -255,14 +255,14 @@ namespace MiVol {
             int i=drag; drag=-1; Capture=false;
             if(!moved) {
                 string id=profile.Slots[layer*33+i].Target;
-                if(i==8) Apply(id,(475-Local(e).Y)/240,null);
-                else Toggle(id);
+                if(i==8) Apply(id,(475-Local(e).Y)/240,null,i);
+                else Toggle(id,i);
             }
         }
         protected override void OnMouseWheel(MouseEventArgs e) {
             int h=Hit(Local(e));
             if(!monitor && !editing && h>=0 && h<=8 && levels[h]!=null)
-                Apply(profile.Slots[layer*33+h].Target,levels[h].Value+.02f*(e.Delta/120f),null);
+                Apply(profile.Slots[layer*33+h].Target,levels[h].Value+.02f*(e.Delta/120f),null,h);
         }
     }
 }

@@ -10,7 +10,7 @@ using System.Windows.Forms;
 using Timer=System.Windows.Forms.Timer;
 using System.Reflection;
 [assembly: AssemblyTitle("MiVol")]
-[assembly: AssemblyVersion("0.5.0.0")]
+[assembly: AssemblyVersion("0.5.1.0")]
 
 namespace MiVol {
     static class Program {
@@ -41,6 +41,29 @@ namespace MiVol {
     partial class Desk : Form {
         public const string Title = "MiVol  ·  MIDI Mixer";
         Profile profile;
+        Overlay overlay;
+        OverlayOptions overlayOptions=OverlayOptions.Load();
+        float overlayDpi=1;
+        void OpenOverlay(IWin32Window owner) {
+            bool old=inDialog; inDialog=true;
+            if(overlay!=null)overlay.Dismiss();
+            try {
+                using(var window=new OverlayEditor(overlayOptions,overlayDpi))
+                    if(window.ShowDialog(owner)==DialogResult.OK)overlayOptions=window.Result;
+            } finally { inDialog=old;pressed.Clear(); }
+        }
+        void ShowLevel(string target,Level level,int channel) {
+            if(level==null || !overlayOptions.Enabled || monitor || inDialog || quit)return;
+            string name=channel>=0?profile.Slots[layer*33+channel].Name:"";
+            if(target=="focus")target=audio.Focus;
+            if(channel>=0 && profile.Slots[layer*33+channel].Target=="focus" && target.StartsWith("app:"))
+                name=target.Substring(4);
+            if(name=="")name=target=="master"?"Audio Windows":target=="mic"?"Microfono":
+                target=="softmaster"?"Master app":target.StartsWith("app:")?target.Substring(4):"Volume";
+            string info="LAYER "+(layer==0?"A":"B")+"   /   "+(channel==8?"FADER":channel>=0?"CH "+(channel+1).ToString("00"):"MIXER");
+            if(overlay==null)overlay=new Overlay();
+            overlay.Present(overlayOptions,name,info,level,target=="mic",overlayDpi);
+        }
         Midi midi;
         Audio audio = new Audio();
         Level[] levels = new Level[9];
@@ -146,6 +169,7 @@ namespace MiVol {
             StartPosition=FormStartPosition.CenterScreen;
             Rectangle area=Screen.PrimaryScreen.WorkingArea;
             float dpi; using (Graphics g=CreateGraphics()) dpi=g.DpiX/96f;
+            overlayDpi=dpi;
             float fit=Math.Min(dpi,Math.Min((area.Width-45f)/W,(area.Height-90f)/H));
             ClientSize=new Size((int)(W*fit),(int)(H*fit));
             MinimumSize=new Size(780,490);
@@ -194,6 +218,7 @@ namespace MiVol {
             var hide=menu.Items.Add("In background",null,delegate { Background(); });
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add("Impostazioni",null,delegate { if(!inDialog) { Restore(); Edit(-1); } });
+            menu.Items.Add("Indicatore volume",null,delegate { if(!inDialog)OpenOverlay(null); });
             menu.Items.Add("Editor LED",null,delegate { if(!inDialog) { Restore(); OpenSequences(); } });
             menu.Items.Add("Luci ed effetti",null,delegate { if(!inDialog) { Restore(); OpenLights(); } });
             menu.Items.Add("Ricollega MIDI",null,delegate { midi.Reconnect(profile.Port); leds.Reset(); ResetInput(); });
@@ -224,6 +249,7 @@ namespace MiVol {
         protected override void Dispose(bool disposing) {
             if (disposing && !IsDisposed) {
                 quit=true; timer.Dispose(); repaint.Dispose(); midi.Dispose(); leds.Dispose();
+                if(overlay!=null)overlay.Dispose();
                 audio.Software.Restore(audio.Channels); audio.Dispose();
                 if (trayIcon!=null) { trayIcon.Visible=false; trayIcon.ContextMenuStrip.Dispose(); trayIcon.Dispose(); }
                 foreach (Font f in fonts.Values) f.Dispose();
@@ -325,15 +351,16 @@ namespace MiVol {
         }
         void Say(string msg) { notice=msg; until=DateTime.UtcNow.AddSeconds(4); Invalidate(); }
         void ChangeLayer(int bank) { drag=-1; Capture=false; layer=bank; UpdateLevels(); Invalidate(); }
-        bool Apply(string target,float? volume,bool? mute) {
+        bool Apply(string target,float? volume,bool? mute,int channel=-1) {
             if (!audio.Write(target,volume,mute)) {
                 Say(target=="softmaster"?"Master software   ·   "+audio.Software.Error:"Sorgente non disponibile. Avvia la riproduzione nell’app.");
                 return false;
             }
             if(target=="softmaster" && audio.Software.Gain<1 && nextScan>DateTime.UtcNow.AddSeconds(1))
                 nextScan=DateTime.UtcNow.AddSeconds(1);
-            if(Visible || ledActive) {
+            if(Visible || ledActive || overlayOptions.Enabled) {
                 var now=audio.Read(target);
+                ShowLevel(target,now,channel);
                 for(int i=0;i<9;i++) {
                     string assigned=profile.Slots[layer*33+i].Target;
                     if(String.Equals(assigned,target,StringComparison.OrdinalIgnoreCase) ||
@@ -344,9 +371,9 @@ namespace MiVol {
             }
             return true;
         }
-        bool Toggle(string target) {
+        bool Toggle(string target,int channel=-1) {
             Level now=audio.Read(target);
-            if(now!=null) return Apply(target,null,!now.Muted);
+            if(now!=null) return Apply(target,null,!now.Muted,channel);
             Say("Sorgente non disponibile. Controlla l’assegnazione.");
             return false;
         }
@@ -406,7 +433,7 @@ namespace MiVol {
                     return;
                 }
                 incoming[index]=value;
-                if(!Apply(id,value,null)) return;
+                if(!Apply(id,value,null,index%33)) return;
                 if(id=="softmaster") {
                     Say("Master software   ·   "+Math.Round(audio.Software.Gain*100)+"%   /   "+audio.Software.Applied+" sessioni  "+audio.Software.Error);
                 } else if(id=="master" && audio.FixedVolume) {
@@ -420,7 +447,8 @@ namespace MiVol {
             } else {
                 if (!pressed.Add(key)) return;
                 if (s.Target.StartsWith("channel:")) {
-                    if(!Toggle(profile.Slots[33*bank+int.Parse(s.Target.Substring(8))].Target)) return;
+                    int ch=s.Target[8]-'0';
+                    if(!Toggle(profile.Slots[33*bank+ch].Target,ch)) return;
                 }
                 else if (s.Target.StartsWith("mute:")) { if(!Toggle(s.Target.Substring(5))) return; }
                 else if (s.Target.StartsWith("sys:")) {
@@ -440,7 +468,7 @@ namespace MiVol {
         void Edit(int slot) {
             inDialog=true;
             try {
-                using (editor=new Editor(profile,slot,audio,midi)) {
+                using (editor=new Editor(profile,slot,audio,midi,OpenOverlay)) {
                     if (editor.ShowDialog(this)!=DialogResult.OK) {
                         if(editor.ExitRequested) Post(delegate { quit=true; Close(); });
                         return;
