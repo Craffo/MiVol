@@ -14,6 +14,19 @@ namespace MiVol {
             checks++;
         }
         static void Logic() {
+            var idleCfg=new Lighting{Idle=3,Seconds=60,RestSeconds=90};
+            Check(idleCfg.IdleEffect(59999,-1)==0 && idleCfg.IdleEffect(60000,-1)==3,"Precise controller idle threshold");
+            Check(idleCfg.IdleEffect(149999,-1)==3 && idleCfg.IdleEffect(150000,-1)==6,"Rest starts after animation");
+            Check(idleCfg.IdleEffect(0,2)==0 && idleCfg.IdleEffect(4999,2)==0 && idleCfg.IdleEffect(5000,2)==2,"Touch takes priority for five seconds");
+            Check(idleCfg.IdleEffect(170000,4)==4 && idleCfg.IdleEffect(170000,0)==0,"App rule overrides rest");
+            Check(Lighting.TimeLeft(59999)=="01:00" && Lighting.TimeLeft(1)=="00:01" && Lighting.TimeLeft(-1)=="00:00","Time display");
+            idleCfg.RestSeconds=0;
+            Check(idleCfg.IdleEffect(9000000,-1)==3,"Legacy profiles do not expire");
+            idleCfg.Idle=0;
+            Check(idleCfg.IdleEffect(9000000,-1)==0,"Idle disabled");
+            var balanced=SoftMaster.Scale(new[]{.3f,.6f},.5f);
+            Check(SoftMaster.Matches(balanced,new[]{.15f,.30f}),"Master preserves L/R balance");
+            Check(!SoftMaster.Matches(balanced,new[]{.16f,.31f}),"External channel change");
             var available=new AppCatalog();
             available.Add("Emby.Client.WinUI","Emby",null,false,false);
             available.Add("Emby.Client.WinUI",null,null,true,true);
@@ -60,6 +73,11 @@ namespace MiVol {
                 Check(p.Match(Packet.Decode(0x7f01ba).Input)==0,"A dial");
                 Check(p.Match(Packet.Decode(0x7f09ba).Input)==8,"A fader");
                 Check(p.Match(Packet.Decode(0x7f0aba).Input)==41,"B fader");
+                foreach(int i in new[]{8,41})Check(p.Slots[i].Target=="master" && p.Slots[i].Mode=="Direct","Direct master preset");
+                for(int b=0;b<2;b++)for(int v=0;v<=127;v++){
+                    var packet=Packet.Decode(0xe8+(v<<16),true,b);
+                    Check(p.Match(packet.Input)==8+33*b && packet.Value==v,"MC fader full range");
+                }
                 Check(p.Match(Packet.Decode(0x7f12ba).Input)==40,"B dial");
                 Check(p.Match(Packet.Decode(0x7f009a).Input)==9,"A push");
                 Check(p.Match(Packet.Decode(0x7f2f9a).Input)==65,"B button");
@@ -226,6 +244,41 @@ namespace MiVol {
                     }
                     var original=d.audio.Read(id); Check(original!=null,"Missing test session");
                     try {
+                        var ch=d.audio.OwnChannel;
+                        Check(ch!=null,"Test session channel control missing");
+                        uint channels; ch.Count(out channels);
+                        var initial=new float[channels]; var observed=new float[channels];
+                        ch.GetAll(channels,initial);
+                        d.audio.Channels.Clear(); d.audio.Channels.Add("self",ch);
+                        var recovery=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,Guid.NewGuid()+".json");
+                        d.audio.Software=new SoftMaster(recovery);
+                        try {
+                            foreach(int bank in new[]{0,1}) {
+                                d.profile.Slots[8+bank*33].Target="softmaster";
+                                foreach(int v in new[]{10,45,95,0,127,64}) {
+                                    d.OnPacket(Packet.Decode(0xe8+(v<<16),true,bank));
+                                    ch.GetAll(channels,observed);
+                                    Check(SoftMaster.Matches(observed,SoftMaster.Scale(initial,v/127f)),"Effective channel gain");
+                                    Check(Math.Abs(d.audio.Read("softmaster").Value-v/127f)<.001f,"On-screen master");
+                                    Check(d.audio.Read(id).Value==original.Value && d.audio.Read(id).Muted==original.Muted,"App slider and mute untouched");
+                                }
+                            }
+                            Check(File.Exists(recovery),"Channel recovery saved");
+                            var resumed=new SoftMaster(recovery);
+                            resumed.Resume(d.audio.Channels);
+                            Check(Math.Abs(resumed.Gain-64/127f)<.001f,"Recover software master level");
+                            Check(resumed.Set(d.audio.Channels,.4f),"Recover interrupted control");
+                            ch.GetAll(channels,observed);
+                            Check(SoftMaster.Matches(observed,SoftMaster.Scale(initial,.4f)),"No double attenuation");
+                            resumed.Restore(d.audio.Channels);
+                            ch.GetAll(channels,observed);
+                            Check(SoftMaster.Matches(initial,observed) && !File.Exists(recovery),"Restore on exit");
+                        } finally {
+                            d.audio.Software=new SoftMaster(null);
+                            Guid context=Guid.Empty;ch.SetAll(channels,initial,ref context);
+                            if(File.Exists(recovery))File.Delete(recovery);
+                        }
+                        d.ChangeLayer(0);d.ResetInput();
                         string group="group:"+id.Substring(4)+",__nonexistent__";
                         Check(d.audio.Write(group,.6f,null) && Math.Abs(d.audio.Read(group).Value-.6f)<.001f,"Group with inactive member");
                         d.audio.Write(id,original.Value,null);
@@ -241,6 +294,17 @@ namespace MiVol {
                         Check(d.audio.Read(id).Muted==original.Muted && d.audio.Read(id).Value==original.Value,"Monitor is passive");
                         d.monitor=false;
                         d.ResetInput();
+                        d.profile.Slots[41].Target=id;
+                        foreach(int bank in new[]{0,1}) {
+                            d.audio.Write(id,1f,null);
+                            foreach(int sample in new[]{28,29,30,31,32,63,100,127,0}) {
+                                d.OnPacket(Packet.Decode(0xe8+(sample<<16),true,bank));
+                                Check(!d.waiting[8+33*bank] && Math.Abs(d.audio.Read(id).Value-sample/127f)<.001f,"Direct fader without crossing");
+                            }
+                            d.OnPacket(Packet.Decode(0xba+((9+bank)<<8)+(44<<16),false,bank));
+                            Check(Math.Abs(d.audio.Read(id).Value-44/127f)<.001f,"Direct Standard fader");
+                        }
+                        d.profile.Slots[8].Mode="Pickup";
                         d.audio.Write(id,.5f,null);
                         d.OnPacket(Packet.Decode(0x2000e8,true,0));
                         Check(d.waiting[8] && Math.Abs(d.audio.Read(id).Value-.5f)<.001f,"Show input while waiting for pickup");
@@ -302,6 +366,9 @@ namespace MiVol {
                         d.touched=-61000;
                         d.UpdateLevels();
                         Check(d.touched==-61000,"Audio polling leaves idle timer intact");
+                        d.OnMouseWheel(new MouseEventArgs(MouseButtons.None,0,10,10,120));
+                        d.OnMouseDown(new MouseEventArgs(MouseButtons.Left,1,1,1,0));
+                        Check(d.touched==-61000,"PC input leaves MIDI idle timer intact");
                         d.monitor=true;
                         d.OnPacket(Packet.Decode(0x0110b0,true,0));
                         Check(d.touched>=0,"Physical activity resets idle timer");

@@ -1,0 +1,31 @@
+MiVol 0.5.0 beta 1  |  Windows 10 e 11 x64  |  .NET Framework 4.8
+
+Estrai tutti i file in una cartella stabile. La beta non è firmata digitalmente.
+Per la prima prova avvia Prova MIDI.cmd con MiVol chiuso. Se è già aperto,
+fai clic su Prova MIDI. Verifica che il pulsante arancione dica Termina prova.
+Muovi una manopola e il fader. Premi A o B sul controller in modalità MC.
+
+Abbassa il volume fisico prima di attivare il mixer con Termina prova.
+Nei nuovi profili il fader cambia il master al primo movimento.
+Per un’app fai clic destro sulla manopola, scegli Applicazione, Scegli app,
+poi Salva. Avvia la riproduzione per rendere disponibile la sessione audio.
+
+Se l’uscita passa solo da zero al 100%, scegli Modifica, Fader, Master software,
+Diretto e Salva. Ripeti sull'altro layer. Il master software riduce i canali
+delle sessioni condivise. Il cursore di Windows resta al valore hardware.
+Le app nuove possono emettere i primi suoni al livello originale.
+Al 100% o uscendo da MiVol si ripristinano i canali disponibili.
+Abbassa il volume fisico prima di uscire. Dopo un'interruzione riapri le app
+sulla stessa uscita e porta Master app al 100% per recuperare i livelli.
+
+Per i LED usa la modalità MC e apri Luci ed effetti. Il tempo di inattività
+riparte quando tocchi il controller. Riposo dopo (s) a zero lascia attivo
+l'effetto. I comandi per le app e i tasti richiedono la finestra corretta.
+
+Con X MiVol resta in background. Per uscire scegli Esci da MiVol nelle
+impostazioni. L'avvio con Windows è facoltativo. Disattivalo prima di spostare
+o eliminare il programma. Esporta il profilo prima di aggiornare.
+
+Guida, codice MIT e segnalazioni
+https://github.com/Craffo/MiVol
+English quick start in QUICKSTART.md

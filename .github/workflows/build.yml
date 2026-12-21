@@ -7,5 +7,16 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - run: ./build.ps1 -Test
+        with:
+          persist-credentials: false
+      - name: Build, test and package
+        run: ./package.ps1
         shell: pwsh
+      - name: Check archive
+        shell: pwsh
+        run: |
+          $zip = Get-Item dist/*.zip
+          $expected = (Get-Content "$($zip.FullName).sha256").Split(' ')[0]
+          if ((Get-FileHash $zip.FullName).Hash -ne $expected) { throw 'Checksum mismatch' }
+          Expand-Archive $zip.FullName unpacked
+          if ((Get-FileHash unpacked/MiVol.exe).Hash -ne (Get-FileHash bin/MiVol.exe).Hash) { throw 'Binary mismatch' }

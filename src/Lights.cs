@@ -16,6 +16,18 @@ namespace MiVol {
         public static readonly string[] Triggers={"In primo piano","In esecuzione","All’avvio · 8 s"};
         public bool Enabled=true, Instant=false, AnimateKeys=true, DarkMuted=false;
         public int Idle=1, Seconds=60, Speed=100, Style=0, Mute=0;
+        public int RestSeconds=0;
+        public int IdleEffect(long elapsed,int activeRule) {
+            if(elapsed<5000)return 0;
+            if(activeRule>=0)return activeRule;
+            if(Idle==0 || elapsed<Seconds*1000L)return 0;
+            if(RestSeconds>0 && elapsed>=(Seconds+RestSeconds)*1000L)return 6;
+            return Idle;
+        }
+        public static string TimeLeft(long ms) {
+            long seconds=(Math.Max(0,ms)+999)/1000;
+            return (seconds/60).ToString("00")+":"+(seconds%60).ToString("00");
+        }
         public List<Cue> Rules=new List<Cue>();
         public List<LedSequence> Sequences=new List<LedSequence>();
         public string[] Titles() { return Patterns.Concat(Sequences.Select(s=>s.Name)).ToArray(); }
@@ -34,7 +46,7 @@ namespace MiVol {
                 throw new System.IO.InvalidDataException("Libreria LED non valida.");
             foreach(var seq in Sequences)seq.Validate();
             int total=Patterns.Length+Sequences.Count;
-            if(Idle<0 || Idle>=total || Speed<25 || Speed>200 || Seconds<5 || Seconds>3600 ||
+            if(Idle<0 || Idle>=total || Speed<25 || Speed>200 || Seconds<5 || Seconds>3600 || RestSeconds<0 || RestSeconds>86400 ||
                Style<0 || Style>1 || Mute<0 || Mute>2 || Rules==null || Rules.Count>64 ||
                Rules.Any(r=>r==null || String.IsNullOrWhiteSpace(r.App) || r.Effect<0 || r.Effect>=total ||
                    r.Trigger<0 || r.Trigger>=Triggers.Length))

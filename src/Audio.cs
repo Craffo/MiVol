@@ -37,6 +37,8 @@ namespace MiVol {
         void SetChannelDb(); void SetChannel(); void GetChannelDb(); void GetChannel();
         void Mute(int value, ref Guid context);
         void Muted(out int value);
+        void Steps(); void StepUp(); void StepDown(); void Hardware();
+        void Range(out float low,out float high,out float increment);
     }
     [ComImport, Guid("77AA99A0-1BD6-484F-8BC7-2C654C9A9B6F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     interface SessionManager { void Control(); void Volume(); void Enumerate(out SessionList sessions); }
@@ -45,7 +47,7 @@ namespace MiVol {
     [ComImport, Guid("BFB7FF88-7239-4FC9-8FA2-07C950BE9C6D"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     interface Session {
         void State(out int state); void Name(); void SetName(); void Icon(); void SetIcon();
-        void Group(); void SetGroup(); void Register(); void Unregister(); void Identifier(); void Instance();
+        void Group(); void SetGroup(); void Register(); void Unregister(); void Identifier([MarshalAs(UnmanagedType.LPWStr)]out string id); void Instance([MarshalAs(UnmanagedType.LPWStr)]out string id);
         void Pid(out int pid);
         [PreserveSig] int IsSystem();
     }
@@ -69,6 +71,18 @@ namespace MiVol {
         public readonly Dictionary<string,string> Names = new Dictionary<string,string>();
         string focus;
         public string Error = "";
+        public string MasterName = "";
+        public bool FixedVolume;
+        internal ChannelVolume OwnChannel;
+        public readonly Dictionary<string,ChannelVolume> Channels=new Dictionary<string,ChannelVolume>();
+        public SoftMaster Software;
+        string outputId="";
+        public void TakeOver(Audio old) {
+            Software=old.Software;
+            if(Software==null)return;
+            if(outputId!=old.outputId)Software.Restore(old.Channels);
+            Software.Follow(Channels);
+        }
         static string ProcessName(int pid) {
             try { using (Process p = Process.GetProcessById(pid)) return p.ProcessName; }
             catch (Exception) { return ""; }
@@ -104,7 +118,7 @@ namespace MiVol {
             d.Activate(ref iid, 23, IntPtr.Zero, out obj);
             return obj;
         }
-        void Apps(Device device) {
+        void Apps(Device device,bool current) {
             object obj = null; SessionList sessions = null;
             try {
                 obj = Activate(device, typeof(SessionManager));
@@ -121,6 +135,17 @@ namespace MiVol {
                         string id = s.IsSystem() == 0 ? "system" : "app:" + name;
                         if (id == "app:" || !(item is SimpleVolume)) continue;
                         if (id != "system") Names[id] = name + ".exe";
+                        if(current && item is ChannelVolume) {
+                            try {
+                                string session; s.Identifier(out session);
+                                string key=SoftMaster.Key(outputId,session);
+                                if(Channels.ContainsKey(key)) {
+                                    s.Instance(out session); key=SoftMaster.Key(outputId,session);
+                                }
+                                Channels[key]=(ChannelVolume)item;
+                                if(pid==self)OwnChannel=(ChannelVolume)item;
+                            } catch(COMException) {}
+                        }
                         Bind(id, item); held.Add(item); item = null;
                     } catch (COMException) { }
                     finally { Drop(item); }
@@ -134,7 +159,7 @@ namespace MiVol {
             finally { Drop(d); }
         }
         public void Refresh() {
-            Dispose(); Error = "";
+            Dispose(); Error = ""; MasterName=outputId=""; FixedVolume=false;
             Devices devices = null;
             try {
                 devices = (Devices)new Enumerator();
@@ -153,12 +178,19 @@ namespace MiVol {
                                 object endpoint = Activate(d, typeof(Endpoint));
                                 held.Add(endpoint); Bind(key, endpoint);
                                 Names[key] = (flow == 0 ? "OUT  " : "IN  ") + name;
-                                if (id == current) Bind(flow == 0 ? "master" : "mic", endpoint);
+                                if (id == current) {
+                                    Bind(flow == 0 ? "master" : "mic", endpoint);
+                                    if(flow==0) {
+                                        MasterName=name;outputId=id;
+                                        try { float low,high,step; ((Endpoint)endpoint).Range(out low,out high,out step); FixedVolume=low==high; }
+                                        catch(COMException) {}
+                                    }
+                                }
                                 if (flow == 0) {
                                     foreach (string bus in new [] { "Gaming","Chat","Media","Aux" })
                                         if (name.IndexOf("Sonar - " + bus, StringComparison.OrdinalIgnoreCase) >= 0)
                                             Bind("sonar:" + bus, endpoint);
-                                    Apps(d);
+                                    Apps(d,id==current);
                                 }
                             } catch (COMException ex) { Error = ex.Message; }
                             finally { Drop(d); }
@@ -182,6 +214,11 @@ namespace MiVol {
         }
         public Level Read(string id) {
             List<object> items;
+            if(id=="softmaster" && Software!=null) {
+                Level main=Read("master");
+                if(main!=null)main.Value=Software.Gain;
+                return main;
+            }
             if (!Resolve(id,out items)) return null;
             Level level = null;
             foreach (object obj in items) {
@@ -198,6 +235,10 @@ namespace MiVol {
         }
         public bool Write(string id, float? volume, bool? mute) {
             List<object> items;
+            if(id=="softmaster" && Software!=null) {
+                if(volume.HasValue && !Software.Set(Channels,volume.Value))return false;
+                return !mute.HasValue || Write("master",null,mute);
+            }
             if (!Resolve(id,out items)) return false;
             Guid context = Guid.Empty; bool ok = false;
             foreach (object obj in items) {
@@ -217,7 +258,7 @@ namespace MiVol {
             return ok;
         }
         public void Dispose() {
-            groups.Clear(); Names.Clear();
+            OwnChannel=null; Channels.Clear(); groups.Clear(); Names.Clear();
             foreach (object o in held) Drop(o);
             held.Clear();
         }

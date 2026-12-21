@@ -103,6 +103,14 @@ namespace MiVol {
             Box(865,617,259,34,8,hover==106?Edge:Panel,Edge);
             Dot(883,634,4,ledActive?Amber:Faint);
             TextAt("Luci ed effetti   /   "+ledCaption,895,633,222,14,ledActive?Amber:Ink,"bold",false);
+            if(ledActive && !inDialog && rule<0 && profile.Lights.Idle>0) {
+                var light=profile.Lights;
+                long ms=uptime.ElapsedMilliseconds-touched;
+                double amount=effect==0 ? ms/(light.Seconds*1000.0) :
+                    light.RestSeconds>0 ? (ms-light.Seconds*1000L)/(light.RestSeconds*1000.0) : 1;
+                float width=(float)(235*Math.Max(0,Math.Min(1,amount)));
+                if(width>0)Line(effect==0?Mint:Amber,2,877,649,877+width,649);
+            }
             g=null;
         }
         void DrawChannel(int i) {
@@ -119,6 +127,10 @@ namespace MiVol {
             Box(x,153,w,master?429:218,13,hot?C(0x242a31):Panel,hot?Tint[i]:Edge);
             TextAt(input?"MIDI "+(master?"FD":(i+1).ToString("00")):master?"FADER":(i+1).ToString("00"),x,174,w,13,input?signal:Tint[i],"mono");
             TextAt(s.Name,x+3,198,w-6,s.Name.Length>10?13:15,Ink,"bold");
+            if(master) {
+                string mode=monitor?"Solo prova":s.Target=="master" && audio.FixedVolume?"Uscita fissa":s.Target==""?"":s.Mode=="Relative"?"Relativo":s.Mode=="Direct"?"Diretto":waiting[ix]?"Aggancia":"Aggancio";
+                TextAt(mode,x,217,w,12,(waiting[ix]&&!monitor)||mode=="Uscita fissa"?Amber:Dim,"bold");
+            }
             float val=input?incoming[ix].Value:l==null?0:l.Value;
             string amount=l==null&&!input?"—":Math.Round(val*100)+"%";
             if(master) {
@@ -153,7 +165,7 @@ namespace MiVol {
             string press=master?"Mute":profile.Slots[layer*33+9+i].Name;
             bool custom=!master && !profile.Slots[layer*33+9+i].Target.StartsWith("channel:");
             Box(x+11,by,w-22,33,7,hover==button||flash==button?Edge:muted?C(0x482d34):C(0x252b33));
-            if(input && l!=null) TextAt((monitor?"Win ":"Fino a ")+Math.Round(l.Value*100)+"%",x+10,by+16,w-20,13,monitor?Dim:Amber,"bold");
+            if(input && l!=null) TextAt((monitor?"Win ":val<l.Value?"↑ ":"↓ ")+Math.Round(l.Value*100)+"%",x+10,by+16,w-20,13,monitor?Dim:Amber,"bold");
             else if(custom||l==null) TextAt(custom?press:s.Target==""?"Configura":"In attesa",x+12,by+16,w-24,13,Dim,"bold");
             else {
                 TextAt(muted?"\uE74F":"\uE767",x+18,by+17,21,14,muted?Red:Dim,"icon");
@@ -207,7 +219,6 @@ namespace MiVol {
             if(drag<0) return;
             if(Math.Abs(p.Y-y0)>2) moved=true;
             if(moved) {
-                Touch();
                 Apply(profile.Slots[layer*33+drag].Target,drag==8?(475-p.Y)/240:initial+(y0-p.Y)/175,null);
             }
         }
@@ -215,7 +226,6 @@ namespace MiVol {
         protected override void OnMouseCaptureChanged(EventArgs e) { if(!Capture) drag=-1; }
         protected override void OnMouseDown(MouseEventArgs e) {
             PointF p=Local(e); int h=Hit(p); if(h<0) return;
-            Touch();
             if(h==108) { Background(); return; }
             if(h==107) { OpenSequences(); return; }
             if(h==106) { OpenLights(); return; }
@@ -250,7 +260,6 @@ namespace MiVol {
             }
         }
         protected override void OnMouseWheel(MouseEventArgs e) {
-            Touch();
             int h=Hit(Local(e));
             if(!monitor && !editing && h>=0 && h<=8 && levels[h]!=null)
                 Apply(profile.Slots[layer*33+h].Target,levels[h].Value+.02f*(e.Delta/120f),null);

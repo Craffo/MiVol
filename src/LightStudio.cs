@@ -12,7 +12,14 @@ namespace MiVol {
         readonly Lighting cfg;
         readonly Action<Lighting,int> preview;
         ComboBox idle,style,mute,trigger,effect;
-        NumericUpDown seconds,speed;
+        NumericUpDown seconds,speed,rest;
+        readonly Func<LedFrame> current;
+        Label timeline;
+        bool sending,showingIdle;
+        Button audition;
+        sealed class PreviewPanel:Panel {
+            public PreviewPanel() { DoubleBuffered=true; ResizeRedraw=true; }
+        }
         CheckBox enabled,instant,buttons,dark;
         ListBox rules;
         TextBox app;
@@ -54,87 +61,124 @@ namespace MiVol {
             };
             c.Items.AddRange(options); c.SelectedIndex=ix; return c;
         }
-        public LightStudio(Profile p,Action<Lighting,int> show) {
+        public LightStudio(Profile p,Action<Lighting,int> show,Func<LedFrame> frame=null) {
+            current=frame;
             var serializer=new JavaScriptSerializer();
             cfg=serializer.Deserialize<Lighting>(serializer.Serialize(p.Lights)); preview=show;
             Text="MiVol   /   Luci ed effetti"; Font=new Font("Segoe UI",10);
             StartPosition=FormStartPosition.CenterParent; MinimizeBox=MaximizeBox=ShowInTaskbar=false;
             BackColor=Color.FromArgb(20,23,29); FormBorderStyle=FormBorderStyle.FixedDialog;
             AutoScaleMode=AutoScaleMode.Dpi; AutoScaleDimensions=new SizeF(96,96);
-            ClientSize=new Size(850,598);
-            TextLine("X-TOUCH MINI    /    MC",24,15,279,true);
-            enabled=Check("LED attivi",305,15,125,cfg.Enabled);
-            instant=Check("Invia subito all’avvio (solo se MC è già attivo)",441,15,400,cfg.Instant);
-            display=Put(new Panel {BackColor=Color.FromArgb(13,16,20)},24,55,802,98);
+            ClientSize=new Size(936,640);
+            TextLine("X-TOUCH MINI    /    MC",24,12,225,true);
+            enabled=Check("LED attivi",425,12,116,cfg.Enabled);
+            instant=Check("Invia subito all’avvio (solo in modalità MC)",550,12,368,cfg.Instant);
+            display=Put(new PreviewPanel {BackColor=Color.FromArgb(13,16,20)},24,50,888,108);
             display.Paint+=Draw;
-            TextLine("Mixer e inattività",24,166,320,true);
-            TextLine("Anelli",24,206,102); style=Choose(new[]{"Barra di volume","Punto singolo"},cfg.Style,139,204,205);
-            TextLine("Spie mute",24,245,106); mute=Choose(new[]{"Accese se muto","Accese se attivo","Lampeggio se muto"},cfg.Mute,139,243,205);
-            dark=Check("Spegni l’anello del canale in mute",24,282,336,cfg.DarkMuted);
-            buttons=Check("Anima anche i tasti liberi",24,312,326,cfg.AnimateKeys);
-            TextLine("Inattività",24,357,109); idle=Choose(cfg.Titles(),cfg.Idle,139,355,205);
+            TextLine("Inattività del controller",24,173,252,true);
+            TextLine("Effetto",24,215,100);idle=Choose(cfg.Titles(),cfg.Idle,170,213,251);
             idle.DropDownWidth=300;
-            TextLine("Dopo (s)",24,398,107); seconds=Number(139,398,5,3600,cfg.Seconds);
-            TextLine("Velocità (%)",24,433,110); speed=Number(139,433,25,200,cfg.Speed);
-            ButtonAt("Prova inattività",24,472,157,()=>Play(idle.SelectedIndex));
-            ButtonAt("Ferma prova",189,472,155,()=>Play(-1));
-            TextLine("Giochi e programmi",378,166,295,true);
-            TextLine("Priorità dall’alto",677,166,150);
+            TextLine("Dopo (s)",24,255,140);seconds=Number(170,255,5,3600,cfg.Seconds);
+            TextLine("Velocità %",273,255,97);speed=Number(364,255,25,200,cfg.Speed);speed.Width=57;
+            TextLine("Riposo dopo (s)",24,292,146);rest=Number(170,292,0,86400,cfg.RestSeconds);
+            TextLine("0 = senza riposo",270,292,158);
+            timeline=TextLine("",24,330,397);timeline.ForeColor=Gold;
+            audition=ButtonAt("Prova su X-TOUCH",24,366,202,()=>Play(idle.SelectedIndex,true));
+            ButtonAt("Ferma prova",236,366,185,()=>Play(-1));
+            TextLine("Aspetto del mixer",24,420,358,true);
+            TextLine("Anelli",24,457,104);style=Choose(new[]{"Barra di volume","Punto singolo"},cfg.Style,170,455,251);
+            TextLine("Spie mute",24,496,126);mute=Choose(new[]{"Accese se muto","Accese se attivo","Lampeggio se muto"},cfg.Mute,170,494,251);
+            dark=Check("Spegni l’anello del canale in mute",24,530,401,cfg.DarkMuted);
+            buttons=Check("Anima anche i tasti liberi",24,558,401,cfg.AnimateKeys);
+
+            TextLine("Giochi e programmi",461,173,293,true);
+            TextLine("Priorità dall’alto",760,173,152);
             sample.Protected[0]=sample.Protected[1]=true;
-            app=Put(new TextBox {BackColor=Field,BorderStyle=BorderStyle.FixedSingle,MaxLength=150},378,205,317,27);
-            app.ReadOnly=true;
-            ButtonAt("Scegli app",705,201,121,Pick);
-            trigger=Choose(Lighting.Triggers,0,378,243,188);
-            effect=Choose(cfg.Titles(),3,575,243,135); effect.DropDownWidth=280;
-            ButtonAt("Prova",718,241,108,()=>Play(effect.SelectedIndex));
+            app=Put(new TextBox {BackColor=Field,BorderStyle=BorderStyle.FixedSingle,MaxLength=150,ReadOnly=true},461,214,317,27);
+            ButtonAt("Scegli app",790,210,122,Pick);
+            trigger=Choose(Lighting.Triggers,0,461,253,188);
+            effect=Choose(cfg.Titles(),3,658,253,145);effect.DropDownWidth=280;
+            ButtonAt("Prova",812,251,100,()=>Play(effect.SelectedIndex));
             rules=Put(new ListBox {BackColor=Field,BorderStyle=BorderStyle.None,IntegralHeight=false,
-                HorizontalScrollbar=true,Font=new Font("Segoe UI",10)},378,285,448,145);
+                HorizontalScrollbar=true,Font=new Font("Segoe UI",10)},461,301,451,149);
             rules.SelectedIndexChanged+=delegate {
                 if(rules.SelectedIndex<0)return;
                 Cue r=cfg.Rules[rules.SelectedIndex];
                 app.Text=r.App+".exe"; trigger.SelectedIndex=r.Trigger; effect.SelectedIndex=r.Effect;
             };
             RefreshRules(-1);
-            ButtonAt("Aggiungi",378,439,102,()=>SetRule(false));
-            ButtonAt("Aggiorna",486,439,100,()=>SetRule(true));
-            ButtonAt("Rimuovi",592,439,95,delegate {
+            ButtonAt("Aggiungi",461,461,102,()=>SetRule(false));
+            ButtonAt("Aggiorna",569,461,100,()=>SetRule(true));
+            ButtonAt("Rimuovi",675,461,95,delegate {
                 int i=rules.SelectedIndex; if(i<0)return; cfg.Rules.RemoveAt(i); RefreshRules(-1); app.Text="";
             });
-            ButtonAt("Su",693,439,63,()=>MoveRule(-1)); ButtonAt("Giù",762,439,64,()=>MoveRule(1));
-            TextLine("Dopo un tocco il mixer torna visibile per almeno 5 s.",378,483,456);
-            info=TextLine("Le spie mute restano leggibili durante gli effetti.",24,532,542);
-            info.Height=47;info.ForeColor=Gold;
-            var cancel=ButtonAt("Annulla",582,540,114,()=>DialogResult=DialogResult.Cancel);
-            CancelButton=cancel;
-            var save=ButtonAt("Salva",705,540,121,delegate {
+            ButtonAt("Su",776,461,63,()=>MoveRule(-1)); ButtonAt("Giù",845,461,67,()=>MoveRule(1));
+            TextLine("Una regola attiva ha precedenza sull’inattività.",461,517,451);
+            TextLine("Tocca il controller per tornare subito al mixer.",461,545,451);
+            info=TextLine("Anteprima a schermo",24,590,616);
+            info.Height=40; info.ForeColor=Gold;
+            CancelButton=ButtonAt("Annulla",659,592,118,()=>DialogResult=DialogResult.Cancel);
+            var save=ButtonAt("Salva",789,592,123,delegate {
                 Read(); var old=p.Lights;
                 try { p.Lights=cfg; p.Save(Profile.PathName); DialogResult=DialogResult.OK; }
                 catch(Exception e) { p.Lights=old; info.Text=e.Message; }
             });
             save.BackColor=Mint; save.ForeColor=BackColor;
-            speed.ValueChanged+=delegate { if(playing>=0) Play(playing); };
-            buttons.CheckedChanged+=delegate { if(playing>=0) Play(playing); };
-            enabled.CheckedChanged+=delegate { Play(enabled.Checked?0:-1); };
-            timer.Tick+=delegate { display.Invalidate(); }; clock.Start();
+            idle.SelectedIndexChanged+=delegate { if(sending)Play(-1); UpdateTimeline(); ScreenPreview(); };
+            seconds.ValueChanged+=delegate { UpdateTimeline(); };
+            rest.ValueChanged+=delegate { UpdateTimeline(); };
+            speed.ValueChanged+=delegate { UpdatePreview(); };
+            buttons.CheckedChanged+=delegate { UpdatePreview(); };
+            enabled.CheckedChanged+=delegate { if(sending)Play(-1); UpdateTimeline(); ScreenPreview(); };
+            timer.Tick+=delegate { display.Invalidate(); };
+            UpdateTimeline(); ScreenPreview();
         }
         void Read() {
             cfg.Enabled=enabled.Checked; cfg.Instant=instant.Checked; cfg.AnimateKeys=buttons.Checked;
             cfg.DarkMuted=dark.Checked; cfg.Style=style.SelectedIndex; cfg.Mute=mute.SelectedIndex;
             cfg.Idle=idle.SelectedIndex; cfg.Seconds=(int)seconds.Value; cfg.Speed=(int)speed.Value;
+            cfg.RestSeconds=(int)rest.Value;
         }
-        void Play(int pattern) {
-            Read(); playing=pattern; preview(cfg,pattern);
+        void UpdateTimeline() {
+            Read();
+            bool active=cfg.Enabled && cfg.Idle!=0;
+            seconds.Enabled=active; rest.Enabled=active && cfg.Idle!=6; audition.Enabled=active;
+            speed.Enabled=cfg.Enabled && (cfg.Idle>0 && cfg.Idle<6 || cfg.Rules.Count>0);
+            timeline.Text=!cfg.Enabled?"LED disattivati":!active?"Il mixer resta sempre visibile":
+                "Mixer  "+Lighting.TimeLeft(cfg.Seconds*1000L)+"   →   "+(cfg.Idle==6?"Riposo":"Effetto")+
+                (rest.Enabled && cfg.RestSeconds>0?"  "+Lighting.TimeLeft(cfg.RestSeconds*1000L)+"   →   Riposo":"");
+        }
+        void UpdatePreview() {
+            if(sending)Play(playing,showingIdle);else ScreenPreview();
+        }
+        void ScreenPreview() {
+            Read(); RenderPattern(cfg.Idle);
+            info.Text=cfg.Enabled?"Solo schermo   /   "+cfg.Title(cfg.Idle)+(sample.Sequence!=null?"   ·   Tempi della sequenza":""):"LED disattivati";
+        }
+        void RenderPattern(int pattern) {
             sample.Effect=Math.Max(0,pattern); sample.AnimateKeys=cfg.AnimateKeys; sample.Speed=cfg.Speed;
             sample.Sequence=cfg.Sequence(pattern);
-            timer.Interval=sample.Sequence!=null?20:65;
-            clock.Restart(); timer.Enabled=pattern>0 && pattern!=6; display.Invalidate();
-            info.Text=pattern<0?"Anteprima terminata.":cfg.Title(pattern)+(sample.Sequence!=null?"   /   Tempi definiti nell’editor LED.":"   /   Anteprima sul controller in MC e simulazione a schermo.");
+            timer.Interval=sample.Sequence!=null?32:65;
+            clock.Restart(); timer.Enabled=cfg.Enabled && pattern>0 && pattern!=6;
+            display.Invalidate();
+        }
+        public void ControllerTouched() { if(sending)Play(-1); }
+        void Play(int pattern,bool fromIdle=false) {
+            Read();
+            showingIdle=fromIdle; playing=pattern; sending=pattern>=0 && enabled.Checked;
+            preview(cfg,sending?pattern:-1);
+            if(!sending) { RenderPattern(0); info.Text="Prova terminata   /   Mixer"; return; }
+            RenderPattern(pattern);
+            info.Text=(current!=null && current()!=null?"Prova su X-TOUCH":"Solo schermo   ·   verifica la modalità MC")+"   /   "+cfg.Title(pattern);
         }
         void Draw(object sender,PaintEventArgs e) {
             var g=e.Graphics;
             g.ScaleTransform(display.ClientSize.Width/802f,display.ClientSize.Height/98f);
             g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-            for(int i=0;i<8;i++)sample.Values[i]=32+(i*3+4)%11;
+            var real=current==null?null:current();
+            if(real!=null) {
+                Array.Copy(real.Values,sample.Values,26); Array.Copy(real.Protected,sample.Protected,16);
+            } else for(int i=0;i<8;i++)sample.Values[i]=32+(i*3+4)%11;
             sample.Render(clock.ElapsedMilliseconds,values);
             using(var baseBrush=new SolidBrush(Field))
             using(var on=new SolidBrush(Gold)) {

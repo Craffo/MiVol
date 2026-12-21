@@ -10,7 +10,7 @@ using System.Windows.Forms;
 using Timer=System.Windows.Forms.Timer;
 using System.Reflection;
 [assembly: AssemblyTitle("MiVol")]
-[assembly: AssemblyVersion("0.4.0.0")]
+[assembly: AssemblyVersion("0.5.0.0")]
 
 namespace MiVol {
     static class Program {
@@ -75,9 +75,11 @@ namespace MiVol {
         LedSequence liveSequence;
         LedFrame lastLeds;
         int demo=-1;
+        LightStudio studio;
         string ledCaption="";
         void Touch() {
             touched=uptime.ElapsedMilliseconds;
+            if(studio!=null)studio.ControllerTouched();
             demo=-1;
             if(effect>0) SyncLights();
         }
@@ -93,15 +95,18 @@ namespace MiVol {
                 caption=!cfg.Enabled?"Disattivati":standard?"Standard":"Attesa MC";
             } else {
                 long idle=uptime.ElapsedMilliseconds-touched;
-                effect=demo>=0?demo:inDialog?0:idle<5000?0:rule>=0?rule:idle>=cfg.Seconds*1000?cfg.Idle:0;
+                effect=demo>=0?demo:inDialog?0:cfg.IdleEffect(idle,rule);
                 ledActive=true;
                 var frame=LedFrame.Build(profile,layer,levels,audio.Read,cfg,effect);
                 if(liveSequence!=null) frame.Sequence=liveSequence;
                 lastLeds=frame;
                 leds.Publish(midi.Status,frame);
                 caption=leds.Status=="Collegati"?cfg.Title(effect):leds.Status;
-                if(effect==0 && !inDialog && rule<0 && cfg.Idle>0 && leds.Status=="Collegati")
-                    caption="Mixer · "+Math.Max(0,cfg.Seconds-idle/1000)+" s";
+                if(!inDialog && rule<0 && cfg.Idle>0 && leds.Status=="Collegati") {
+                    if(effect==0)caption=Lighting.TimeLeft(cfg.Seconds*1000L-idle)+" · "+cfg.Title(cfg.Idle);
+                    else if(effect==6)caption="Riposo";
+                    else if(cfg.RestSeconds>0)caption=cfg.Title(effect)+" · "+Lighting.TimeLeft((cfg.Seconds+cfg.RestSeconds)*1000L-idle);
+                }
             }
             if(caption!=ledCaption) { ledCaption=caption; Invalidate(); }
         }
@@ -116,23 +121,25 @@ namespace MiVol {
                         Say("Sequenze salvate. Puoi usarle in Luci ed effetti.");
                     }
                 }
-            } finally { liveSequence=null; inDialog=false; Touch(); UpdateLevels(); Invalidate(); }
+            } finally { liveSequence=null; inDialog=false; UpdateLevels(); Invalidate(); }
         }
         void OpenLights() {
             inDialog=true; ResetInput();
             try {
                 using(var window=new LightStudio(profile,delegate(Lighting draft,int pattern) {
                     preview=draft; demo=pattern; SyncLights();
-                })) {
+                },()=>lastLeds)) {
+                    studio=window;
                     if(window.ShowDialog(this)==DialogResult.OK) {
                         triggers=new Triggers(); nextRules=0; rule=-1;
                         Say("Luci e regole salvate");
                     }
                 }
-            } finally { preview=null; demo=-1; inDialog=false; Touch(); UpdateLevels(); Invalidate(); }
+            } finally { studio=null; preview=null; demo=-1; inDialog=false; UpdateLevels(); Invalidate(); }
         }
         public Desk(bool tray,bool listenOnly=false) {
             monitor=listenOnly;
+            audio.Software=new SoftMaster(Path.Combine(Path.GetDirectoryName(Profile.PathName),"channel-levels.json"));
             startHidden = tray;
             Text=Title; BackColor=Bg; DoubleBuffered=true;
             AutoScaleMode=AutoScaleMode.None;
@@ -146,7 +153,8 @@ namespace MiVol {
             try {
                 profile = File.Exists(Profile.PathName) ? Profile.Load(Profile.PathName) : null;
             } catch (Exception e) {
-                MessageBox.Show("Profilo non leggibile. Salva una copia prima di modificare le assegnazioni.\n"+Profile.PathName+"\n"+e.Message, "MiVol");
+                monitor=true;
+                MessageBox.Show("Prova MIDI attiva. Profilo non leggibile. Salva una copia prima di modificare le assegnazioni.\n"+Profile.PathName+"\n"+e.Message, "MiVol");
             }
             profile=profile??Profile.Factory(false);
             midi=new Midi(data=>Post(()=>OnPacket(Packet.Decode(data,Midi.IsMini(midi.Status),layer))));
@@ -215,7 +223,8 @@ namespace MiVol {
         }
         protected override void Dispose(bool disposing) {
             if (disposing && !IsDisposed) {
-                quit=true; timer.Dispose(); repaint.Dispose(); midi.Dispose(); leds.Dispose(); audio.Dispose();
+                quit=true; timer.Dispose(); repaint.Dispose(); midi.Dispose(); leds.Dispose();
+                audio.Software.Restore(audio.Channels); audio.Dispose();
                 if (trayIcon!=null) { trayIcon.Visible=false; trayIcon.ContextMenuStrip.Dispose(); trayIcon.Dispose(); }
                 foreach (Font f in fonts.Values) f.Dispose();
             }
@@ -255,14 +264,17 @@ namespace MiVol {
                 var fresh=new Audio(); fresh.Refresh();
                 if (!Post(delegate {
                     refreshing=false;
-                    var old=audio; audio=fresh; old.Dispose();
+                    var old=audio;
+                    fresh.TakeOver(old); audio=fresh; old.Dispose();
+                    if(first && !monitor && profile.Slots.Any(s=>s.Target=="softmaster"))
+                        audio.Software.Resume(audio.Channels);
                     if (!inDialog && profile.Slots[0].Target=="focus" && !File.Exists(Profile.PathName)
                         && audio.Read("sonar:Media")!=null) {
                         profile=Profile.Factory(true); triedCatalog=false; ResetInput();
                     }
                     if((first || !triedCatalog || factoryApps!=null) && !File.Exists(Profile.PathName))FilterDefaults();
                     first=false;
-                    nextScan=DateTime.UtcNow.AddSeconds(Visible ? 3 : 5);
+                    nextScan=DateTime.UtcNow.AddSeconds(audio.Software.Gain<1 ? 1 : Visible ? 3 : 5);
                     UpdateLevels();
                     if (audio.Error!="") Say("Audio Windows  ·  "+audio.Error);
                     Invalidate();
@@ -284,7 +296,7 @@ namespace MiVol {
                 PortChanged(midi.Online,midi.Status);
                 trayIcon.Text="MiVol · "+connection.Substring(0,Math.Min(45,connection.Length));
             }
-            if ((first || DateTime.UtcNow>=nextScan) && (Visible || midi.Online) && drag<0) Scan();
+            if ((first || DateTime.UtcNow>=nextScan) && (Visible || midi.Online || audio.Software.Gain<1) && drag<0) Scan();
             if(midi.Online && profile.Lights.Enabled && !pollingRules && profile.Lights.Rules.Count>0 && uptime.ElapsedMilliseconds>=nextRules) {
                 nextRules=uptime.ElapsedMilliseconds+1200;
                 var resolver=triggers; var settings=profile.Lights; pollingRules=true;
@@ -314,7 +326,12 @@ namespace MiVol {
         void Say(string msg) { notice=msg; until=DateTime.UtcNow.AddSeconds(4); Invalidate(); }
         void ChangeLayer(int bank) { drag=-1; Capture=false; layer=bank; UpdateLevels(); Invalidate(); }
         bool Apply(string target,float? volume,bool? mute) {
-            if (!audio.Write(target,volume,mute)) { Say("Sorgente non disponibile. Avvia la riproduzione nell’app."); return false; }
+            if (!audio.Write(target,volume,mute)) {
+                Say(target=="softmaster"?"Master software   ·   "+audio.Software.Error:"Sorgente non disponibile. Avvia la riproduzione nell’app.");
+                return false;
+            }
+            if(target=="softmaster" && audio.Software.Gain<1 && nextScan>DateTime.UtcNow.AddSeconds(1))
+                nextScan=DateTime.UtcNow.AddSeconds(1);
             if(Visible || ledActive) {
                 var now=audio.Read(target);
                 for(int i=0;i<9;i++) {
@@ -374,19 +391,31 @@ namespace MiVol {
                 string id=s.Target=="focus"?audio.Focus:s.Target;
                 Level now=audio.Read(id);
                 if(s.Target=="") { Say("Controllo libero   ·   Scegli una sorgente in Modifica."); return; }
-                if (now==null) { Say(s.Name+"   ·   Segnale MIDI ricevuto. Avvia la riproduzione nell’app."); return; }
+                if (now==null) {
+                    Say(id=="master"?"Nessuna uscita predefinita. Controlla l’audio di Windows.":
+                        s.Name+"   ·   Segnale MIDI ricevuto. Avvia la riproduzione nell’app.");
+                    return;
+                }
                 Pickup pickup=pickups[index]??(pickups[index]=new Pickup());
                 float? value=p.Step.HasValue || s.Mode=="Relative" ?
                     Position(p,s,now.Value) :
                     pickup.Move(s.Reverse?127-p.Value:p.Value,now.Value,s.Mode,id);
                 waiting[index]=!value.HasValue;
                 if (!value.HasValue) {
-                    Say(s.Name+"   ·   Porta il controllo al "+Math.Round(now.Value*100)+"% per agganciarlo. Ora è al "+Math.Round(incoming[index].Value*100)+"%.");
+                    Say("Aggancio   ·   "+(incoming[index].Value<now.Value?"Sali":"Scendi")+" al "+Math.Round(now.Value*100)+"%   ·   Ora "+Math.Round(incoming[index].Value*100)+"%");
                     return;
                 }
                 incoming[index]=value;
                 if(!Apply(id,value,null)) return;
-                Say(s.Name+"    /    "+Math.Round(value.Value*100)+"%   ·   "+key);
+                if(id=="softmaster") {
+                    Say("Master software   ·   "+Math.Round(audio.Software.Gain*100)+"%   /   "+audio.Software.Applied+" sessioni  "+audio.Software.Error);
+                } else if(id=="master" && audio.FixedVolume) {
+                    Say("Uscita a volume fisso. Scegli Master software in Modifica.");
+                } else if(id=="master" && Visible) {
+                    var actual=levels[index%33];
+                    Say(actual==null?"Volume Windows non disponibile":
+                        "Windows "+Math.Round(actual.Value*100)+"%"+(actual.Muted?" · Muto":"")+"   /   "+audio.MasterName);
+                } else Say(s.Name+"    /    "+Math.Round(value.Value*100)+"%   ·   "+key);
                 return;
             } else {
                 if (!pressed.Add(key)) return;
@@ -421,6 +450,7 @@ namespace MiVol {
                         triggers=new Triggers(); nextRules=0; rule=-1;
                         if(editor.Loaded) { monitor=true; layer=0; }
                     }
+                    if(!profile.Slots.Any(slotBinding=>slotBinding.Target=="softmaster"))audio.Software.Restore(audio.Channels);
                     ResetInput(); UpdateLevels(); Say(editor.Loaded?"Profilo caricato in Prova MIDI. Verifica le assegnazioni prima di attivarlo.":"Impostazioni salvate");
                 }
             } finally { editor=null; inDialog=false; pressed.Clear(); Invalidate(); }

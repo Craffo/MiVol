@@ -37,7 +37,8 @@ namespace MiVol {
                 for (int i = 0; i < 33; i++) {
                     string[] parts = (i < 8 ? audio[i] : i == 8 ? "Master|master" : i < 17 ? "Mute|channel:"+(i-9) : keys[i-17]).Split('|');
                     string input = i < 9 ? "CC:11:" + (i == 8 ? 9+b : 1+10*b+i) : "Note:11:" + (i-9+24*b);
-                    p.Slots[start+i] = new Binding { Name=parts[0], Target=parts[1], Input=input };
+                    p.Slots[start+i] = new Binding { Name=parts[0], Target=parts[1], Input=input,
+                        Mode=i==8?"Direct":"Pickup" };
                 }
             }
             return p;

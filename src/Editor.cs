@@ -86,7 +86,8 @@ namespace MiVol {
                 Caption("Nome sul mixer",13); label=Field(s.Name,42); label.MaxLength=18;
                 Caption(dial?"Sorgente audio":"Azione alla pressione",80); choices=List(109);
                 if(dial) {
-                    Add("Uscita predefinita","master"); Add("Microfono predefinito","mic"); Add("App in primo piano","focus");
+                    Add(a.FixedVolume?"Uscita Windows   ·   volume fisso":"Uscita predefinita","master");
+                    Add("Master software   ·   app sull’uscita predefinita","softmaster"); Add("Microfono predefinito","mic"); Add("App in primo piano","focus");
                     Add("Suoni di Windows","system"); Add("Applicazione","app:");
                     Add("Gruppo di app","group:");
                     foreach(var name in a.Names.Where(pair=>!pair.Key.StartsWith("app:")).OrderBy(x=>x.Value)) Add(name.Value,name.Key);
@@ -143,11 +144,15 @@ namespace MiVol {
                     if(picker)action.Text=pickedTarget!=null && pickedTarget.StartsWith(kind)?String.Join(", ",AppCatalog.Names(pickedTarget)):"";
                     else if(kind=="key:")action.Text=id.StartsWith("key:")?id.Substring(4):"";
                     else action.Text=kind.StartsWith("key:")?kind.Substring(4):choices.Text;
+                    if(kind=="softmaster") {
+                        hint.Text="Riduce le sessioni condivise. Il mute usa l’uscita.";
+                        action.Text="Esci da MiVol per ripristinare i livelli dei canali.";
+                    }
                 };
                 choices.SelectedIndex=selected;
                 if(dial) {
-                    Caption("Risposta della manopola",217); modes=List(246);
-                    modes.Items.AddRange(new[]{"Aggancio al volume attuale (consigliato)","Assoluto immediato","Relativo   ·   1 aumenta, 127 diminuisce"});
+                    Caption(pos==8?"Risposta del fader":"Risposta della manopola",217); modes=List(246);
+                    modes.Items.AddRange(new[]{"Aggancio   ·   raggiungi il volume attuale","Diretto   ·   il volume segue subito la posizione","Relativo   ·   1 aumenta, 127 diminuisce"});
                     modes.SelectedIndex=s.Mode=="Relative"?2:s.Mode=="Direct"?1:0;
                 } else {
                     Caption("Le scorciatoie locali agiscono sulla finestra attiva.",225);
@@ -233,6 +238,7 @@ namespace MiVol {
                 } else {
                     string target=((Option)choices.SelectedItem).Id;
                     string value=action.Text.Trim();
+                    if(target=="softmaster" && target!=profile.Slots[index].Target && label.Text==profile.Slots[index].Name) label.Text="Master app";
                     if(target=="key:") {
                         if(Hotkey.Parse(value)==null) { message.Text="Combinazione non valida. Prova Ctrl+Alt+M."; return; }
                         target+=value;

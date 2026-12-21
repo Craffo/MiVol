@@ -1,10 +1,20 @@
 # MiVol
 
-A small Windows MIDI mixer and shortcut controller. Built for the X-TOUCH MINI, with MIDI Learn for other CC and Note controllers. Italian interface. One executable, no installer, network access or third-party packages.
+**Turn your X-TOUCH MINI into a Windows mixer.** Adjust app volumes without switching windows, map shortcuts and draw LED sequences on the controller. One native Windows executable. The interface is currently in Italian.
+
+[**Download the Windows x64 beta**](https://github.com/Craffo/MiVol/releases/download/v0.5.0-beta.1/MiVol-0.5.0-beta.1-win-x64.zip) · [English quick start](docs/QUICKSTART.md) · [Release notes and SHA-256](https://github.com/Craffo/MiVol/releases/tag/v0.5.0-beta.1) · [Report a problem](https://github.com/Craffo/MiVol/issues/new/choose)
+
+Windows 10 or 11 x64 · .NET Framework 4.8 · MIT · no installer or telemetry
+
+## Guida italiana
+
+[**Scarica MiVol 0.5.0 beta 1**](https://github.com/Craffo/MiVol/releases/download/v0.5.0-beta.1/MiVol-0.5.0-beta.1-win-x64.zip). Estrai lo ZIP in una cartella stabile. La beta è priva di firma digitale. Confronta il file con il checksum della release o compila dai sorgenti. Per la prima prova avvia **Prova MIDI.cmd**, poi premi A sul controller. Con **Termina prova** abiliti le azioni reali.
 
 MiVol collega un controller MIDI ai volumi e alle scorciatoie di Windows. Le manopole regolano app e dispositivi, la pressione attiva il mute e i tasti inviano combinazioni alla finestra in primo piano.
 
-![Schermata del mixer con profilo Sonar](docs/mixer.png)
+![Mixer con un esempio di assegnazioni per giochi, browser e musica](docs/mixer.png)
+
+*Esempio di profilo personalizzato. I preset iniziali dipendono dalle app e dai dispositivi rilevati.*
 
 ## Prima prova
 
@@ -17,6 +27,14 @@ MiVol collega un controller MIDI ai volumi e alle scorciatoie di Windows. Le man
 ### Avvio con Windows
 
 Nell’ingranaggio seleziona **Avvia con Windows in background** e premi **Salva**. Puoi attivare o disattivare la stessa opzione con il tasto destro sull’icona vicino all’orologio. La preferenza riguarda solo l’utente Windows corrente. Inizialmente è disattivata. Al login Windows esegue `MiVol.exe --tray`. Dopo uno spostamento del file, riattiva l’opzione dal nuovo percorso.
+
+## Master software e cuffie USB
+
+Se il volume di Windows cambia solo fra zero e cento, apri **Modifica → Fader → Master software → Diretto → Salva**. Ripeti sull’altro layer se necessario. Windows resta al livello hardware. Il fader riduce il volume dei canali delle sessioni condivise dell’uscita predefinita, mantenendo il bilanciamento e i cursori delle singole app. Il mute del fader usa l’uscita di Windows. Le due assegnazioni condividono lo stesso livello.
+
+- Parti con le cuffie a volume basso. Al 100% il master software restituisce il livello originale. Anche **Esci** e la rimozione dell’ultima assegnazione ripristinano i canali disponibili. **In background** mantiene la regolazione.
+- Le sessioni appena aperte vengono rilevate periodicamente. I primi suoni potrebbero partire prima dell’attenuazione. I flussi in modalità esclusiva o su altre uscite restano esclusi. Evita di usare il fader come limite di sicurezza.
+- Windows conserva i livelli dei canali. In caso di interruzione, riapri MiVol con la stessa uscita e le app interessate, abbassa il volume fisico e porta **Master app** al 100%. Il file locale `channel-levels.json` conserva i livelli iniziali con identificatori derivati dalle sessioni. Non condividerlo. [Come funzionano i livelli di sessione](https://learn.microsoft.com/en-us/windows/win32/api/audioclient/nn-audioclient-ichannelaudiovolume).
 
 ## Profili e controlli
 
@@ -61,7 +79,7 @@ Per inviare sempre la combinazione originale scegli **Scorciatoia da tastiera** 
 - Nei preset iniziali le sorgenti assenti risultano **Libero**. Quando importi un profilo, MiVol indica quante assegnazioni, gruppi o regole LED verranno esclusi per app mancanti. Puoi annullare prima del salvataggio. I profili locali già salvati mantengono le proprie assegnazioni.
 - Per le scorciatoie scrivi una combinazione come `Ctrl+Shift+S`, `Win+E` o `Alt+Left`. Sono supportati Ctrl, Alt, Shift e Win con un tasto di Windows Forms. Windows può bloccare l’invio verso finestre con privilegi superiori.
 - Per un altro controller, scegli la porta nell’ingranaggio. Nell’editor premi **MIDI Learn**, muovi o premi un controllo e salva. A parità di canale, tipo e numero, l’assegnazione viene spostata dal controllo precedente. **Scollega** rimuove l’associazione MIDI. Durante l’apertura di una finestra di configurazione le azioni MIDI sono sospese.
-- Con **Aggancio** il volume segue il controllo dopo che questo ha raggiunto o attraversato il valore corrente. È la scelta iniziale. **Assoluto immediato** applica subito 0–127, con possibili salti. **Relativo** usa 1 per aumentare e 127 per diminuire.
+- Con **Aggancio** il volume segue il controllo dopo che questo ha raggiunto o attraversato il valore corrente. I nuovi preset usano **Diretto** sul fader. Il valore 0–127 si applica al primo movimento, con possibili salti. **Relativo** usa 1 per aumentare e 127 per diminuire.
 - Le impostazioni sono locali in `%LOCALAPPDATA%\MiVol\profile.json`. Dopo un nuovo salvataggio, la copia precedente rimane in `profile.json.bak`. Per ripartire dai preset, esci da MiVol e rinomina il file principale.
 
 - Per controllare più app con una manopola, scegli **Gruppo di app**. Premi **Scegli app** e spunta almeno due applicazioni, anche con ricerche successive. Per silenziarle da un tasto usa **Mute gruppo di app**. Le sessioni attive ricevono lo stesso livello e lo stesso mute. Il concetto di gruppo è ispirato a [deej](https://github.com/omriharel/deej).
@@ -84,7 +102,7 @@ Il profilo salva fino a 48 sequenze di 128 fotogrammi ciascuna. L’esportazione
 
 ## Se un comando sembra fermo
 
-- **Fader**. In modalità Aggancio il cursore azzurro segue la posizione MIDI. Le tacche arancioni e **Fino a** segnalano il volume da raggiungere per prendere il controllo. Scegli **Assoluto immediato** nell’editor del fader se preferisci cambiare volume al primo movimento.
+- **Fader**. In modalità Aggancio il cursore azzurro segue la posizione MIDI. Le tacche arancioni e la freccia segnalano il volume da raggiungere per prendere il controllo. Scegli **Diretto** nell’editor del fader se preferisci cambiare volume al primo movimento.
 - **Manopole**. Per controllare una sessione serve un’app che abbia aperto un flusso audio. **In attesa** indica che puoi provare l’ingresso ma non c’è un livello Windows da modificare.
 - **Scorciatoie**. Chiudi gli editor e verifica che sia visibile **Prova MIDI** anziché **Termina prova**. Porta in primo piano l’app di destinazione. MiVol mostra l’invio in basso. Una combinazione accettata da Windows può comunque non essere gestita dall’app. I tasti multimediali richiedono un lettore che risponda ai controlli di sistema. Prova **Compatibilità** nell’editor del singolo tasto per inviare tasti virtuali al posto dei codici fisici. Per le limitazioni tra livelli di privilegio vedi [Microsoft SendInput](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-sendinput).
 
@@ -94,13 +112,14 @@ Il profilo salva fino a 48 sequenze di 128 fotogrammi ciascuna. L’esportazione
 
 In modalità MC premi A o B per iniziare. MiVol usa l’uscita X-TOUCH MINI con lo stesso nome dell’ingresso. Per accendere le luci subito dopo l’avvio, abilita **Invia subito all’avvio** se il dispositivo rimane in MC. L’opzione `--mc` presume MC per la sessione corrente. Nessuna delle due opzioni modifica il firmware, i preset o la modalità del controller.
 
-Apri **Luci ed effetti** in basso a destra. Premi **Prova inattività** per una dimostrazione fisica e una simulazione a schermo. **Ferma prova** interrompe la dimostrazione. **Salva** applica le modifiche. **Prova MIDI** lascia attive le luci ma sospende volume e scorciatoie.
+Apri **Luci ed effetti** in basso a destra. La scelta dell’effetto aggiorna l’anteprima a schermo. Premi **Prova su X-TOUCH** per inviarlo anche al controller. **Ferma prova** interrompe la dimostrazione. **Salva** applica le modifiche. **Prova MIDI** lascia attive le luci ma sospende volume e scorciatoie.
 
 | Impostazione | Funzione |
 | --- | --- |
 | Anelli | Barra o punto per il volume corrente. Un canale assente o a zero resta spento. Puoi oscurare gli anelli dei canali silenziati. |
 | Spie mute | Accese quando il canale è muto, accese quando è attivo o lampeggianti se muto. La spia mostra lo stato letto da Windows. |
-| Inattività | L’impostazione iniziale è Onda dopo 60 secondi. Il conto alla rovescia riparte quando usi il controller o il mixer di MiVol. Le variazioni audio esterne non lo azzerano. Scegli tra 5 e 3600 secondi e velocità dal 25 al 200%. |
+| Riposo | **Riposo dopo (s)** imposta la durata della fase animata. Con 0 continua senza riposo. I valori 60 e 300 danno un minuto di mixer, cinque di effetto e poi anelli e tasti liberi spenti. Restano le spie riservate al mute e al layer. |
+| Inattività | L’impostazione iniziale è Onda dopo 60 secondi. Solo i messaggi del controller riavviano il conto alla rovescia. Puoi continuare a usare mouse e tastiera. Scegli tra 5 e 3600 secondi e velocità dal 25 al 200%. |
 | Effetti | Onda, Respiro, Scanner, Orbita e Cascata. Mixer mantiene i livelli, Buio spegne l’animazione. Le spie assegnate al mute e al layer restano disponibili. |
 | Giochi e programmi | Premi **Scegli app** e cerca il programma. Seleziona un evento e l’effetto, poi Aggiungi e Salva. Si conserva soltanto il nome. MiVol non avvia il programma. |
 
@@ -110,11 +129,11 @@ Con **Modifica** puoi scegliere lo stile di ogni anello e la spia di ogni tasto.
 
 Il protocollo MC usa CC 48–55 per gli anelli e Note sul canale 1 per tasti e layer. MiVol invia solo le variazioni. Riferimenti tecnici [xtouchmini](https://github.com/walfie/xtouchmini) e [Bome](https://forum.bome.com/t/behringer-x-touch-mini/5124). In caso di riavvio del controller premi A o B. Se le luci restano spente, usa **Ricollega MIDI** nell’area di notifica.
 
-## Supporto MIDI nella versione 0.4.0
+## Supporto MIDI nella versione 0.5.0
 
 ### X-TOUCH MINI in Mackie Control
 
-MiVol riconosce i messaggi MC sulle porte X-TOUCH MINI. Premi A o B per scegliere il layer. Le manopole regolano il volume attuale di un punto percentuale per unità MIDI con le impostazioni iniziali. Con una rotazione veloce il controller può inviare più unità in un solo messaggio. Il fader conserva l’aggancio al volume attuale.
+MiVol riconosce i messaggi MC sulle porte X-TOUCH MINI. Premi A o B per scegliere il layer. Le manopole regolano il volume attuale di un punto percentuale per unità MIDI con le impostazioni iniziali. Con una rotazione veloce il controller può inviare più unità in un solo messaggio. Il fader segue la leva nei nuovi preset. I profili salvati conservano la modalità scelta.
 
 | Controllo | Messaggio MC |
 | --- | --- |
@@ -125,7 +144,7 @@ MiVol riconosce i messaggi MC sulle porte X-TOUCH MINI. Premi A o B per sceglier
 | Layer A e B | Note 84 e 85 |
 | Fader | Pitch Bend sul canale 9, 7 bit superiori |
 
-MiVol converte i segnali MC negli indirizzi del profilo Standard. Le due modalità condividono le stesse assegnazioni. L’editor mostra gli indirizzi del profilo, mentre **Prova MIDI** mostra il segnale fisico. La mappa dei tasti è stata confrontata con [la documentazione di ryu-decks](https://github.com/ryuhq/ryu-decks/blob/main/README.md). Verificati su un controller fisico la prima manopola, la sua pressione, il primo tasto superiore, A, B e il fader.
+MiVol converte i segnali MC negli indirizzi del profilo Standard. Le due modalità condividono le stesse assegnazioni. L’editor mostra gli indirizzi del profilo, mentre **Prova MIDI** mostra il segnale fisico. La mappa dei tasti è stata confrontata con [la documentazione di ryu-decks](https://github.com/ryuhq/ryu-decks/blob/main/README.md). Provati su hardware la prima manopola, la sua pressione, i 16 tasti del layer A, i cambi di layer, il fader e il feedback LED. La ricezione MIDI e il risultato delle scorciatoie sono verifiche distinte. Win+V e il cambio di finestra possono dipendere dalla shell attiva.
 
 ### X-TOUCH MINI in modalità Standard
 
@@ -150,5 +169,7 @@ Da PowerShell nella cartella del repository, con il compilatore x64 di .NET Fram
 Il primo comando compila `bin\MiVol.exe` e verifica mappe, messaggi, aggancio, combinazioni e persistenza. Il secondo esegue anche la prova dell’area di notifica e la prova locale con un flusso di silenzio. Richiede un desktop interattivo e un’uscita audio. Modifica soltanto la sessione dell’eseguibile di prova e ne ripristina i livelli. I test usano messaggi MIDI simulati. La verifica con l’hardware e l’invio di scorciatoie ad altre finestre restano manuali.
 
 Il codice usa WinForms e GDI+ per la superficie, WinMM per l’ingresso MIDI, Core Audio per dispositivi e sessioni e SendInput per le scorciatoie. Il rilevamento MIDI e la scansione audio avvengono in background. Quando la finestra è nascosta e il controller è scollegato, la scansione audio periodica si ferma.
+
+[Licenza MIT](LICENSE) · [Roadmap](docs/ROADMAP.md) · [Contribuire](CONTRIBUTING.md)
 
 Progetto indipendente. I nomi dei dispositivi indicano la compatibilità prevista.
