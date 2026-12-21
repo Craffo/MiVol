@@ -72,8 +72,10 @@ namespace MiVol {
             Line(Edge,1,188,28,188,57);
             Box(205,24,263,37,8,hover==101?Panel:Bg);
             Dot(222,43,4,midi.Online?Mint:Amber);
-            TextAt(midi.Status,234,42,207,14,Dim,"bold",false);
+            TextAt(midi.Status+(mackie?"   ·   MC":""),234,42,207,14,Dim,"bold",false);
             TextAt("\uE70D",440,43,18,11,Dim,"icon");
+            Box(479,23,156,40,9,monitor?Amber:hover==105?Edge:Panel,monitor?Amber:Edge);
+            TextAt(monitor?"Termina prova":"Prova MIDI",479,42,156,15,monitor?Bg:Ink,"bold");
             Box(658,23,208,40,10,C(0x191c22),Edge);
             for(int i=0;i<2;i++) {
                 if(layer==i || hover==102+i) Box(662+i*100,27,100,32,7,layer==i?C(0x343b45):Edge);
@@ -85,16 +87,16 @@ namespace MiVol {
             Box(1082,23,42,40,9,hover==101?Edge:Panel,Edge);
             TextAt("\uE713",1082,43,42,18,Ink,"icon");
             Line(Edge,1,0,86,W,86);
-            Heading("Mixer",122,editing?"Scegli una manopola, una pressione o il fader da configurare.":"Trascina per il volume  ·  Clic per silenziare  ·  Tasto destro per configurare");
+            Heading("Mixer",122,monitor?"Prova MIDI attiva   ·   Volumi, mute e scorciatoie disabilitati.":editing?"Scegli una manopola, una pressione o il fader da configurare.":"Trascina per il volume  ·  Clic per silenziare  ·  Tasto destro per configurare");
             for(int i=0;i<9;i++) DrawChannel(i);
-            Heading("Scorciatoie",408,editing?"Scegli un tasto per cambiare azione o usare MIDI Learn.":"Clicca un tasto per configurarlo. Le azioni partono dal controller.");
+            Heading("Scorciatoie",408,monitor?"Premi un tasto sul controller per vedere il comando associato.":editing?"Scegli un tasto per cambiare azione o usare MIDI Learn.":"Clicca un tasto per configurarlo. Le azioni partono dal controller.");
             for (int i=0;i<16;i++) DrawPad(i);
             Line(Edge,1,32,609,1124,609);
             TextAt("\uE9D9",30,634,24,16,Mint,"icon");
             string status=notice!=""?notice:editing?"Modalità modifica    /    Le assegnazioni vengono salvate su questo PC.":
-                midi.Online?"In ascolto    /    "+midi.Status:"Collega X-TOUCH MINI in modalità Standard o seleziona un ingresso nelle impostazioni.";
+                midi.Online?"In ascolto    /    "+midi.Status:"Collega X-TOUCH MINI in modalità Standard o MC, oppure seleziona un ingresso.";
             TextAt(status,64,634,946,14,Dim,"regular",false);
-            TextAt("v0.1.0",1042,635,82,13,Faint,"mono");
+            TextAt("v0.1.1",1042,635,82,13,Faint,"mono");
             g=null;
         }
         void DrawChannel(int i) {
@@ -170,6 +172,7 @@ namespace MiVol {
             float x=p.X,y=p.Y;
             if(y>=20&&y<=65) {
                 if((x>=205&&x<=468)||(x>=1080&&x<=1125)) return 101;
+                if(x>=479&&x<=635) return 105;
                 if(x>=658&&x<=866) return x<762?102:103;
                 if(x>=884&&x<=1058) return 104;
             }
@@ -193,7 +196,13 @@ namespace MiVol {
             PointF p=Local(e); int h=Hit(p); if(h<0) return;
             if(h==101) { Edit(-1); return; }
             if(h==102||h==103) { ChangeLayer(h-102); return; }
+            if(h==105) {
+                monitor=!monitor; editing=false; drag=-1; Capture=false; ResetInput();
+                Say(monitor?"Prova MIDI   ·   Muovi o premi un controllo.":"Prova terminata   ·   Mixer e scorciatoie attivi.");
+                return;
+            }
             if(h==104) { editing=!editing; notice=""; Invalidate(); return; }
+            if(monitor && !editing) return;
             if(h==99) { if(editing) Edit(layer*33+8); else Toggle(profile.Slots[layer*33+8].Target); return; }
             if(editing||e.Button==MouseButtons.Right||h>=17) { Edit(layer*33+h); return; }
             if(h>=9) {
@@ -216,7 +225,7 @@ namespace MiVol {
         }
         protected override void OnMouseWheel(MouseEventArgs e) {
             int h=Hit(Local(e));
-            if(!editing && h>=0 && h<=8 && levels[h]!=null)
+            if(!monitor && !editing && h>=0 && h<=8 && levels[h]!=null)
                 Apply(profile.Slots[layer*33+h].Target,levels[h].Value+.02f*(e.Delta/120f),null);
         }
     }

@@ -52,6 +52,24 @@ namespace MiVol {
             Check(pickup.Move(1,1,"Relative","c")==1 && pickup.Move(127,0,"Relative","c")==0,"Clamp");
             Check(Hotkey.Parse("Win+F12").Length==2 && Hotkey.Parse("Ctrl+Alt+9").Length==3,"Shortcuts");
             Check(Hotkey.Parse("Win+Win+A")==null && Hotkey.Parse("Ctrl+")==null && Hotkey.Parse("foo")==null,"Bad keys");
+            Check(Midi.IsMini("2- X-TOUCH MINI") && !Midi.IsMini("X-TOUCH ONE"),"Mini port only");
+            Check(Packet.Decode(0x4310b0,false,0).Input=="CC:1:16","Other devices unmodified");
+            Check(Packet.Decode(0x4310b0,true,0).Step==-3 && Packet.Decode(0x0110b0,true,1).Step==1,"Signed MC steps");
+            Check(Packet.Decode(0x4010b0,true,0)==null,"No movement");
+            Check(Packet.Decode(0x7f5490,true,1).Bank==0 && Packet.Decode(0x7f5590,true,0).Bank==1,"MC layers");
+            var map=Profile.Factory(true);
+            int[] notes={32,33,34,35,36,37,38,39,89,90,40,41,42,43,44,45,87,88,91,92,86,93,94,95};
+            for(int bank=0;bank<2;bank++) {
+                for(int n=0;n<8;n++)
+                    Check(map.Match(Packet.Decode(0x0110b0+(n<<8),true,bank).Input)==33*bank+n,"MC encoder");
+                var fader=Packet.Decode(0x7f00e8,true,bank);
+                Check(map.Match(fader.Input)==33*bank+8 && fader.Value==127,"MC fader");
+                for(int n=0;n<notes.Length;n++) {
+                    var down=Packet.Decode(0x7f0090+(notes[n]<<8),true,bank);
+                    var up=Packet.Decode(0x90+(notes[n]<<8),true,bank);
+                    Check(map.Match(down.Input)==33*bank+9+n && down.Press && !up.Press,"MC note");
+                }
+            }
         }
         [STAThread] static int Main(string[] args) {
             try {
@@ -82,6 +100,16 @@ namespace MiVol {
                     }
                     var original=d.audio.Read(id); Check(original!=null,"Missing test session");
                     try {
+                        d.monitor=true;
+                        d.OnPacket(Packet.Decode(0x7f2090,true,0));
+                        d.OnPacket(Packet.Decode(0x0310b0,true,0));
+                        Check(d.audio.Read(id).Muted==original.Muted && d.audio.Read(id).Value==original.Value,"Monitor is passive");
+                        d.monitor=false;
+                        d.audio.Write(id,.5f,null);
+                        d.OnPacket(Packet.Decode(0x4310b0,true,0));
+                        Check(Math.Abs(d.audio.Read(id).Value-.47f)<.001f,"MC reverse direction");
+                        d.OnPacket(Packet.Decode(0x0310b0,true,0));
+                        Check(Math.Abs(d.audio.Read(id).Value-.5f)<.001f,"MC forward direction");
                         d.OnPacket(Packet.Decode(0x2401ba));
                         Check(Math.Abs(d.audio.Read(id).Value-36/127f)<.001f,"CC volume");
                         d.OnPacket(Packet.Decode(0x7f009a));

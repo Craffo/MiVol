@@ -9,9 +9,9 @@ MiVol collega un controller MIDI ai volumi e alle scorciatoie di Windows. Le man
 ## Prima prova
 
 1. Usa Windows 10 o 11 x64 con .NET Framework 4.8. Avvia **MiVol.exe** senza privilegi di amministratore.
-2. Collega l’X-TOUCH MINI in modalità **Standard** con preset di fabbrica e LED MC spento. Se un altro programma occupa la porta, chiudilo e scegli **Ricollega MIDI** dal menu dell’icona accanto all’orologio.
+2. Collega l’X-TOUCH MINI in modalità **Standard** con preset di fabbrica oppure in **Mackie Control** (MC). Se un altro programma occupa la porta, chiudilo e scegli **Ricollega MIDI** dal menu dell’icona accanto all’orologio.
 3. Per provare senza hardware, trascina una manopola o usa la rotellina. Un clic attiva il mute. Il fader controlla l’uscita predefinita. Il mouse modifica i volumi reali di Windows.
-4. Per il primo test fisico, seleziona il layer A e avvia l’audio in un’app assegnata. Gira lentamente la manopola fino a raggiungere il livello indicato sullo schermo. La barra in basso mostra l’ultimo evento. Premi la manopola due volte per verificare mute e ripristino.
+4. Per il primo test fisico scegli **Prova MIDI**. Quando vedi **Termina prova** in arancione, il mixer evidenzia i controlli e mostra i messaggi in basso senza modificare volumi o inviare scorciatoie. Scegli **Termina prova** per attivare i comandi. Puoi avviare un nuovo processo in modalità prova con `MiVol.exe --monitor`. Se è già aperto, usa il pulsante nella finestra.
 5. Con **×** l’app resta attiva nell’area di notifica. Per terminare, clic destro sull’icona e **Esci**. L’avvio con Windows è facoltativo e disattivato di default. Se sposti il file dopo averlo abilitato, disattivalo e riattivalo nel nuovo percorso.
 
 ## Profili e controlli
@@ -40,7 +40,24 @@ Il profilo generico parte con app in primo piano, Chrome, Spotify, Discord, Team
 - Con **Aggancio** il volume segue il controllo dopo che questo ha raggiunto o attraversato il valore corrente. È la scelta iniziale. **Assoluto immediato** applica subito 0–127, con possibili salti. **Relativo** usa 1 per aumentare e 127 per diminuire.
 - Le impostazioni sono locali in `%LOCALAPPDATA%\MiVol\profile.json`. Dopo un nuovo salvataggio, la copia precedente rimane in `profile.json.bak`. Per ripartire dai preset, esci da MiVol e rinomina il file principale.
 
-## Supporto MIDI nella versione 0.1
+## Supporto MIDI nella versione 0.1.1
+
+### X-TOUCH MINI in Mackie Control
+
+MiVol riconosce i messaggi MC sulle porte X-TOUCH MINI. Premi A o B per scegliere il layer. Le manopole regolano il volume attuale di un punto percentuale per unità MIDI. Con una rotazione veloce il controller può inviare più unità in un solo messaggio. Il fader conserva l’aggancio al volume attuale. Le luci fisiche non vengono sincronizzate, quindi il layer attivo è indicato sullo schermo.
+
+| Controllo | Messaggio MC |
+| --- | --- |
+| Manopole | Canale 1, CC 16–23, direzione nel bit 6 |
+| Pressione | Canale 1, note 32–39 |
+| Fila superiore | Note 89, 90, 40–45 |
+| Fila inferiore | Note 87, 88, 91, 92, 86, 93, 94, 95 |
+| Layer A e B | Note 84 e 85 |
+| Fader | Pitch Bend sul canale 9, 7 bit superiori |
+
+MiVol converte i segnali MC negli indirizzi del profilo Standard. Le due modalità condividono le stesse assegnazioni. L’editor mostra gli indirizzi del profilo, mentre **Prova MIDI** mostra il segnale fisico. La mappa dei tasti è stata confrontata con [la documentazione di ryu-decks](https://github.com/ryuhq/ryu-decks/blob/main/README.md). Verificati su un controller fisico la prima manopola, la sua pressione, il primo tasto superiore, A, B e il fader.
+
+### X-TOUCH MINI in modalità Standard
 
 | Layer | Encoder | Fader | Pressione encoder | Tasti |
 | --- | --- | --- | --- | --- |
@@ -49,7 +66,7 @@ Il profilo generico parte con app in primo piano, Chrome, Spotify, Discord, Team
 
 Il preset usa il canale MIDI 11. Riferimenti per la mappa di fabbrica [guida X-TOUCH MINI, pp. 14–15](https://img.audiomania.ru/data/behringer_x-touch_mini.pdf#page=8) e [tabella dei controlli](https://openaudiovisual.com/controllers/behringer-x-touch-mini/).
 
-Una porta MIDI di ingresso alla volta. MIDI Learn riconosce CC a 7 bit per le manopole e Note o CC momentanei per i tasti. I tasti devono inviare un rilascio, Note Off o valore 0. Questa versione non gestisce Mackie Control, SysEx, pitch bend, MIDI a 14 bit o ritorno LED. Non cambia la configurazione del controller.
+Una porta MIDI di ingresso alla volta. MIDI Learn riconosce CC a 7 bit per le manopole e Note o CC momentanei per i tasti. I tasti devono inviare un rilascio, Note Off o valore 0. Il supporto MC e Pitch Bend è specifico per X-TOUCH MINI. SysEx, MIDI a 14 bit e ritorno LED non sono gestiti. MiVol non cambia la configurazione del controller.
 
 ## Compilazione e verifiche
 

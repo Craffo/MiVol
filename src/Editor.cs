@@ -65,7 +65,7 @@ namespace MiVol {
                 startup=Place(new CheckBox {Text="Avvia con Windows nell’area di notifica",Checked=Startup.Enabled},26,89,438,31);
                 Caption("Con × MiVol rimane attivo vicino all’orologio.",133);
                 Caption("Per chiuderlo, fai clic destro sull’icona e scegli Esci.",158);
-                Caption("X-TOUCH MINI   ·   Standard, canale 11, layer A e B",198).ForeColor=mint;
+                Caption("X-TOUCH MINI   ·   Standard o Mackie Control (MC)",198).ForeColor=mint;
                 Caption("Per altri controller usa Modifica e poi MIDI Learn.",222);
                 message=Caption(m.Status,259);
             } else {

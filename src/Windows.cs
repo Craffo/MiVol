@@ -31,6 +31,9 @@ namespace MiVol {
         public volatile string[] Ports = new string[0];
         public volatile string Status = "Ricerca MIDI…";
         public volatile bool Online;
+        public static bool IsMini(string name) {
+            return name.ToUpperInvariant().Replace(" ","").Replace("-","").Contains("XTOUCHMINI");
+        }
         IntPtr handle;
         public Midi(Action<int> callback) {
             receive = delegate(IntPtr h, int msg, UIntPtr context, UIntPtr data, UIntPtr time) {
@@ -56,8 +59,7 @@ namespace MiVol {
                     Caps caps;
                     if (midiInGetDevCapsW((UIntPtr)(uint)i,out caps,Marshal.SizeOf(typeof(Caps)))!=0) continue;
                     ports.Add(caps.name);
-                    string simple = caps.name.ToUpperInvariant().Replace(" ","").Replace("-","");
-                    if (index < 0 && (desired == "" ? simple.Contains("XTOUCHMINI") : desired == caps.name)) {
+                    if (index < 0 && (desired == "" ? IsMini(caps.name) : desired == caps.name)) {
                         index=i; match=caps.name;
                     }
                 }

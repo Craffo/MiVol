@@ -10,7 +10,7 @@ using System.Windows.Forms;
 using Timer=System.Windows.Forms.Timer;
 using System.Reflection;
 [assembly: AssemblyTitle("MiVol")]
-[assembly: AssemblyVersion("0.1.0.0")]
+[assembly: AssemblyVersion("0.1.1.0")]
 
 namespace MiVol {
     static class Program {
@@ -29,7 +29,7 @@ namespace MiVol {
                     if (!tray) PostMessage(FindWindow(null,Desk.Title),0x8101,IntPtr.Zero,IntPtr.Zero);
                     return;
                 }
-                try { using (var form = new Desk(tray)) Application.Run(form); }
+                try { using (var form = new Desk(tray,args.Contains("--monitor"))) Application.Run(form); }
                 finally { single.ReleaseMutex(); }
             }
         }
@@ -51,7 +51,9 @@ namespace MiVol {
         DateTime until, flashEnd, nextScan;
         Editor editor;
         bool inDialog;
-        public Desk(bool tray) {
+        bool monitor, mackie;
+        public Desk(bool tray,bool listenOnly=false) {
+            monitor=listenOnly;
             startHidden = tray;
             Text=Title; BackColor=Bg; DoubleBuffered=true;
             AutoScaleMode=AutoScaleMode.None;
@@ -68,7 +70,7 @@ namespace MiVol {
                 MessageBox.Show("Profilo non leggibile. Salva una copia prima di modificare le assegnazioni.\n"+Profile.PathName+"\n"+e.Message, "MiVol");
             }
             profile=profile??Profile.Factory(false);
-            midi=new Midi(data=>Post(()=>OnPacket(Packet.Decode(data))));
+            midi=new Midi(data=>Post(()=>OnPacket(Packet.Decode(data,Midi.IsMini(midi.Status),layer))));
             timer.Tick+=delegate { Tick(); };
             Resize+=delegate {
                 if (WindowState==FormWindowState.Minimized) Hide();
@@ -150,6 +152,7 @@ namespace MiVol {
             timer.Interval=Visible ? 400 : 1700;
             if (wasOnline!=midi.Online || connection!=midi.Status) {
                 wasOnline=midi.Online; connection=midi.Status;
+                if(!wasOnline) mackie=false;
                 ResetInput(); Invalidate();
                 trayIcon.Text="MiVol · "+connection.Substring(0,Math.Min(45,connection.Length));
             }
@@ -182,11 +185,29 @@ namespace MiVol {
         }
         internal void OnPacket(Packet p) {
             if(p==null) return;
+            mackie=p.Physical!=null;
+            if(p.Bank.HasValue) {
+                if(p.Press) {
+                    ChangeLayer(p.Bank.Value);
+                    Say("MC   ·   "+p.Physical+"   /   Layer "+(layer==0?"A":"B"));
+                }
+                return;
+            }
             if(inDialog) { if(editor!=null) editor.Learn(p); return; }
+            string key=p.Physical??p.Input;
+            if(!p.Press) pressed.Remove(key);
             int index=profile.Match(p.Input);
             if(index<0) { Say(p.Input+"   ·   Non assegnato. Usa Modifica e poi MIDI Learn."); return; }
-            if (!Profile.IsDial(index) && !p.Press) { pressed.Remove(p.Input); return; }
             int bank=index/33;
+            if(monitor) {
+                if(bank!=layer) ChangeLayer(bank);
+                flash=index%33; flashEnd=DateTime.UtcNow.AddMilliseconds(450);
+                string value=p.Step.HasValue?p.Step.Value.ToString("+0;-0;0"):
+                    Profile.IsDial(index)?p.Value+" / 127":p.Press?"premuto":"rilasciato";
+                Say((mackie?"MC   ·   ":"")+key+"    /    Layer "+(bank==0?"A":"B")+"    /    "+profile.Slots[index].Name+"    ·    "+value);
+                return;
+            }
+            if (!Profile.IsDial(index) && !p.Press) return;
             if(bank!=layer) ChangeLayer(bank);
             Binding s=profile.Slots[index];
             if (Profile.IsDial(index)) {
@@ -194,14 +215,15 @@ namespace MiVol {
                 Level now=audio.Read(id);
                 if (now==null) { Say(s.Name+"   ·   Nessuna sessione audio attiva"); return; }
                 Pickup pickup=pickups[index]??(pickups[index]=new Pickup());
-                float? value=pickup.Move(p.Value,now.Value,s.Mode,id);
+                float? value=p.Step.HasValue ? Math.Max(0,Math.Min(1,now.Value+p.Step.Value/100f)) :
+                    pickup.Move(p.Value,now.Value,s.Mode,id);
                 if (!value.HasValue) {
                     Say(s.Name+"   ·   Porta il controllo al "+Math.Round(now.Value*100)+"% per agganciarlo. Ora è al "+Math.Round(p.Value*100/127f)+"%.");
                     return;
                 }
                 if(!Apply(id,value,null)) return;
             } else {
-                if (!pressed.Add(p.Input)) return;
+                if (!pressed.Add(key)) return;
                 if (s.Target.StartsWith("channel:")) {
                     if(!Toggle(profile.Slots[33*bank+int.Parse(s.Target.Substring(8))].Target)) return;
                 }
@@ -209,7 +231,7 @@ namespace MiVol {
                 else if (s.Target.StartsWith("key:") && !Hotkey.Send(s.Target.Substring(4))) { Say("Scorciatoia rifiutata da Windows."); return; }
             }
             flash=index%33; flashEnd=DateTime.UtcNow.AddMilliseconds(350);
-            Say(p.Input+"    /    "+s.Name+"    ·    "+p.Value);
+            Say(key+"    /    "+s.Name+"    ·    "+(p.Step.HasValue?p.Step.Value.ToString("+0;-0;0"):p.Value.ToString()));
         }
         void Edit(int slot) {
             inDialog=true;

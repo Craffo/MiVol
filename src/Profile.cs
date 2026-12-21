@@ -69,6 +69,36 @@ namespace MiVol {
         public string Input;
         public int Value;
         public bool Press;
+        public string Physical;
+        public int? Step, Bank;
+        static readonly int[] Pads={89,90,40,41,42,43,44,45,87,88,91,92,86,93,94,95};
+        // Normalize X-TOUCH MINI Mackie controls onto the existing two-bank profile.
+        // No mode switch, preset writes or LED output are sent to the device.
+        public static Packet Decode(int data,bool mini,int bank) {
+            int status=data&255, number=(data>>8)&127, v=(data>>16)&127;
+            if(!mini) return Decode(data);
+            if(status==0xe8) return new Packet {
+                Physical="Pitch 9", Input="CC:11:"+(9+bank), Value=v, Press=v>0
+            };
+            if(status==0xb0 && number>=16 && number<=23) {
+                int step=v&63;
+                if(step==0) return null;
+                return new Packet { Physical="CC 1/"+number, Input="CC:11:"+(number-15+10*bank),
+                    Value=v, Press=true, Step=v>=64?-step:step };
+            }
+            if(status==0x90 || status==0x80) {
+                bool down=status==0x90 && v!=0;
+                string physical="Note 1/"+number;
+                if(number==84 || number==85) return new Packet {
+                    Physical=physical, Bank=number-84, Press=down, Value=v
+                };
+                int pad=Array.IndexOf(Pads,number);
+                int pos=number>=32 && number<=39?number-32:pad>=0?8+pad:-1;
+                if(pos>=0) return new Packet { Physical=physical, Input="Note:11:"+(24*bank+pos),
+                    Value=down?v:0, Press=down };
+            }
+            return Decode(data);
+        }
         public static Packet Decode(int data) {
             int type = data & 240, n = (data >> 8)&127, v = (data >> 16)&127;
             if (type != 176 && type != 144 && type != 128) return null;
