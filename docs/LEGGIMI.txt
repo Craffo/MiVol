@@ -1,20 +1,40 @@
 MiVol  |  Windows 10 e 11 x64  |  .NET Framework 4.8
 
-Beta 5 per tester. Manca la prova dei dieci cambi tra due uscite fisiche.
-Tieni basso il volume di entrambe le uscite. In caso di salto del volume,
-interrompi la prova. Il fader non protegge dai picchi delle nuove sessioni.
+Anteprima locale dei layout personalizzati. Chiudi MiVol dal menu dell’icona
+vicino all’orologio prima di avviare questa versione. Abbassa prima il volume
+fisico. Resta da provare il cambio ripetuto fra due uscite fisiche.
 
-Se aggiorni dalla Beta 4, le due versioni usano la stessa cartella
-%LOCALAPPDATA%\MiVol. Con volume fisico basso chiudi la vecchia versione
-dal menu e salva una copia della cartella. Esportare il profilo non salva
-i livelli dei canali. Se hai attivato l’avvio con Windows, disattivalo
-prima di spostare l’app e riattivalo dalla nuova cartella.
-Per tornare alla Beta 4, ripristina i livelli delle uscite usate con volume
-fisico basso. Chiudi MiVol e conserva a parte channel-levels.json e l'eventuale
-channel-levels.json.v1.bak. La Beta 4 non legge il registro v2.
+Questa anteprima usa %LOCALAPPDATA%\MiVol-LayoutPreview. Per riusare i tuoi
+abbinamenti del Mini, esporta il profilo dalla Beta 5 e caricalo qui dalle
+impostazioni. Mantieni separati i file di recupero dei volumi. La Beta 5
+non può aprire i profili con un layout personalizzato. Se hai già configurato
+l’avvio automatico per la Beta 5, lascialo disattivato nella preview.
 
-Estrai tutti i file in una cartella stabile. La beta non è firmata digitalmente.
-MiVol.exe apre la guida al primo avvio. F1 la riapre in qualsiasi momento.
+CREA IL TUO MIXER
+1. Al primo avvio scegli Controller MIDI oppure premi F3 nel mixer.
+2. Scegli la porta in alto. Puoi progettare la disposizione anche offline.
+3. Parti da cinque fader e tre tasti o usa Riparti da… per un altro modello.
+   Trascina un elemento per spostarlo. Con le frecce a sinistra di Nuova riga
+   puoi spostarlo anche fra pagine. Ogni riga raggruppa controlli dello stesso
+   tipo, con un massimo di otto colonne.
+4. Seleziona un elemento, premi MIDI Learn e muovi o premi un controllo alla
+   volta. Il riquadro evidenziato passa al prossimo libero. Per trasferire
+   un indirizzo già usato, usa MIDI Learn sul singolo elemento nel mixer.
+5. Con Salva e prova verifichi i segnali senza eseguire azioni. Fai clic
+   destro su ogni elemento per assegnare app, gruppi, mute o scorciatoie.
+   Scegli Aggancio, Diretto o Relativo per i volumi. Premi Termina prova
+   quando sei pronto. Pagina su e Pagina giù cambiano la vista. Le altre
+   pagine rispondono anche in background.
+6. Da Layout puoi tornare al Mini e poi riprendere la tua disposizione.
+   Esporta un profilo per conservare più varianti. Riparti da… sostituisce
+   il layout personalizzato al salvataggio.
+
+Una porta MIDI alla volta. Fader e manopole accettano CC e Pitch Bend a 7 bit.
+I tasti accettano Note o CC momentanei con rilascio a zero. Stream Deck richiede
+un ingresso MIDI esterno. Layer, LED e pressione lunga sono specifici del Mini.
+
+Estrai tutti i file in una cartella stabile. La preview non è firmata digitalmente.
+F1 apre la guida. F3 apre la disposizione dei controlli.
 F2 mostra gli ultimi 64 eventi MIDI. Pausa ferma solo il registro.
 Con IT / EN cambi la lingua. Tab seleziona, Invio modifica, Spazio silenzia
 un canale. Usa le frecce verticali per il volume e Ctrl+1 o Ctrl+2 per i layer.
@@ -24,7 +44,7 @@ fai clic su Prova MIDI. Verifica che il pulsante arancione dica Termina prova.
 Muovi una manopola e il fader. Premi A o B sul controller in modalità MC.
 
 Abbassa il volume fisico prima di attivare il mixer con Termina prova.
-Nei nuovi profili il fader cambia il master al primo movimento.
+Nel profilo iniziale del Mini il fader cambia il master al primo movimento.
 Per un’app fai clic destro sulla manopola, scegli Applicazione, Scegli app,
 poi Salva. Avvia la riproduzione per rendere disponibile la sessione audio.
 

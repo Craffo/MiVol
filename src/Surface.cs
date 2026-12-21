@@ -60,7 +60,7 @@ namespace MiVol {
         void Heading(string label,int y,string hint) {
             TextAt(label,32,y,195,20,Ink,"bold",false);
             if(focusId>=0 && y==122)hint=L.T("Invio per modificare  ·  Spazio per mute  ·  ↑ ↓ per il volume","Enter to edit  ·  Space to mute  ·  ↑ ↓ for volume");
-            TextAt(hint,178,y,551,14,Dim,"regular",false);
+            TextAt(hint,178,y,y==122?410:551,14,Dim,"regular",false);
         }
         protected override void OnPaint(PaintEventArgs e) {
             g=e.Graphics; g.Clear(Bg);
@@ -83,7 +83,8 @@ namespace MiVol {
             Box(479,23,156,40,9,monitor?Amber:hover==105?Edge:Panel,monitor?Amber:Edge);
             TextAt(monitor?L.T("Termina prova","End test"):L.T("Prova MIDI","MIDI test"),479,42,156,15,monitor?Bg:Ink,"bold");
             Box(658,23,208,40,10,C(0x191c22),Edge);
-            for(int i=0;i<2;i++) {
+            if(profile.Custom)TextAt(profile.Layout.Items.Count+L.T(" controlli MIDI"," MIDI controls"),658,42,208,15,Mint,"bold");
+            else for(int i=0;i<2;i++) {
                 if(layer==i || hover==102+i) Box(662+i*100,27,100,32,7,layer==i?C(0x343b45):Edge);
                 TextAt(i==0?"Layer A":"Layer B",662+i*100,42,100,14,layer==i?Ink:Dim,"bold");
             }
@@ -93,35 +94,44 @@ namespace MiVol {
             Box(1082,23,42,40,9,hover==101?Edge:Panel,Edge);
             TextAt("\uE713",1082,43,42,18,Ink,"icon");
             Line(Edge,1,0,86,W,86);
-            Heading("Mixer",122,monitor?L.T("I valori azzurri seguono il MIDI. L’audio resta invariato.","Blue values follow MIDI. Windows audio stays unchanged."):editing?L.T("Scegli una manopola, una pressione o il fader da configurare.","Choose a knob, a press or the fader to configure."):L.T("Trascina per il volume  ·  Clic per silenziare  ·  Tasto destro per configurare","Drag for volume  ·  Click to mute  ·  Right-click to edit"));
+            Heading("Mixer",122,monitor?L.T("Solo MIDI   ·   L’audio resta invariato","MIDI only   ·   Audio stays unchanged"):
+                editing?L.T("Seleziona un controllo da configurare","Choose a control to configure"):
+                L.T("Trascina per il volume   ·   Clic destro per configurare","Drag for volume   ·   Right-click to configure"));
+            Tool(112,600,128,"Layout","F3");
             Tool(109,737,123,L.T("Guida","Setup"),"F1");
             Tool(110,869,158,L.T("Diagnostica","Diagnostics"),"F2");
             Tool(111,1036,88,L.T("IT","EN"),"\uE774",true);
-            for(int i=0;i<9;i++) DrawChannel(i);
-            Heading(L.T("Scorciatoie","Shortcuts"),408,monitor?L.T("Premi un tasto sul controller per vedere il comando associato.","Press a controller button to see its action."):editing?L.T("Scegli un tasto per cambiare azione o usare MIDI Learn.","Choose a button to edit or use MIDI Learn."):L.T("Clicca un tasto per configurarlo. Le azioni partono dal controller.","Click to configure. Actions run from the controller."));
-            for (int i=0;i<16;i++) DrawPad(i);
+            if(profile.Custom)DrawBoard();
+            else {
+                for(int i=0;i<9;i++) DrawChannel(i);
+                Heading(L.T("Scorciatoie","Shortcuts"),408,monitor?L.T("Premi un tasto sul controller per vedere il comando associato.","Press a controller button to see its action."):editing?L.T("Scegli un tasto per cambiare azione o usare MIDI Learn.","Choose a button to edit or use MIDI Learn."):L.T("Clicca un tasto per configurarlo. Le azioni partono dal controller.","Click to configure. Actions run from the controller."));
+                for (int i=0;i<16;i++) DrawPad(i);
+            }
             Line(Edge,1,32,609,1124,609);
             TextAt("\uE9D9",30,634,24,16,Mint,"icon");
             string status=notice!=""?notice:editing?L.T("Modalità modifica    /    Le assegnazioni vengono salvate su questo PC.","Editing    /    Mappings are saved locally."):
-                midi.Online?L.T("In ascolto    /    ","Listening    /    ")+midi.Status:L.T("Collega X-TOUCH MINI in modalità Standard o MC, oppure seleziona un ingresso.","Connect X-TOUCH MINI or select an input.");
+                midi.Online?L.T("In ascolto    /    ","Listening    /    ")+midi.Status:profile.Custom?L.T("Scegli un ingresso MIDI in Layout.","Select a MIDI input in Layout."):L.T("Collega X-TOUCH MINI in modalità Standard o MC, oppure seleziona un ingresso.","Connect X-TOUCH MINI or select an input.");
             TextAt(focusId>=0?ItemName(focusId):hover==108?L.T("Riapri MiVol dall’icona vicino all’orologio o da MiVol.exe.","Reopen MiVol from the tray icon or MiVol.exe."):status,64,634,462,14,Dim,"regular",false);
             Box(540,617,150,34,8,hover==108?Edge:Panel,Edge);
             TextAt(L.T("In background","Background"),540,633,150,14,Ink,"bold");
-            Box(703,617,149,34,8,hover==107?Edge:Panel,Edge);
-            TextAt(L.T("Editor LED","LED editor"),703,633,149,14,Mint,"bold");
-            Box(865,617,259,34,8,hover==106?Edge:Panel,Edge);
-            Dot(883,634,4,ledActive?Amber:Faint);
-            TextAt(L.T("Luci ed effetti   /   ","Lights and effects   /   ")+ledCaption,895,633,222,14,ledActive?Amber:Ink,"bold",false);
-            if(ledActive && !inDialog && rule<0 && profile.Lights.Idle>0) {
-                var light=profile.Lights;
-                long ms=uptime.ElapsedMilliseconds-touched;
-                double amount=effect==0 ? ms/(light.Seconds*1000.0) :
-                    light.RestSeconds>0 ? (ms-light.Seconds*1000L)/(light.RestSeconds*1000.0) : 1;
-                float width=(float)(235*Math.Max(0,Math.Min(1,amount)));
-                if(width>0)Line(effect==0?Mint:Amber,2,877,649,877+width,649);
+            if(profile.Custom)BoardFooter();
+            else {
+                Box(703,617,149,34,8,hover==107?Edge:Panel,Edge);
+                TextAt(L.T("Editor LED","LED editor"),703,633,149,14,Mint,"bold");
+                Box(865,617,259,34,8,hover==106?Edge:Panel,Edge);
+                Dot(883,634,4,ledActive?Amber:Faint);
+                TextAt(L.T("Luci ed effetti   /   ","Lights and effects   /   ")+ledCaption,895,633,222,14,ledActive?Amber:Ink,"bold",false);
+                if(ledActive && !inDialog && rule<0 && profile.Lights.Idle>0) {
+                    var light=profile.Lights;
+                    long ms=uptime.ElapsedMilliseconds-touched;
+                    double amount=effect==0 ? ms/(light.Seconds*1000.0) :
+                        light.RestSeconds>0 ? (ms-light.Seconds*1000L)/(light.RestSeconds*1000.0) : 1;
+                    float width=(float)(235*Math.Max(0,Math.Min(1,amount)));
+                    if(width>0)Line(effect==0?Mint:Amber,2,877,649,877+width,649);
+                }
             }
             if(focusId>=0 && ContainsFocus) {
-                var rect=BoundsOf(focusId);rect.Inflate(3,3);
+                var rect=ActualBounds(focusId);rect.Inflate(3,3);
                 using(var pen=new Pen(Ink,2))g.DrawRectangle(pen,rect);
             }
             g=null;
@@ -211,18 +221,26 @@ namespace MiVol {
         int Hit(PointF p) {
             float x=p.X,y=p.Y;
             if(y>=104 && y<=140) {
+                if(x>=600 && x<=728)return 112;
                 if(x>=737 && x<=860)return 109;
                 if(x>=869 && x<=1027)return 110;
                 if(x>=1036 && x<=1124)return 111;
             }
             if(x>=540 && x<=690 && y>=617 && y<=651) return 108;
-            if(x>=703 && x<=852 && y>=617 && y<=651) return 107;
-            if(x>=865 && x<=1124 && y>=617 && y<=651) return 106;
+            if(!profile.Custom && x>=703 && x<=852 && y>=617 && y<=651) return 107;
+            if(!profile.Custom && x>=865 && x<=1124 && y>=617 && y<=651) return 106;
             if(y>=20&&y<=65) {
                 if((x>=205&&x<=468)||(x>=1080&&x<=1125)) return 101;
                 if(x>=479&&x<=635) return 105;
-                if(x>=658&&x<=866) return x<762?102:103;
+                if(!profile.Custom && x>=658&&x<=866) return x<762?102:103;
                 if(x>=884&&x<=1058) return 104;
+            }
+            if(profile.Custom) {
+                var point=Point.Truncate(p);
+                if(page>0 && BoundsOf(113).Contains(point))return 113;
+                if(page+1<grid.Pages && BoundsOf(114).Contains(point))return 114;
+                int index=grid.Hit(page,point);
+                return index<0?-1:200+index;
             }
             if(x>=1008&&x<=1124&&y>=153&&y<=582) return y>=530?99:8;
             if(x<32||x>990||(x-32)%121>111) return -1;
@@ -237,6 +255,7 @@ namespace MiVol {
             if(drag<0) return;
             if(Math.Abs(p.Y-y0)>2) moved=true;
             if(moved) {
+                if(profile.Custom) { DragBoard(drag,p.Y);return; }
                 Apply(profile.Slots[layer*33+drag].Target,drag==8?(475-p.Y)/240:initial+(y0-p.Y)/175,null,drag);
             }
         }
@@ -245,6 +264,7 @@ namespace MiVol {
         protected override void OnMouseDown(MouseEventArgs e) {
             PointF p=Local(e); int h=Hit(p); if(h<0) return;
             focusId=-1;
+            if(h>=200) { PressBoard(h-200,p,e.Button);return; }
             if(h>=101) { ActivateTool(h);return; }
             if(monitor && !editing) return;
             if(h==99) { if(editing) Edit(layer*33+8); else Toggle(profile.Slots[layer*33+8].Target,8); return; }
@@ -262,6 +282,10 @@ namespace MiVol {
         protected override void OnMouseUp(MouseEventArgs e) {
             if(drag<0) return;
             int i=drag; drag=-1; Capture=false;
+            if(profile.Custom) {
+                if(!moved && profile.Layout.Items[i].Kind=="Fader")DragBoard(i,Local(e).Y);
+                return;
+            }
             if(!moved) {
                 string id=profile.Slots[layer*33+i].Target;
                 if(i==8) Apply(id,(475-Local(e).Y)/240,null,i);
@@ -270,6 +294,8 @@ namespace MiVol {
         }
         protected override void OnMouseWheel(MouseEventArgs e) {
             int h=Hit(Local(e));
+            if(h>=200 && !monitor && !editing && profile.Dial(h-200) && levels[h-200]!=null)
+                Apply(profile.At(h-200).Target,levels[h-200].Value+.02f*(e.Delta/120f),null,h-200);
             if(!monitor && !editing && h>=0 && h<=8 && levels[h]!=null)
                 Apply(profile.Slots[layer*33+h].Target,levels[h].Value+.02f*(e.Delta/120f),null,h);
         }

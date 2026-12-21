@@ -2,6 +2,19 @@
 
 MiVol is a Windows MIDI mixer with per-app volume, mute, keyboard shortcuts and programmable X-TOUCH MINI LEDs. Windows 10 or 11 x64 and .NET Framework 4.8 are required. Switch between English and Italian with the **EN / IT** button.
 
+## Custom controller preview
+
+Lower the hardware volume and exit any running copy from the tray. This unsigned preview uses `%LOCALAPPDATA%\MiVol-LayoutPreview`. To reuse a Mini profile, export it from Beta 5 and import it in Settings. Keep the two versions’ audio recovery files separate. Custom layout profiles require this preview. Leave preview startup disabled if Beta 5 already starts with Windows.
+
+1. Choose **MIDI controller** on first launch or press **F3**. Select one MIDI input. Layout editing also works offline.
+2. Start with five faders and three buttons or choose **Start from…**. Add controls, drag them to reorder, or use the move arrows to cross pages. Set the maximum columns and use **New row** to split a group. Each row holds up to eight controls of the same type.
+3. Select a cell and click **MIDI Learn**. Move or press one control at a time. The highlight advances to the next free cell. To transfer an existing address, use MIDI Learn in the individual control editor instead.
+4. **Save and test** suspends actions. Right-click each control to choose a source or action. Faders and knobs use Pickup by default. Choose Direct for immediate movement or Relative for encoders that send 1 up and 127 down.
+5. Choose **End test** to enable actions. Page Up and Page Down change the visible page. Physical controls on every page keep working in the background.
+6. Use **Layout** to return to the Mini and reopen your custom layout later. Export a profile before replacing a layout with another one.
+
+Generic mode supports CC and Pitch Bend (upper seven bits) for continuous controls and notes or momentary CC with zero on release for buttons. Stream Deck requires a MIDI bridge. Hardware LED output, A/B layers and hold-to-assign are Mini features.
+
 ## Assign an app without opening the mixer
 
 Focus the target app, choose A or B and hold an X-TOUCH MINI knob for one second. Wait for the app name, then release to save. Turn the knob while holding it to cancel. Switching apps or holding for six seconds also cancels. Start playback if the app has no audio session yet. For apps that play through a different process, use the app picker.
@@ -18,11 +31,9 @@ Use Tab or Shift+Tab to select a control, Enter to edit, Space to mute a channel
 
 ## First connection
 
-**Beta 5 is a tester pre-release.** Ten switches between two physical outputs are still pending. Keep hardware volume low on both outputs. Stop if levels jump. Newly opened sessions can briefly play at their original volume.
+Ten switches between two physical outputs are still pending. Keep hardware volume low on both outputs. Stop if levels jump. Newly opened sessions can briefly play at their original volume.
 
-**Upgrading from Beta 4.** Lower hardware volume before exiting the old version via its tray menu. Back up the entire `%LOCALAPPDATA%\MiVol` folder. Both versions use it. If startup with Windows is enabled, disable it before changing folders and re-enable it from the new build. To revert, restore the affected channel levels with the hardware volume low, exit MiVol, and keep the v2 `channel-levels.json` and any `channel-levels.json.v1.bak` separate from Beta 4. The [previous ZIP](https://github.com/Craffo/MiVol/releases/tag/v0.6.1-beta.4) remains available.
-
-1. Download the Windows ZIP from [Releases](https://github.com/Craffo/MiVol/releases/tag/v0.6.2-beta.5). Compare the published SHA-256 with the output of `Get-FileHash .\MiVol-0.6.2-beta.5-win-x64.zip` in PowerShell. This beta is unsigned. If you have doubts about the file, build from the tagged source.
+1. Verify the ZIP with the supplied SHA-256 file. This is a local preview.
 2. Extract into a permanent folder. Close other MIDI tools using the same port. Use the X-TOUCH MINI in Mackie Control mode for LED feedback. MiVol never writes firmware or changes controller presets.
 3. Before sending commands, run **Prova MIDI.cmd** with MiVol closed. It launches `MiVol.exe --monitor`. If MiVol is already running, click **MIDI test** in the mixer. Verify the orange **End test** button is visible. Turn a knob and move the fader. Check the blue values.
 4. Lower your listening level. Click **End test** to activate controls. Right-click a knob, choose **Application → Choose app**, select a detected app and click **Save**. Start playback. **Waiting** means the app has no available audio session.
@@ -30,7 +41,7 @@ Use Tab or Shift+Tab to select a control, Enter to edit, Space to mute a channel
 
 ## Fader and fixed-volume devices
 
-The fader in a new profile controls the Windows output immediately. **Pickup** waits until the lever reaches the current level. **Direct** takes effect at the first movement and can change the volume abruptly.
+The default X-TOUCH MINI fader controls the Windows output immediately. **Pickup** waits until the lever reaches the current level. **Direct** takes effect at the first movement and can change the volume abruptly.
 
 If Windows only switches between silence and 100%, choose **Edit → Fader → Software master → Direct → Save** on each desired layer. This attenuates channels in shared sessions on the default output while preserving each app's own volume and mute. Both layers share this gain. The Windows slider stays at the hardware setting. New sessions may briefly play at their original volume. Exclusive audio and other outputs are outside this control.
 
@@ -46,6 +57,6 @@ Choose **Volume overlay** in Settings or in the tray menu. Enable it and choose 
 
 Open **Lights and effects**. Choose an animation, preview it on screen, then use **Test on X-TOUCH** to test the hardware. **After (s)** counts from controller input. **Rest after (s)** sets the time spent animating before the free LEDs go dark. Zero keeps the effect running. Mouse and keyboard activity do not restart the timer. **LED editor** lets you design individual frames.
 
-**Background** and the window close button keep the mixer running. Reopen from the tray or launch MiVol again. In Settings, **Start in the background with Windows** is optional. Disable it before moving or deleting the executable. Exit via **Exit MiVol**. Profiles live in `%LOCALAPPDATA%\MiVol`. Export a backup before upgrading. Inspect any imported shortcuts before leaving monitor mode.
+**Background** and the window close button keep the mixer running. Reopen from the tray or launch MiVol again. In Settings, **Start in the background with Windows** is optional. Disable it before moving or deleting the executable. Exit via **Exit MiVol**. Profiles live in `%LOCALAPPDATA%\MiVol-LayoutPreview`. Export a backup before upgrading. Inspect any imported shortcuts before leaving monitor mode.
 
 [Italian manual](https://github.com/Craffo/MiVol#guida-italiana) · [Report a problem](https://github.com/Craffo/MiVol/issues/new/choose)

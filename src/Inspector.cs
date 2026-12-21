@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Linq;
 using System.Windows.Forms;
 
 namespace MiVol {
@@ -15,13 +16,14 @@ namespace MiVol {
         }
 
         void SetMonitor(bool enabled) {
+            if(monitor && !enabled && !profile.Bindings.Any(b=>b.Target=="softmaster"))audio.Software.Restore(audio.Channels);
             monitor=enabled;editing=false;drag=-1;Capture=false;ResetInput();
             Say(monitor?L.T("Prova MIDI   ·   Muovi o premi un controllo.","MIDI test   ·   Move or press a control."):
                 L.T("Prova terminata   ·   Mixer e scorciatoie attivi.","Test ended   ·   Mixer and shortcuts active."));
         }
 
         void Receive(int data) {
-            var p=Packet.Decode(data,Midi.IsMini(midi.Status),layer);
+            var p=profile.Custom || layoutEditor!=null?Packet.Universal(data):Packet.Decode(data,Midi.IsMini(midi.Status),layer);
             if(p!=null)OnPacket(p);
             else if(inspector!=null && !inspector.Paused && (data&0xf0)<0xf0)
                 inspector.Unsupported(data);
@@ -55,7 +57,7 @@ namespace MiVol {
                 LineOfText(L.T("Diagnostica MIDI","MIDI diagnostics"),23,16,363,40,Ink,2);
                 pause=ActionButton("",414,19,116,delegate{Paused=!Paused;RefreshLive();});
                 ActionButton(L.T("Pulisci","Clear"),539,19,90,Clear);
-                ActionButton(L.T("Ricollega","Reconnect"),638,19,116,delegate{d.Reconnect(d.profile.Port);});
+                ActionButton(L.T("Ricollega","Reconnect"),638,19,116,delegate{d.Reconnect(d.ActivePort);});
                 info=LineOfText("",23,64,730,26,Dim,1);
                 mode=LineOfText("",23,98,546,28,Mint,1);
                 test=ActionButton("",580,94,174,delegate{d.SetMonitor(!d.monitor);RefreshLive();});
@@ -104,29 +106,29 @@ namespace MiVol {
                 var address=(data&255).ToString("X2")+" "+((data>>8)&127).ToString("X2");
                 if((data&0xf0)!=0xc0 && (data&0xf0)!=0xd0)address+=" "+((data>>16)&127).ToString("X2");
                 Add(new Entry{Input=address,ShortInput=address,Route="—",ShortRoute="—",Warning=true,
-                    Outcome=L.T("Messaggio MIDI ignorato. Usa Note o CC.","MIDI message ignored. Use Note or CC.")});
+                    Outcome=desk.profile.Custom?L.T("Usa Note, CC o Pitch Bend.","Use Note, CC or Pitch Bend."):L.T("Messaggio MIDI ignorato. Usa Note o CC.","MIDI message ignored. Use Note or CC.")});
             }
             public void Record(Packet p) {
                 var d=desk;
                 int index=p.Bank.HasValue?-1:d.profile.Match(p.Input);
-                var b=index<0?null:d.profile.Slots[index];
-                bool release=!p.Press && (p.Bank.HasValue || (index>=0?!Profile.IsDial(index):p.Input.StartsWith("Note:")));
+                var b=index<0?null:d.profile.At(index);
+                bool release=!p.Press && (p.Bank.HasValue || (index>=0?!d.profile.Dial(index):p.Input.StartsWith("Note:")));
                 string route=p.Bank.HasValue?"Layer "+(p.Bank==0?"A":"B"):b==null?L.T("Non assegnato","Unmapped"):
-                    (index<33?"A":"B")+"   /   "+L.Label(b)+"   ·   "+b.Target;
+                    (d.profile.Custom?"MIDI":index<33?"A":"B")+"   /   "+d.profile.LabelAt(index)+"   ·   "+b.Target;
                 string result=d.inDialog?L.T("Editor aperto. Azioni sospese.","Editor open. Actions suspended."):
                     release && Result==null?L.T("Rilascio","Release"):
                     b!=null && b.Target==""?L.T("Nessuna azione. Scegli Modifica.","No action. Select Edit."):
                     b==null && !p.Bank.HasValue?L.T("Usa Modifica e poi MIDI Learn.","Use Edit and MIDI Learn."):
                     d.monitor?L.T("Prova MIDI   /   Nessuna azione inviata.","MIDI test   /   No action sent."):
                     Result??L.T("Pressione ripetuta ignorata","Repeated press ignored");
-                if(!d.monitor && !d.inDialog && b!=null && Profile.IsDial(index) && index/33==d.layer &&
-                    b.Target!="master" && b.Target!="softmaster" && !d.waiting[index] && d.levels[index%33]!=null && d.applied) {
-                    var current=d.levels[index%33];
+                if(!d.monitor && !d.inDialog && b!=null && d.profile.Dial(index) && (d.profile.Custom || index/33==d.layer) &&
+                    b.Target!="master" && b.Target!="softmaster" && !d.waiting[index] && d.levels[d.profile.Custom?index:index%33]!=null && d.applied) {
+                    var current=d.levels[d.profile.Custom?index:index%33];
                     result=L.T("Volume rilevato   /   ","Observed volume   /   ")+Math.Round(current.Value*100)+"%"+
                         (current.Muted?L.T("   ·   Muto","   ·   Muted"):"");
                 }
                 bool warning=!p.Bank.HasValue && !release && (b==null || b.Target=="" ||
-                    (!d.monitor && !d.inDialog && Profile.IsDial(index) && (!d.applied ||
+                    (!d.monitor && !d.inDialog && d.profile.Dial(index) && (!d.applied ||
                     (b.Target=="master" && d.audio.FixedVolume) || (b.Target=="softmaster" &&
                     (d.audio.Software.Applied==0 || !String.IsNullOrEmpty(d.audio.Software.Error))))));
                 string address=p.Physical==null?p.Input:p.Physical+(p.Input==null?"":" → "+p.Input);
@@ -147,7 +149,7 @@ namespace MiVol {
             }
             public void RefreshLive() {
                 var d=desk;
-                info.Text=d.midi.Status+(d.mackie?"   ·   MC":d.standard?"   ·   Standard":"")+"      /      LED   "+d.ledCaption+
+                info.Text=d.midi.Status+(d.profile.Custom?"   ·   MIDI":(d.mackie?"   ·   MC":d.standard?"   ·   Standard":"")+"      /      LED   "+d.ledCaption)+
                     "      /      "+(d.audio.FixedVolume?L.T("Volume fisso","Fixed volume"):d.audio.MasterName);
                 pause.Text=Paused?L.T("Riprendi","Resume"):L.T("Pausa","Pause");
                 test.Text=d.monitor?L.T("Termina prova","End MIDI test"):L.T("Prova MIDI","MIDI test");

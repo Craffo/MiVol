@@ -178,8 +178,8 @@ namespace MiVol {
             var undo=menu.Items.Add("",null,delegate {UndoQuick();});
             enabled.Click+=delegate {CancelHold(); L.QuickAssign=!L.QuickAssign;L.Save();};
             menu.Opening+=delegate {
-                enabled.Checked=L.QuickAssign;enabled.Enabled=!inDialog;
-                undo.Visible=CanUndoQuick();
+                enabled.Visible=!profile.Custom;enabled.Checked=L.QuickAssign;enabled.Enabled=!inDialog;
+                undo.Visible=!profile.Custom && CanUndoQuick();
                 if(undo.Visible)undo.Text=L.T("Ripristina ","Restore ")+L.Label(previousAssignment).Replace("&","&&")+
                     "   /   "+(undoSlot<33?"A":"B")+(undoSlot%33+1);
             };

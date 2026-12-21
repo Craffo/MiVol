@@ -31,6 +31,8 @@ namespace MiVol {
         public volatile string[] Ports = new string[0];
         public volatile string Status = L.T("Ricerca MIDI…","Scanning MIDI…");
         public volatile bool Online;
+        // A blank custom layout stays disconnected. Blank legacy ports auto-detect a Mini.
+        public static string CustomPort(string name) {return name==""?"\0":name;}
         public static bool IsMini(string name) {
             return name.ToUpperInvariant().Replace(" ","").Replace("-","").Contains("XTOUCHMINI");
         }
@@ -164,13 +166,13 @@ namespace MiVol {
         public static bool Enabled {
             get {
                 using(var k=Registry.CurrentUser.OpenSubKey(Run))
-                    return k!=null && string.Equals(k.GetValue("MiVol") as string,
+                    return k!=null && string.Equals(k.GetValue("MiVol-LayoutPreview") as string,
                         Command(Application.ExecutablePath),StringComparison.OrdinalIgnoreCase);
             }
             set {
                 using (var k=Registry.CurrentUser.CreateSubKey(Run)) {
-                    if (value) k.SetValue("MiVol",Command(Application.ExecutablePath),RegistryValueKind.String);
-                    else k.DeleteValue("MiVol",false);
+                    if (value) k.SetValue("MiVol-LayoutPreview",Command(Application.ExecutablePath),RegistryValueKind.String);
+                    else k.DeleteValue("MiVol-LayoutPreview",false);
                 }
             }
         }

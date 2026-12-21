@@ -244,12 +244,13 @@ namespace MiVol {
             }finally{File.Delete(file);}
         }
         [STAThread] static int Main(string[] args) {
+            Profile.DataDirectory=Path.Combine(Path.GetTempPath(),"MiVol.Tests."+Guid.NewGuid().ToString("N"));
             try {
                 if(args.Length==1 && args[0]=="--r00") {
                     OutputChangeTests.Run(true);
                     return 0;
                 }
-                Logic(); LightTests(); SequenceTests(); InterfaceLogic(); QuickLogic();
+                Logic(); LightTests(); SequenceTests(); InterfaceLogic(); LayoutLogic(); QuickLogic();
                 OutputChangeTests.Run(false);
                 OutputChangeTests.Recovery();
                 Compatibility(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"..","tests","fixtures","v1"));
@@ -380,6 +381,27 @@ namespace MiVol {
                         d.OnPacket(Packet.Decode(0x7f2090,true,0));
                         Check(d.holdSlot<0 && d.audio.Read(id).Muted==original.Muted,"Opt out restores immediate mute");
                         L.QuickAssign=true;d.midi.Online=false;
+                        d.profile=Profile.Factory(false);d.profile.Version=2;
+                        var layout=d.profile.Layout=ControlLayout.Create(5,0,3);
+                        layout.Items[4].Map=new Binding{Target=id,Input="CC:1:16",Mode="Direct"};
+                        layout.Items[5].Map=new Binding{Target="mute:"+id,Input="Note:1:32"};
+                        d.LoadSurface();d.SetMonitor(true);
+                        var before=d.audio.Read(id);
+                        d.Receive(0x3010b0);d.Receive(0x7f2090);d.Receive(0x002080);
+                        Check(d.audio.Read(id).Value==before.Value && d.audio.Read(id).Muted==before.Muted,"Custom test mode stays passive");
+                        d.SetMonitor(false);
+                        d.Receive(0x3010b0);
+                        Check(Math.Abs(d.audio.Read(id).Value-48/127f)<.001f,"Fifth fader controls the test session");
+                        d.Receive(0x7f2090);d.Receive(0x002080);
+                        Check(d.audio.Read(id).Muted!=before.Muted,"Custom first button mutes");
+                        d.Receive(0x7f2090);d.Receive(0x002080);
+                        Check(d.audio.Read(id).Muted==before.Muted,"Custom first button unmutes");
+                        layout.Move(4,7);d.LoadSurface();
+                        d.Receive(0x2010b0);
+                        Check(Math.Abs(d.audio.Read(id).Value-32/127f)<.001f,"Reordered fader keeps the session");
+                        var rect=d.grid.Cells[7];
+                        d.DragBoard(7,rect.Bottom-74-(rect.Height-134)*.25f);
+                        Check(Math.Abs(d.audio.Read(id).Value-.25f)<.001f,"Custom mouse fader uses visible track");
                     } finally {
                         d.audio.Write(id,original.Value,original.Muted); sound.Stop();
                     }
@@ -403,7 +425,7 @@ namespace MiVol {
                         if(++ticks>100) throw new Exception("Startup timeout");
                         if(d.first || d.trayIcon==null || d.midi.Status=="Ricerca MIDI…") return;
                         Check(!d.Visible && d.trayIcon.Visible,"Hidden startup");
-                        InterfaceDesktop(d);
+                        InterfaceDesktop(d); LayoutDesktop(d);
                         var osdOptions=new OverlayOptions{Enabled=true,Monitor="__removed__"};
                         Check(osdOptions.Display().Primary,"OSD monitor fallback");
                         using(var window=new OverlayEditor(osdOptions,1)) {

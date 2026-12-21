@@ -15,11 +15,30 @@ namespace MiVol {
     }
     public class Profile {
         public int Version = 1;
+        public ControlLayout Layout;
+        internal bool Custom { get {return Layout!=null && Layout.Enabled;} }
+        internal string CurrentPort {
+            get {return Custom?Layout.Port:Port;}
+            set {if(Custom)Layout.Port=value;else Port=value;}
+        }
+        internal bool Dial(int index) {return Custom?Layout.Items[index].Continuous:IsDial(index);}
+        internal Binding At(int index) {return Custom?Layout.Items[index].Map:Slots[index];}
+        internal void Assign(int index,Binding map) {
+            if(Custom)Layout.Items[index].Map=map;else Slots[index]=map;
+        }
+        internal IEnumerable<Binding> Bindings {
+            get {return Custom?Layout.Items.Select(cell=>cell.Map):Slots;}
+        }
+        internal string LabelAt(int index) {
+            var name=L.Label(At(index));
+            return Custom && name=="" ? Layout.Items[index].Caption : name;
+        }
         public Lighting Lights=new Lighting();
         public string Port = "";
         public Binding[] Slots = new Binding[66];
+        internal static string DataDirectory=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"MiVol-LayoutPreview");
         public static string PathName {
-            get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"MiVol","profile.json"); }
+            get { return Path.Combine(DataDirectory,"profile.json"); }
         }
         public static Profile Factory(bool sonar) {
             Profile p = new Profile();
@@ -46,13 +65,15 @@ namespace MiVol {
         public static bool IsDial(int index) { return index%33 < 9; }
         public int Match(string input) {
             if(String.IsNullOrEmpty(input))return -1;
+            if(Custom)return Layout.Match(input);
             for(int i=0;i<Slots.Length;i++)if(Slots[i].Input==input)return i;
             return -1;
         }
         public void Validate() {
             if(Lights==null) Lights=new Lighting();
             Lights.Validate();
-            if (Version != 1 || Slots == null || Slots.Length != 66 || Port == null) throw new InvalidDataException(L.T("Profilo incompatibile.","Incompatible profile."));
+            if(Layout!=null)Layout.Validate();
+            if (Version != (Layout==null?1:2) || Slots == null || Slots.Length != 66 || Port == null) throw new InvalidDataException(L.T("Profilo incompatibile.","Incompatible profile."));
             var seen = new HashSet<string>();
             foreach (Binding s in Slots) {
                 if (s == null || s.Target == null || s.Name == null || s.Input == null || (s.Input != "" && !seen.Add(s.Input)))
@@ -110,6 +131,13 @@ namespace MiVol {
                     Value=down?v:0, Press=down };
             }
             return Decode(data);
+        }
+        // Generic mode reads the wire address, even on a Mini. Preserve the high
+        // seven bits of pitch bend for the existing volume path.
+        public static Packet Universal(int data) {
+            if((data&240)!=224)return Decode(data);
+            int v=(data>>16)&127;
+            return new Packet{Input="Pitch:"+(1+(data&15))+":0",Value=v,Press=v!=0};
         }
         public static Packet Decode(int data) {
             int type = data & 240, n = (data >> 8)&127, v = (data >> 16)&127;

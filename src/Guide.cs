@@ -23,12 +23,46 @@ namespace MiVol {
             UpdateLevels(); Invalidate();
         }
 
+        void ChooseController() {
+            DialogResult choice;
+            inDialog=true;ResetInput();
+            try {
+                using(var picker=new ControllerPicker(this))choice=picker.ShowDialog(this);
+            } finally {inDialog=false;}
+            if(choice==DialogResult.Yes)OpenLayout();
+            else if(choice==DialogResult.No)OpenGuide();
+            else SetMonitor(true);
+        }
+        sealed class ControllerPicker:ToolWindow {
+            public ControllerPicker(Desk d):base(d,640,302,250) {
+                Text="MiVol   /   MIDI";
+                LineOfText(L.T("Scegli il tuo controller","Choose your controller"),24,16,590,44,Ink,2);
+                LineOfText(L.T("Puoi cambiare disposizione in qualsiasi momento con Layout (F3).",
+                    "Rearrange the mixer at any time with Layout (F3)."),24,65,590,32,Dim);
+                ActionButton(L.T("Controller MIDI","MIDI controller"),24,118,282,delegate {DialogResult=DialogResult.Yes;},true);
+                ActionButton("X-TOUCH MINI",332,118,282,delegate {DialogResult=DialogResult.No;});
+                LineOfText(L.T("Disponi fader, manopole e tasti.\nCollegali in ordine con MIDI Learn.",
+                    "Arrange faders, knobs and buttons.\nLink them in order with MIDI Learn."),24,160,287,68,Ink);
+                LineOfText(L.T("Usa i layer A e B, i LED in modalità MC e l’assegnazione rapida.",
+                    "Use layers A and B, MC lighting and hold-to-assign."),332,160,284,68,Ink);
+                LineOfText(L.T("Configurazione disponibile anche senza un dispositivo collegato.",
+                    "You can also configure your layout offline."),24,247,590,28,Dim,1);
+            }
+        }
+
         void OpenGuide() {
             if(inDialog)return;
+            if(profile.Custom) {
+                MessageBox.Show(this,L.T("F3   ·   Scegli la porta MIDI, disponi i controlli e avvia MIDI Learn.\n\nClic destro per assegnare app, gruppi e azioni. Premi Termina prova per attivare i comandi.\n\nUsa Pagina su e Pagina giù per cambiare vista. I controlli delle altre pagine restano attivi. F2 apre la diagnostica.",
+                    "F3   ·   Choose a MIDI port, arrange controls and start MIDI Learn.\n\nRight-click to assign apps, groups and actions. End MIDI test to enable actions.\n\nPage Up and Page Down switch views. Other pages stay active. F2 opens diagnostics."),"MiVol   /   Layout MIDI");
+                return;
+            }
+            bool customize=false;
             inDialog=true; ResetInput();
             try {
                 using(guide=new Guide(this)) {
                     guide.ShowDialog(this);
+                    customize=guide.Customize;
                     if(guide.Dismissed) { L.Guided=true; L.Save(); }
                 }
             } finally {
@@ -36,6 +70,7 @@ namespace MiVol {
                 if(midi.Port!=profile.Port)Reconnect(profile.Port);
                 ResetInput(); UpdateLevels(); Invalidate();
             }
+            if(customize)OpenLayout();
         }
         void Reconnect(string port) {
             midi.Reconnect(port); leds.Reset(); ResetInput();
@@ -100,12 +135,12 @@ namespace MiVol {
         }
 
         sealed class Guide:ToolWindow {
-            public bool Dismissed;
+            public bool Dismissed,Customize;
             int page,choice;
             string selected,last="";
             readonly Label[] steps=new Label[3];
             readonly Label title,instruction,status,signal,detail,card;
-            readonly Button previous,next,skip,language,retry,ledTest;
+            readonly Button layout,previous,next,skip,language,retry,ledTest;
             long stopAt;
             readonly ComboBox input,fader;
             string[] ports;
@@ -135,6 +170,7 @@ namespace MiVol {
                 skip=ActionButton("",28,396,136,delegate{Dismissed=true;Close();});
                 previous=ActionButton("",324,396,126,delegate{page--;Render();});
                 next=ActionButton("",462,396,166,Next,true);
+                layout=ActionButton("",171,396,145,delegate {Customize=true;Close();});
                 AcceptButton=next;
                 pulse.Tick+=delegate{RefreshLive();}; Render();pulse.Start();
             }
@@ -168,6 +204,8 @@ namespace MiVol {
                 previous.Visible=page>0;previous.Text=L.T("Indietro","Back");
                 next.Text=page==2?L.T("Salva e chiudi","Save and close"):L.T("Avanti   →","Next   →");
                 retry.Text=L.T("Ricollega","Reconnect");
+                layout.Visible=page==0;
+                layout.Text=L.T("Altro controller","Other controller");
                 input.Visible=retry.Visible=page==0; fader.Visible=page==1;
                 input.AccessibleName=L.T("Ingresso MIDI","MIDI input");
                 fader.AccessibleName=L.T("Fader dei layer A e B","Fader on layers A and B");
@@ -207,7 +245,7 @@ namespace MiVol {
                     signal.Text=last==""?L.T("In attesa di un segnale MIDI…","Waiting for a MIDI event…"):L.T("Ricevuto    /    ","Received    /    ")+last;
                     detail.Text=!m.Online?L.T("Scegli un ingresso o chiudi le altre app MIDI e riprova. Puoi proseguire anche senza controller.","Select an input or close other MIDI apps and retry. You can continue offline."):
                         Midi.IsMini(m.Status)?L.T("Per anelli e tasti illuminati usa la modalità MC. MiVol riconosce la modalità al primo movimento.","Use MC mode for ring and button lights. MiVol detects the mode when you move a control."):
-                        L.T("Con altri controller usa Modifica e poi MIDI Learn per collegare ogni controllo.","For other controllers use Edit and MIDI Learn to assign each control.");
+                        L.T("Scegli «Altro controller» per creare un layout e collegare i controlli in sequenza.","Choose Other controller to build a layout and link controls in order.");
                 } else if(page==1) {
                     status.ForeColor=a.FixedVolume || a.MasterName==""?Amber:Mint;
                     status.Text=desk.first?L.T("Ricerca uscita…","Checking output…"):a.MasterName==""?L.T("Nessuna uscita audio","No output device"):
