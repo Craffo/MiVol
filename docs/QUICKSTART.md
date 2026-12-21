@@ -2,11 +2,19 @@
 
 MiVol is a Windows MIDI mixer with per-app volume, mute, keyboard shortcuts and programmable X-TOUCH MINI LEDs. Windows 10 or 11 x64 and .NET Framework 4.8 are required. Switch between English and Italian with the **EN / IT** button.
 
-## Beta 6 · Test your controller
+## 0.7.1 Preview 1 · Test your controller
 
-Lower the hardware volume and exit other versions from the tray. This unsigned tester build uses `%LOCALAPPDATA%\MiVol-Beta6` separately from Beta 5 and the layout previews. Back up your previous folder. To reuse a personal profile, export it from the previous build and import it in Settings. Keep the audio recovery files separate. Beta 5 cannot read custom layouts. Enable Windows startup for only one version.
+Lower the hardware volume and exit other versions from the tray. This unsigned tester build uses `%LOCALAPPDATA%\MiVol-Preview` separately from Beta 6 and the layout previews. Back up your previous folder. To reuse a personal profile, export it from the previous build and import it in Settings. Keep the audio recovery files separate. Beta 5 cannot read custom layouts. Enable Windows startup for only one version.
 
 **Quick hardware check** · Run **Prova MIDI.cmd** with MiVol closed. Confirm the orange **End test** button is visible. Press **F3**, select the correct port, check the suggested model and choose **Save and test**. Press **F2**, move one fader or knob and press and release a button. If you have only pads, try opposite corners. No app assignment is needed. [Report the result](https://github.com/Craffo/MiVol/issues/new?template=beta6.md), including the exact port, mode and any mismatched MIDI addresses. Stay in test mode for this check.
+
+## Reconnect and diagnostics
+
+Disconnecting an input or suspending Windows cancels pending gestures. With a single matching port, MiVol retries automatically. If two ports share a name or multiple Minis match automatic mode, pick an unambiguous port or leave only the intended controller connected. Check the name in F2 and choose **Reconnect**. MIDI output to duplicate LED port names is disabled.
+
+**F2 → Report** previews up to 64 recorded events, oldest first. Click **Copy text** only to copy the preview to the Windows clipboard. It omits application names, shortcuts, local labels and device names. Review the MIDI notes before sharing them. **Clear** removes recorded events. Session and queue statistics cover the current app run.
+
+If the MIDI queue fills, MiVol discards the burst and switches to MIDI test. Stop the incoming stream, check F2 and release any held buttons. Use **End test** when you are ready to resume. Real hardware disconnect and sleep tests are still needed.
 
 ## Customize your mixer
 
@@ -67,6 +75,6 @@ Choose **Volume overlay** in Settings or in the tray menu. Enable it and choose 
 
 Open **Lights and effects**. Choose an animation, preview it on screen, then use **Test on X-TOUCH** to test the hardware. **After (s)** counts from controller input. **Rest after (s)** sets the time spent animating before the free LEDs go dark. Zero keeps the effect running. Mouse and keyboard activity do not restart the timer. **LED editor** lets you design individual frames.
 
-**Background** and the window close button keep the mixer running. Reopen from the tray or launch MiVol again. In Settings, **Start in the background with Windows** is optional. Disable it before moving or deleting the executable. Exit via **Exit MiVol**. Profiles live in `%LOCALAPPDATA%\MiVol-Beta6`. Export a backup before upgrading. Inspect any imported shortcuts before leaving monitor mode.
+**Background** and the window close button keep the mixer running. Reopen from the tray or launch MiVol again. In Settings, **Start in the background with Windows** is optional. Disable it before moving or deleting the executable. Exit via **Exit MiVol**. Profiles live in `%LOCALAPPDATA%\MiVol-Preview`. Export a backup before upgrading. Inspect any imported shortcuts before leaving monitor mode.
 
 [Italian manual](https://github.com/Craffo/MiVol#guida-italiana) · [Report a problem](https://github.com/Craffo/MiVol/issues/new/choose)

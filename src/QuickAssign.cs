@@ -87,13 +87,15 @@ namespace MiVol {
                 L.T("Controllo invariato","Mapping unchanged"),true);
             return turn;
         }
+        uint holdSession;
         void StartHold(int slot,string key) {
+            holdSession=midi.Inbox.State.Session;
             holdSlot=slot;holdKey=key;holdPid=activeProcess();holdStart=uptime.ElapsedMilliseconds;
             holdTimer.Interval=HoldMs;holdTimer.Start();
             if(inspector!=null)inspector.Result=L.T("Rilascia per mute, tieni premuto per assegnare.","Release to mute, hold to assign.");
         }
         bool HoldValid() {
-            return holdSlot>=0 && !monitor && !editing && !inDialog && !quit && midi.Online &&
+            return holdSlot>=0 && holdSession==midi.Inbox.State.Session && !monitor && !editing && !inDialog && !quit && midi.Online &&
                 Midi.IsMini(midi.Status) && holdSlot/33==layer && L.QuickAssign;
         }
         void PreviewHold() {

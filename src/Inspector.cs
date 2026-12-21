@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
+using System.Text;
 using System.Windows.Forms;
 
 namespace MiVol {
@@ -17,6 +18,7 @@ namespace MiVol {
 
         void SetMonitor(bool enabled) {
             if(monitor && !enabled && !profile.Bindings.Any(b=>b.Target=="softmaster"))audio.Software.Restore(audio.Channels);
+            midi.Inbox.DiscardPending();
             monitor=enabled;editing=false;drag=-1;Capture=false;ResetInput();
             Say(monitor?L.T("Prova MIDI   ·   Muovi o premi un controllo.","MIDI test   ·   Move or press a control."):
                 L.T("Prova terminata   ·   Mixer e scorciatoie attivi.","Test ended   ·   Mixer and shortcuts active."));
@@ -42,22 +44,24 @@ namespace MiVol {
             public string Result;
             public const int Limit=64;
             sealed class Entry {
-                public string Time,Input,Route,Outcome,ShortInput,ShortRoute;
+                public string Time,Input,Route,Outcome,ShortInput,ShortRoute,Signal;
+                public uint Session;
                 public bool Release,Warning;
                 public override string ToString() {return Time+"    "+Input+"    "+Route+"    "+Outcome;}
             }
             readonly Queue<Entry> pending=new Queue<Entry>(Limit);
-            readonly Label info,mode,summary,description;
+            readonly Label info,mode,summary,description,transport;
             readonly Button pause,test;
             readonly ListBox history;
             int total;
             Entry latest;
-            public Inspector(Desk d):base(d,778,520,100) {
+            public Inspector(Desk d):base(d,778,559,100) {
                 Text="MiVol   /   "+L.T("Diagnostica","Diagnostics");
-                LineOfText(L.T("Diagnostica MIDI","MIDI diagnostics"),23,16,363,40,Ink,2);
+                LineOfText(L.T("Diagnostica MIDI","MIDI diagnostics"),23,16,240,40,Ink,2);
+                ActionButton(L.T("Resoconto","Report"),277,19,128,ShowReport);
                 pause=ActionButton("",414,19,116,delegate{Paused=!Paused;RefreshLive();});
                 ActionButton(L.T("Pulisci","Clear"),539,19,90,Clear);
-                ActionButton(L.T("Ricollega","Reconnect"),638,19,116,delegate{d.Reconnect(d.ActivePort);});
+                ActionButton(L.T("Ricollega","Reconnect"),638,19,116,delegate{d.Reconnect(d.ActivePort,true);});
                 info=LineOfText("",23,64,730,26,Dim,1);
                 mode=LineOfText("",23,98,546,28,Mint,1);
                 test=ActionButton("",580,94,174,delegate{d.SetMonitor(!d.monitor);RefreshLive();});
@@ -83,9 +87,10 @@ namespace MiVol {
                     Cell(e,entry.Outcome,428,275,entry.Release?Dim:entry.Warning?Amber:Mint);
                 };
                 history.SelectedIndexChanged+=delegate{if(history.SelectedItem!=null)Detail((Entry)history.SelectedItem);};
+                transport=LineOfText("",23,456,730,31,Dim,1);
                 LineOfText(L.T("64 eventi in memoria. «Inviato» conferma l’invio, non l’esecuzione nell’app.",
-                    "64 events in memory. Sent means dispatched. The app may still ignore it."),23,467,603,36,Dim,1);
-                ActionButton(L.T("Chiudi","Close"),638,467,116,Close);
+                    "64 events in memory. Sent means dispatched. The app may still ignore it."),23,505,603,36,Dim,1);
+                ActionButton(L.T("Chiudi","Close"),638,505,116,Close);
                 pulse.Tick+=delegate {RefreshLive();}; Clear();pulse.Start();
             }
             void Cell(DrawItemEventArgs e,string text,int x,int w,Color color) {
@@ -105,7 +110,7 @@ namespace MiVol {
             public void Unsupported(int data) {
                 var address=(data&255).ToString("X2")+" "+((data>>8)&127).ToString("X2");
                 if((data&0xf0)!=0xc0 && (data&0xf0)!=0xd0)address+=" "+((data>>16)&127).ToString("X2");
-                Add(new Entry{Input=address,ShortInput=address,Route="—",ShortRoute="—",Warning=true,
+                Add(new Entry{Input=address,ShortInput=address,Signal="ignored",Route="—",ShortRoute="—",Warning=true,
                     Outcome=desk.profile.Custom?L.T("Usa Note, CC o Pitch Bend.","Use Note, CC or Pitch Bend."):L.T("Messaggio MIDI ignorato. Usa Note o CC.","MIDI message ignored. Use Note or CC.")});
             }
             public void Record(Packet p) {
@@ -134,13 +139,40 @@ namespace MiVol {
                 string address=p.Physical==null?p.Input:p.Physical+(p.Input==null?"":" → "+p.Input);
                 string value=p.Step.HasValue?p.Step.Value.ToString("+0;-0;0"):p.Value.ToString();
                 Add(new Entry{Input=address+"  ["+value+"]",
+                    Signal=(p.Bank.HasValue?"layer":b==null?"unmapped":d.profile.Dial(index)?"continuous":"button")+
+                        (release?" up":p.Press && (p.Bank.HasValue || (index>=0 && !d.profile.Dial(index)))?" down":""),
                     ShortInput=(p.Physical??p.Input)+" ["+value+"]",ShortRoute=route.Split('·')[0],
                     Route=route,Outcome=result,Release=release && Result==null,Warning=warning});
             }
             void Add(Entry item) {
+                item.Session=desk.midi.Inbox.State.Session;
                 item.Time=DateTime.Now.ToString("HH:mm:ss.fff");
                 if(pending.Count==Limit)pending.Dequeue();
                 pending.Enqueue(item);total++;
+            }
+            // Construct from a fixed set of fields. Route, Outcome and device names
+            // can include local apps, key combinations and personal labels.
+            internal string ReportText() {
+                RefreshLive();
+                var stats=desk.midi.Inbox.State;
+                var text=new StringBuilder();
+                text.AppendLine("MiVol "+Application.ProductVersion+" | MIDI diagnostics");
+                text.AppendLine((desk.midi.Online?"Online":"Offline")+" | "+
+                    (desk.profile.Custom?"Custom layout":"X-TOUCH MINI layout")+" | "+
+                    (desk.monitor?"MIDI test":"Mixer")+(desk.midi.NeedsConfirmation?" | Ambiguous input":""));
+                text.AppendLine("Session "+stats.Session+" | Queue "+stats.Pending+" | Peak "+stats.Peak+
+                    " | Stale "+stats.Stale+" | Cancelled "+stats.Cancelled+" | Overflows "+stats.Overruns);
+                text.AppendLine();
+                text.AppendLine("Recent events (oldest first)");
+                for(int i=history.Items.Count-1;i>=0;i--) {
+                    var item=(Entry)history.Items[i];
+                    text.AppendLine("#"+item.Session+"  "+item.ShortInput+"  "+item.Signal);
+                }
+                if(history.Items.Count==0)text.AppendLine("No events recorded.");
+                return text.ToString();
+            }
+            void ShowReport() {
+                using(var window=new ReportWindow(desk,ReportText()))window.ShowDialog(this);
             }
             void Detail(Entry item) {
                 summary.Text=item.Time+"     "+item.Input+"     "+item.Route;
@@ -149,8 +181,15 @@ namespace MiVol {
             }
             public void RefreshLive() {
                 var d=desk;
+                var stats=d.midi.Inbox.State;
+                transport.ForeColor=stats.Overruns!=0 || d.midi.NeedsConfirmation?Amber:Dim;
+                transport.Text=d.midi.NeedsConfirmation?L.T("Lascia collegato solo il controller desiderato, verifica la porta e premi Ricollega.","Keep only the intended controller connected, verify the input, then press Reconnect."):
+                    L.T("Sessione ","Session ")+stats.Session+
+                    L.T("    /    Coda ","    /    Queue ")+stats.Pending+" · "+L.T("picco ","peak ")+stats.Peak+
+                    L.T("    /    Scartati ","    /    Discarded ")+(stats.Cancelled+stats.Stale)+
+                    L.T("    /    Saturazioni ","    /    Overflows ")+stats.Overruns;
                 info.Text=d.midi.Status+(d.profile.Custom?"   ·   MIDI":(d.mackie?"   ·   MC":d.standard?"   ·   Standard":"")+"      /      LED   "+d.ledCaption)+
-                    "      /      "+(d.audio.FixedVolume?L.T("Volume fisso","Fixed volume"):d.audio.MasterName);
+                    (d.audio.FixedVolume?"      /      "+L.T("Volume fisso","Fixed volume"):String.IsNullOrEmpty(d.audio.MasterName)?"":"      /      "+d.audio.MasterName);
                 pause.Text=Paused?L.T("Riprendi","Resume"):L.T("Pausa","Pause");
                 test.Text=d.monitor?L.T("Termina prova","End MIDI test"):L.T("Prova MIDI","MIDI test");
                 mode.ForeColor=d.monitor||Paused?Amber:Mint;
@@ -165,6 +204,28 @@ namespace MiVol {
                     history.Items.Insert(0,item);
                 }
                 history.ClearSelected(); history.TopIndex=0;history.EndUpdate();Detail(latest);
+            }
+        }
+
+        sealed class ReportWindow:ToolWindow {
+            internal ReportWindow(Desk owner,string report):base(owner,702,478,500) {
+                Text="MiVol   /   "+L.T("Resoconto MIDI","MIDI report");
+                LineOfText(L.T("Resoconto MIDI","MIDI report"),24,12,655,44,Ink,2);
+                LineOfText(L.T("Fino a 64 eventi. Controlla i valori prima di condividerli. App, scorciatoie e nomi delle porte restano fuori dal testo.",
+                    "Up to 64 events. Review the values before sharing. Apps, shortcuts and port names are omitted."),24,58,655,54,Dim);
+                var body=Put(new TextBox{ReadOnly=true,Multiline=true,BackColor=Panel,ForeColor=Ink,
+                    ScrollBars=ScrollBars.Vertical,Text=report,AccessibleName=Text,BorderStyle=BorderStyle.FixedSingle},24,120,654,278);
+                var state=LineOfText(L.T("Nessun invio automatico","Nothing is sent automatically"),24,412,310,46,Dim,1);
+                ActiveControl=ActionButton(L.T("Chiudi","Close"),344,417,123,Close);
+                ActionButton(L.T("Copia testo","Copy text"),478,417,200,delegate {
+                    try {
+                        Clipboard.SetText(body.Text);
+                        state.ForeColor=Mint;state.Text=L.T("Copiato negli appunti","Copied to clipboard");
+                    } catch(System.Runtime.InteropServices.ExternalException) {
+                        body.Focus();body.SelectAll();state.ForeColor=Amber;
+                        state.Text=L.T("Appunti occupati. Riprova con Ctrl+C.","Clipboard busy. Try Ctrl+C.");
+                    }
+                },true);
             }
         }
     }

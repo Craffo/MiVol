@@ -4,9 +4,13 @@
 
 **Assign an app without opening the mixer on X-TOUCH MINI** · Focus an app and hold a knob for one second. Release to assign it or turn while holding to cancel. A short tap toggles mute on release. Undo the last assignment from the tray menu.
 
-[**Download Beta 6 for Windows x64**](https://github.com/Craffo/MiVol/releases/download/v0.7.0-beta.6/MiVol-0.7.0-beta.6-win-x64.zip) · [Release notes and SHA-256](https://github.com/Craffo/MiVol/releases/tag/v0.7.0-beta.6) · [Quick start](docs/QUICKSTART.md) · [Report your controller](https://github.com/Craffo/MiVol/issues/new?template=beta6.md)
+[**Download Beta 6 for Windows x64**](https://github.com/Craffo/MiVol/releases/download/v0.7.0-beta.6/MiVol-0.7.0-beta.6-win-x64.zip) · [Release notes and SHA-256](https://github.com/Craffo/MiVol/releases/tag/v0.7.0-beta.6) · [Quick start](https://github.com/Craffo/MiVol/blob/v0.7.0-beta.6/docs/QUICKSTART.md) · [Report your controller](https://github.com/Craffo/MiVol/issues/new?template=beta6.md)
 
 Windows 10 or 11 x64 · .NET Framework 4.8 · MIT · unsigned pre-release · no installer or telemetry
+
+## Development build · 0.7.1 Preview 1
+
+This branch adds USB session tracking, bounded MIDI delivery and **F2 → Report**. The preview uses its own settings folder, `%LOCALAPPDATA%\MiVol-Preview`. [Development notes and hardware checks](docs/MIDI-RECOVERY.md). The public Beta 6 download above remains available.
 
 ## Beta 6 · Does your controller work?
 
@@ -239,7 +243,7 @@ Il primo comando compila `bin\MiVol.exe` e verifica mappe, messaggi, aggancio, c
 
 Il codice usa WinForms e GDI+ per la superficie, WinMM per l’ingresso MIDI, Core Audio per dispositivi e sessioni e SendInput per le scorciatoie. Il rilevamento MIDI e la scansione audio avvengono in background. Quando la finestra è nascosta e il controller è scollegato, la scansione audio periodica si ferma.
 
-La compilazione locale crea il pacchetto `0.7.0-beta.6` tramite `.\package.ps1`. I [banchi del master](tests/bench/README.md) sono facoltativi e usano sessioni simulate. Non fanno parte dell’eseguibile. Consulta le [misure locali e i limiti delle prove](docs/R01.md).
+La compilazione locale crea il pacchetto `0.7.1-preview.1` tramite `.\package.ps1`. I [banchi del master](tests/bench/README.md) sono facoltativi e usano sessioni simulate. Non fanno parte dell’eseguibile. Consulta le [misure locali e i limiti delle prove](docs/R01.md).
 
 [Licenza MIT](LICENSE) · [Roadmap](docs/ROADMAP.md) · [Contribuire](CONTRIBUTING.md)
 

@@ -1,9 +1,9 @@
 MiVol  |  Windows 10 e 11 x64  |  .NET Framework 4.8
 
-Beta 6 per tester. Abbassa il volume fisico e chiudi le altre versioni
+MiVol 0.7.1 Preview 1. Abbassa il volume fisico e chiudi le altre versioni
 dal menu accanto all’orologio. Restano da verificare dieci cambi tra due
-uscite audio fisiche. Questa beta usa %LOCALAPPDATA%\MiVol-Beta6, separata
-dalla Beta 5 e dalle anteprime. Conserva una copia della vecchia cartella.
+uscite audio fisiche. La preview usa %LOCALAPPDATA%\MiVol-Preview,
+separata dalla Beta 6 e dalle anteprime dei layout. Conserva una copia della vecchia cartella.
 Per riusare i tuoi abbinamenti esporta il profilo dalla versione precedente
 e importalo dalle impostazioni. Mantieni separati i file di recupero audio.
 La Beta 5 non legge i nuovi layout. Attiva l’avvio con Windows su una sola versione.
@@ -15,6 +15,23 @@ Premi F2, muovi un fader o una manopola e premi e rilascia un tasto.
 Se hai solo pad, provane due agli angoli opposti. Non serve assegnare app.
 Segnala modello, modalità, porta MIDI e risultato, anche se tutto funziona.
 https://github.com/Craffo/MiVol/issues/new?template=beta6.md
+
+RICONNESSIONE E DIAGNOSTICA
+Quando la porta si disconnette o il PC va in sospensione, MiVol annulla
+i gesti in corso. Se trova una sola corrispondenza, riprova in automatico.
+In caso di porte omonime lascia collegato solo il controller desiderato.
+Controlla la porta in F2 e premi Ricollega per confermare.
+
+F2 → Resoconto mostra gli ultimi 64 eventi registrati, in ordine cronologico.
+Il testo è in inglese per le segnalazioni e omette nomi delle porte, app,
+etichette personali e scorciatoie. Copia testo lo mette negli appunti.
+Controlla i valori MIDI prima di condividerli. Pulisci cancella la cronologia.
+I contatori restano disponibili fino alla chiusura del programma.
+
+Se la coda si riempie, MiVol scarta gli eventi in attesa ed entra in Prova MIDI.
+Ferma il flusso di messaggi, rilascia i pulsanti e controlla i segnali con F2.
+Premi Termina prova solo quando vuoi riattivare le azioni.
+Resta da verificare la riconnessione USB e la sospensione su hardware reale.
 
 LIBRERIA CONTROLLER
 Con F3 e Libreria trovi i modelli inclusi e quelli importati. Il nome della
@@ -52,7 +69,7 @@ Una porta MIDI alla volta. Fader e manopole accettano CC e Pitch Bend a 7 bit.
 I tasti accettano Note o CC momentanei con rilascio a zero. Stream Deck richiede
 un ingresso MIDI esterno. Layer, LED e pressione lunga sono specifici del Mini.
 
-Estrai tutti i file in una cartella stabile. La beta non è firmata digitalmente.
+Estrai tutti i file in una cartella stabile. La preview non è firmata digitalmente.
 F1 apre la guida. F3 apre la disposizione dei controlli.
 F2 mostra gli ultimi 64 eventi MIDI. Pausa ferma solo il registro.
 Con IT / EN cambi la lingua. Tab seleziona, Invio modifica, Spazio silenzia

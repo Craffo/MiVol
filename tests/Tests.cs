@@ -250,7 +250,7 @@ namespace MiVol {
                     OutputChangeTests.Run(true);
                     return 0;
                 }
-                Logic(); LightTests(); SequenceTests(); InterfaceLogic(); LayoutLogic(); LibraryLogic(); QuickLogic();
+                Logic(); LightTests(); SequenceTests(); InterfaceLogic(); LayoutLogic(); LibraryLogic(); QuickLogic(); MidiSessionTests();
                 OutputChangeTests.Run(false);
                 OutputChangeTests.Recovery();
                 Compatibility(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"..","tests","fixtures","v1"));
@@ -410,6 +410,7 @@ namespace MiVol {
         }
         static void DesktopTest() {
             Application.EnableVisualStyles();
+            MidiSessionDesktop();
             using(var d=new Desk(true))
             using(var clock=new System.Windows.Forms.Timer {Interval=100}) {
                 // Keep this test isolated from physical MIDI hardware.

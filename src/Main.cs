@@ -12,8 +12,8 @@ using System.Reflection;
 [assembly: AssemblyTitle("MiVol")]
 // Direct csc builds otherwise inherit the legacy .NET 4.0 networking defaults.
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
-[assembly: AssemblyVersion("0.7.0.0")]
-[assembly: AssemblyInformationalVersion("0.7.0-beta.6")]
+[assembly: AssemblyVersion("0.7.1.0")]
+[assembly: AssemblyInformationalVersion("0.7.1-preview.1")]
 
 namespace MiVol {
     static class Program {
@@ -85,14 +85,23 @@ namespace MiVol {
         string notice="", connection="";
         DateTime until, flashEnd, nextScan;
         Editor editor;
-        bool inDialog;
+        bool dialogOpen;
+        bool inDialog {
+            get {return dialogOpen;}
+            set {
+                if(value==dialogOpen)return;
+                dialogOpen=value;
+                if(midi!=null)midi.Inbox.DiscardPending();
+            }
+        }
         bool monitor, mackie, preferMC;
         public void ScheduleWelcome(bool allowed) { welcome=allowed && !profile.Custom && !L.Guided && !monitor; }
         public void AssumeMC() { if(profile.Custom)return; preferMC=mackie=true; }
         void PortChanged(bool online,string name) {
             wasOnline=online; connection=name;
-            if(!online) { mackie=false; standard=false; }
-            else if(preferMC && Midi.IsMini(name) && !standard) mackie=true;
+            standard=false;
+            mackie=online && preferMC && !profile.Custom && Midi.IsMini(name);
+            flash=-1;
             ResetInput(); Invalidate();
         }
         readonly LedOutput leds=new LedOutput();
@@ -189,7 +198,8 @@ namespace MiVol {
             }
             profile=profile??Profile.Factory(false);
             if(profile.Custom)LoadSurface();
-            midi=new Midi(data=>Post(()=>Receive(data)));
+            midi=new Midi(WakeMidi);
+            deliverMidi=DeliverMidi;quarantineMidi=QuarantineMidi;
             holdTimer.Tick+=delegate {PreviewHold();};
             repaint.Tick+=delegate { repaint.Stop(); UpdateLevels(); };
             timer.Tick+=delegate { Tick(); };
@@ -205,13 +215,21 @@ namespace MiVol {
         void CreateHandleIfNeeded() { if (!IsHandleCreated) CreateHandle(); }
         protected override void OnHandleCreated(EventArgs e) {
             base.OnHandleCreated(e);
+            System.Threading.Interlocked.Exchange(ref midiWindow,Handle);
+            if(midi!=null)midi.Inbox.RetryNotification(true);
             int dark=1; DwmSetWindowAttribute(Handle,20,ref dark,4);
         }
         [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h,int a,ref int v,int len);
         protected override void WndProc(ref Message m) {
+            if(m.Msg==MidiReady) { if(!quit && midi!=null)midi.Inbox.Drain(deliverMidi,quarantineMidi);return; }
+            if(m.Msg==0x218 && midi!=null && !quit) {
+                int power=m.WParam.ToInt32();
+                if(power==4)PowerChange(true);
+                if(power==18 || power==7)PowerChange(false);
+            }
             if(m.Msg==0x8101) { Restore(); return; }
-            if(m.Msg==0x219 && midi!=null && m.WParam.ToInt32()==7) {
-                Reconnect(guide==null && layoutEditor==null?ActivePort:midi.Port); nextScan=DateTime.MinValue;
+            if(m.Msg==0x219 && !quit && midi!=null && m.WParam.ToInt32()==7) {
+                Reconnect(guide==null && layoutEditor==null?ActivePort:midi.Port,false); nextScan=DateTime.MinValue;
             }
             base.WndProc(ref m);
         }
@@ -233,7 +251,7 @@ namespace MiVol {
             menu.Items.Add(L.T("Indicatore volume","Volume overlay"),null,delegate { if(!inDialog)OpenOverlay(null); });
             var sequences=menu.Items.Add(L.T("Editor LED","LED editor"),null,delegate { if(!inDialog) { Restore(); OpenSequences(); } });
             var effects=menu.Items.Add(L.T("Luci ed effetti","Lights and effects"),null,delegate { if(!inDialog) { Restore(); OpenLights(); } });
-            menu.Items.Add(L.T("Ricollega MIDI","Reconnect MIDI"),null,delegate { if(!inDialog)Reconnect(ActivePort); });
+            menu.Items.Add(L.T("Ricollega MIDI","Reconnect MIDI"),null,delegate { if(!inDialog)Reconnect(ActivePort,true); });
             menu.Items.Add(new ToolStripSeparator());
             var startup=new ToolStripMenuItem(L.T("Avvia con Windows","Start with Windows"));
             menu.Items.Add(startup);
@@ -365,10 +383,8 @@ namespace MiVol {
         void Tick() {
             SuggestController();
             timer.Interval=!profile.Custom && midi.Online && profile.Lights.Enabled ? 250 : Visible ? 400 : 1250;
-            if (wasOnline!=midi.Online || connection!=midi.Status) {
-                PortChanged(midi.Online,midi.Status);
-                trayIcon.Text="MiVol · "+connection.Substring(0,Math.Min(45,connection.Length));
-            }
+            CheckConnection();
+            midi.Inbox.RetryNotification();
             if ((first || DateTime.UtcNow>=nextScan) && (Visible || midi.Online || audio.Software.Gain<1) && drag<0) Scan();
             if(!profile.Custom && midi.Online && profile.Lights.Enabled && !pollingRules && profile.Lights.Rules.Count>0 && uptime.ElapsedMilliseconds>=nextRules) {
                 nextRules=uptime.ElapsedMilliseconds+1200;
@@ -546,7 +562,7 @@ namespace MiVol {
                         return;
                     }
                     if (slot<0) {
-                        if(editor.Loaded || midi.Port!=ActivePort) { midi.Reconnect(ActivePort); leds.Reset(); }
+                        if(editor.Loaded || midi.Port!=ActivePort) Reconnect(ActivePort);
                         triggers=new Triggers(); nextRules=0; rule=-1;
                         if(editor.Loaded) { monitor=true; LoadSurface(); }
                     }

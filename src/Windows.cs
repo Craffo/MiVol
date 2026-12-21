@@ -7,7 +7,13 @@ using System.Windows.Forms;
 using Microsoft.Win32;
 
 namespace MiVol {
-    class Midi : IDisposable {
+    interface IMidiInput {
+        string[] Devices();
+        int Open(int index,string expected,uint token);
+        int Start();
+        void Close();
+    }
+    sealed class WinMidiInput:IMidiInput {
         [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Unicode)]
         struct Caps {
             public ushort mid, pid;
@@ -24,62 +30,156 @@ namespace MiVol {
         [DllImport("winmm.dll")] static extern int midiInReset(IntPtr handle);
         [DllImport("winmm.dll")] static extern int midiInClose(IntPtr handle);
         readonly Callback receive;
-        readonly AutoResetEvent signal = new AutoResetEvent(false);
+        IntPtr handle;
+        internal WinMidiInput(MidiInbox inbox) {
+            receive=delegate(IntPtr h,int msg,UIntPtr token,UIntPtr data,UIntPtr time) {
+                if(msg!=0x3c3)return;
+                int value=(int)data.ToUInt64();
+                // Clock and active sensing have no action or diagnostic route.
+                if((value&0xf0)!=0xf0)inbox.Push(token.ToUInt32(),value);
+            };
+        }
+        public string[] Devices() {
+            var names=new string[midiInGetNumDevs()];
+            for(int i=0;i<names.Length;i++) {
+                Caps caps;
+                if(midiInGetDevCapsW((UIntPtr)(uint)i,out caps,Marshal.SizeOf(typeof(Caps)))==0)names[i]=caps.name;
+            }
+            return names;
+        }
+        public int Open(int index,string expected,uint token) {
+            int error=midiInOpen(out handle,index,receive,(UIntPtr)token,0x30000);
+            if(error!=0) {handle=IntPtr.Zero;return error;}
+            // USB indices can change between enumeration and open. Check the actual handle.
+            Caps caps;
+            error=midiInGetDevCapsW((UIntPtr)(ulong)handle.ToInt64(),out caps,Marshal.SizeOf(typeof(Caps)));
+            if(error!=0 || caps.name!=expected) {Close();return error!=0?error:2;}
+            return 0;
+        }
+        public int Start() {return midiInStart(handle);}
+        public void Close() {
+            if(handle==IntPtr.Zero)return;
+            midiInStop(handle);midiInReset(handle);midiInClose(handle);handle=IntPtr.Zero;
+        }
+    }
+
+    sealed class Midi : IDisposable {
+        readonly AutoResetEvent signal=new AutoResetEvent(false);
+        readonly object changes=new object();
         readonly Thread thread;
-        volatile bool stopping, reopen;
-        public volatile string Port = "";
-        public volatile string[] Ports = new string[0];
-        public volatile string Status = L.T("Ricerca MIDI…","Scanning MIDI…");
-        public volatile bool Online;
-        // A blank custom layout stays disconnected. Blank legacy ports auto-detect a Mini.
+        readonly IMidiInput input;
+        internal readonly MidiInbox Inbox;
+        volatile bool stopping,suspended;
+        int revision;
+        readonly HashSet<string> uncertain=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        public volatile string Port="";
+        public volatile string[] Ports=new string[0];
+        public volatile string Status=L.T("Ricerca MIDI…","Scanning MIDI…");
+        public volatile bool Online,NeedsConfirmation;
         public static string CustomPort(string name) {return name==""?"\0":name;}
         public static bool IsMini(string name) {
-            return name.ToUpperInvariant().Replace(" ","").Replace("-","").Contains("XTOUCHMINI");
+            return !String.IsNullOrEmpty(name) && name.ToUpperInvariant().Replace(" ","").Replace("-","").Contains("XTOUCHMINI");
         }
-        IntPtr handle;
-        public Midi(Action<int> callback) {
-            receive = delegate(IntPtr h, int msg, UIntPtr context, UIntPtr data, UIntPtr time) {
-                if (msg == 0x3C3 && !stopping) callback((int)data.ToUInt64());
-            };
-            thread = new Thread(Loop) { IsBackground = true, Name = "MIDI ports" };
+        internal const int Ambiguous=-2;
+        internal static int Resolve(string desired,string[] names) {
+            int index=-1;
+            for(int i=0;i<names.Length;i++) {
+                if(String.IsNullOrEmpty(names[i]))continue;
+                if(desired==""?!IsMini(names[i]):!String.Equals(desired,names[i],StringComparison.OrdinalIgnoreCase))continue;
+                if(index>=0)return Ambiguous;
+                index=i;
+            }
+            return index;
         }
-        public void Start(string port) { Port = port; thread.Start(); }
-        public void Reconnect(string port) { Port = port; reopen = true; signal.Set(); }
-        void Close() {
-            Online = false;
-            if (handle == IntPtr.Zero) return;
-            midiInStop(handle); midiInReset(handle); midiInClose(handle); handle = IntPtr.Zero;
+        public Midi(Func<bool> wake,IMidiInput driver=null) {
+            Inbox=new MidiInbox(wake);
+            input=driver??new WinMidiInput(Inbox);
+            thread=new Thread(Loop){IsBackground=true,Name="MIDI ports"};
+        }
+        public void Start(string port) {Port=port;thread.Start();}
+        void Invalidate() {Online=false;Inbox.EndSession();}
+        public void Reconnect(string port,bool explicitChoice=true) {
+            lock(changes) {
+                if(stopping)return;
+                if(explicitChoice)uncertain.Remove(port);
+                NeedsConfirmation=uncertain.Contains(port);
+                Port=port;revision++;Invalidate();signal.Set();
+            }
+        }
+        public void Suspend(bool value) {
+            lock(changes) {
+                if(stopping || value==suspended)return;
+                suspended=value;revision++;Invalidate();
+                Status=value?L.T("MIDI sospeso","MIDI suspended"):L.T("Ricerca MIDI…","Scanning MIDI…");
+                signal.Set();
+            }
+        }
+        // Run only on the owning worker. Neither Open nor Close holds the
+        // changes lock. A newer connection request always invalidates this one.
+        internal void Poll() {
+            int ticket;string desired;bool paused;
+            lock(changes) {ticket=revision;desired=Port;paused=suspended || stopping;}
+            if(paused){input.Close();return;}
+            var names=input.Devices();
+            int index=Resolve(desired,names);
+            string match=index>=0?names[index]:null;
+            lock(changes) {
+                if(ticket!=revision)return;
+                Ports=names.Where(n=>!String.IsNullOrEmpty(n)).ToArray();
+                if(Online && Status==match)return;
+                Invalidate();
+                // Once two devices have matched we cannot tell which survived.
+                // Neither a USB broadcast nor a resume is explicit confirmation.
+                if(index==Ambiguous) {
+                    uncertain.Add(desired);NeedsConfirmation=true;
+                }
+                if(index>=0 && NeedsConfirmation) {
+                    index=-1;
+                    Status=L.T("Conferma con F2 → Ricollega","Confirm with F2 → Reconnect");
+                }
+                else if(index<0)Status=index==Ambiguous?L.T("Più porte MIDI compatibili","Multiple matching MIDI ports"):
+                    Ports.Length==0?L.T("Nessun ingresso MIDI","No MIDI inputs"):
+                    desired!="" && desired!="\0"?L.T("In attesa di ","Waiting for ")+desired:L.T("Seleziona ingresso MIDI","Select MIDI input");
+            }
+            input.Close();
+            if(index<0)return;
+            uint token;
+            lock(changes) {
+                if(ticket!=revision)return;
+                token=Inbox.StartSession();
+            }
+            int result=input.Open(index,match,token);
+            bool start;
+            lock(changes) {
+                start=ticket==revision && result==0;
+                if(start){Status=match;Online=true;}
+            }
+            if(start)result=input.Start();
+            lock(changes) {
+                if(ticket==revision) {
+                    if(result==0)return;
+                    Invalidate();
+                    Status=L.T("MIDI non disponibile (","MIDI unavailable (")+result+")";
+                }
+            }
+            input.Close();
         }
         void Loop() {
-            string active = null;
-            while (!stopping) {
-                string desired = Port;
-                int count = midiInGetNumDevs(), index = -1;
-                var ports = new List<string>();
-                string match = null;
-                for (int i=0; i<count; i++) {
-                    Caps caps;
-                    if (midiInGetDevCapsW((UIntPtr)(uint)i,out caps,Marshal.SizeOf(typeof(Caps)))!=0) continue;
-                    ports.Add(caps.name);
-                    if (index < 0 && (desired == "" ? IsMini(caps.name) : desired == caps.name)) {
-                        index=i; match=caps.name;
-                    }
+            try {
+                while(!stopping) {
+                    Poll();
+                    signal.WaitOne(suspended?Timeout.Infinite:Online?6000:2500);
                 }
-                Ports = ports.ToArray();
-                if (reopen || active != match) { reopen = false; Close(); }
-                active = match;
-                if (index<0) Status = count==0 ? L.T("Nessun ingresso MIDI","No MIDI inputs") : L.T("Seleziona ingresso MIDI","Select MIDI input");
-                else if (handle==IntPtr.Zero) {
-                    int result = midiInOpen(out handle,index,receive,UIntPtr.Zero,0x30000);
-                    if (result==0) result=midiInStart(handle);
-                    if (result!=0) { Close(); Status=L.T("MIDI non disponibile (","MIDI unavailable (") + result + ")"; }
-                    else { Online = true; Status = match; }
-                }
-                signal.WaitOne(Online ? 6000 : 2500);
-            }
-            Close();
+            } finally {input.Close();}
         }
-        public void Dispose() { stopping=true; signal.Set(); if (thread.IsAlive) thread.Join(400); }
+        public void Dispose() {
+            lock(changes) {
+                if(stopping)return;
+                stopping=true;revision++;Invalidate();signal.Set();
+            }
+            if(!thread.IsAlive) {input.Close();signal.Dispose();}
+            else if(thread.Join(400))signal.Dispose();
+        }
     }
 
     static class Hotkey {
@@ -166,13 +266,13 @@ namespace MiVol {
         public static bool Enabled {
             get {
                 using(var k=Registry.CurrentUser.OpenSubKey(Run))
-                    return k!=null && string.Equals(k.GetValue("MiVol-Beta6") as string,
+                    return k!=null && string.Equals(k.GetValue("MiVol-Preview") as string,
                         Command(Application.ExecutablePath),StringComparison.OrdinalIgnoreCase);
             }
             set {
                 using (var k=Registry.CurrentUser.CreateSubKey(Run)) {
-                    if (value) k.SetValue("MiVol-Beta6",Command(Application.ExecutablePath),RegistryValueKind.String);
-                    else k.DeleteValue("MiVol-Beta6",false);
+                    if (value) k.SetValue("MiVol-Preview",Command(Application.ExecutablePath),RegistryValueKind.String);
+                    else k.DeleteValue("MiVol-Preview",false);
                 }
             }
         }

@@ -208,17 +208,26 @@ namespace MiVol {
         public void Reset() { if(stop)return; reopen=true; changed.Set(); }
         bool Open(string name) {
             if(!Midi.IsMini(name)) return false;
-            int count=midiOutGetNumDevs();
-            for(int i=0;i<count;i++) {
+            var names=new string[midiOutGetNumDevs()];
+            for(int i=0;i<names.Length;i++) {
                 Caps c;
-                if(midiOutGetDevCapsW((UIntPtr)(uint)i,out c,Marshal.SizeOf(typeof(Caps)))!=0 ||
-                    !String.Equals(name,c.name,StringComparison.OrdinalIgnoreCase)) continue;
-                int result=midiOutOpen(out handle,i,IntPtr.Zero,IntPtr.Zero,0);
-                if(result!=0) { handle=IntPtr.Zero; Status=L.T("Porta occupata · ","Port busy · ")+result; return false; }
-                for(int n=0;n<26;n++) sent[n]=-1;
-                Connected=true;Status=L.T("Collegati","Connected"); return true;
+                if(midiOutGetDevCapsW((UIntPtr)(uint)i,out c,Marshal.SizeOf(typeof(Caps)))==0)names[i]=c.name;
             }
-            Status=L.T("Uscita non trovata","Output missing"); return false;
+            int index=Midi.Resolve(name,names);
+            if(index<0) {
+                Status=index==Midi.Ambiguous?L.T("Uscite omonime","Duplicate outputs"):L.T("Uscita non trovata","Output missing");
+                return false;
+            }
+            int result=midiOutOpen(out handle,index,IntPtr.Zero,IntPtr.Zero,0);
+            if(result!=0) { handle=IntPtr.Zero; Status=L.T("Porta occupata · ","Port busy · ")+result; return false; }
+            Caps opened;
+            if(midiOutGetDevCapsW((UIntPtr)(ulong)handle.ToInt64(),out opened,Marshal.SizeOf(typeof(Caps)))!=0 ||
+                !String.Equals(name,opened.name,StringComparison.OrdinalIgnoreCase)) {
+                midiOutClose(handle);handle=IntPtr.Zero;
+                Status=L.T("Uscita cambiata","Output changed");return false;
+            }
+            for(int n=0;n<26;n++)sent[n]=-1;
+            Connected=true;Status=L.T("Collegati","Connected");return true;
         }
         void Close() {
             Connected=false;

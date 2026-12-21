@@ -36,7 +36,7 @@ namespace MiVol {
         public Lighting Lights=new Lighting();
         public string Port = "";
         public Binding[] Slots = new Binding[66];
-        internal static string DataDirectory=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"MiVol-Beta6");
+        internal static string DataDirectory=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"MiVol-Preview");
         public static string PathName {
             get { return Path.Combine(DataDirectory,"profile.json"); }
         }

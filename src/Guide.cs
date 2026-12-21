@@ -79,8 +79,8 @@ namespace MiVol {
             }
             if(customize)OpenLayout();
         }
-        void Reconnect(string port) {
-            midi.Reconnect(port); leds.Reset(); ResetInput();
+        void Reconnect(string port,bool explicitChoice=false) {
+            midi.Reconnect(port,explicitChoice); StopFeedback();ResetInput();
         }
         // Keep the entire saved mapping unless a specific replacement is selected.
         static void Configure(Profile p,string port,int choice) {
@@ -194,7 +194,7 @@ namespace MiVol {
                 };
                 return list;
             }
-            void Retry() { last="";desk.Reconnect(selected); }
+            void Retry() { last="";desk.Reconnect(selected,true); }
             public void Observe(Packet p) {
                 last=(p.Physical??p.Input)+"    /    "+(p.Step.HasValue?p.Step.Value.ToString("+0;-0;0"):p.Value+" / 127");
             }
@@ -250,7 +250,8 @@ namespace MiVol {
                     status.ForeColor=m.Online?Mint:Amber;
                     status.Text=m.Status+(m.Online?(desk.mackie?"    /    MC":desk.standard?"    /    Standard":""):"");
                     signal.Text=last==""?L.T("In attesa di un segnale MIDI…","Waiting for a MIDI event…"):L.T("Ricevuto    /    ","Received    /    ")+last;
-                    detail.Text=!m.Online?L.T("Scegli un ingresso o chiudi le altre app MIDI e riprova. Puoi proseguire anche senza controller.","Select an input or close other MIDI apps and retry. You can continue offline."):
+                    detail.Text=m.NeedsConfirmation?L.T("Scegli una porta univoca o lascia collegato solo il controller desiderato, poi premi Ricollega.",
+                        "Select a unique port or leave only the intended controller connected, then press Reconnect."):!m.Online?L.T("Scegli un ingresso o chiudi le altre app MIDI e riprova. Puoi proseguire anche senza controller.","Select an input or close other MIDI apps and retry. You can continue offline."):
                         Midi.IsMini(m.Status)?L.T("Per anelli e tasti illuminati usa la modalità MC. MiVol riconosce la modalità al primo movimento.","Use MC mode for ring and button lights. MiVol detects the mode when you move a control."):
                         L.T("Scegli «Altro controller» per creare un layout e collegare i controlli in sequenza.","Choose Other controller to build a layout and link controls in order.");
                 } else if(page==1) {
