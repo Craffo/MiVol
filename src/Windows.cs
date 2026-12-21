@@ -166,13 +166,13 @@ namespace MiVol {
         public static bool Enabled {
             get {
                 using(var k=Registry.CurrentUser.OpenSubKey(Run))
-                    return k!=null && string.Equals(k.GetValue("MiVol-LayoutPreview") as string,
+                    return k!=null && string.Equals(k.GetValue("MiVol-Beta6") as string,
                         Command(Application.ExecutablePath),StringComparison.OrdinalIgnoreCase);
             }
             set {
                 using (var k=Registry.CurrentUser.CreateSubKey(Run)) {
-                    if (value) k.SetValue("MiVol-LayoutPreview",Command(Application.ExecutablePath),RegistryValueKind.String);
-                    else k.DeleteValue("MiVol-LayoutPreview",false);
+                    if (value) k.SetValue("MiVol-Beta6",Command(Application.ExecutablePath),RegistryValueKind.String);
+                    else k.DeleteValue("MiVol-Beta6",false);
                 }
             }
         }

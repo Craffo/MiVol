@@ -2,7 +2,7 @@
 
 [Italiano](#contribuire-in-italiano) · [Community files](community) · [Report a device](https://github.com/Craffo/MiVol/issues/new?template=controller.md)
 
-Open **F3 → Library** in 0.7.0 Preview 2 or later. A new draft can pick the only matching profile. MiVol compares Windows MIDI input names with aliases, ignoring case, spacing, punctuation such as hyphens and numeric Windows prefixes. A match suggests a layout. It cannot determine the current firmware preset or MIDI channel. Check both with **F2** and **Save and test**. When several ports or variants match, choose manually. A saved layout takes priority.
+Open **F3 → Library** in Beta 6. A new draft can pick the only matching profile. MiVol compares Windows MIDI input names with aliases, ignoring case, spacing, punctuation such as hyphens and numeric Windows prefixes. A match suggests a layout. It cannot determine the current firmware preset or MIDI channel. Check both with **F2** and **Save and test**. When several ports or variants match, choose manually. A saved layout takes priority.
 
 | Built-in model | Required mode | Controls in this version | Verification |
 | --- | --- | --- | --- |

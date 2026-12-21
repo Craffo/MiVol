@@ -1,14 +1,20 @@
 MiVol  |  Windows 10 e 11 x64  |  .NET Framework 4.8
 
-Anteprima locale dei layout personalizzati. Chiudi MiVol dal menu dell’icona
-vicino all’orologio prima di avviare questa versione. Abbassa prima il volume
-fisico. Resta da provare il cambio ripetuto fra due uscite fisiche.
+Beta 6 per tester. Abbassa il volume fisico e chiudi le altre versioni
+dal menu accanto all’orologio. Restano da verificare dieci cambi tra due
+uscite audio fisiche. Questa beta usa %LOCALAPPDATA%\MiVol-Beta6, separata
+dalla Beta 5 e dalle anteprime. Conserva una copia della vecchia cartella.
+Per riusare i tuoi abbinamenti esporta il profilo dalla versione precedente
+e importalo dalle impostazioni. Mantieni separati i file di recupero audio.
+La Beta 5 non legge i nuovi layout. Attiva l’avvio con Windows su una sola versione.
 
-Questa anteprima usa %LOCALAPPDATA%\MiVol-LayoutPreview. Per riusare i tuoi
-abbinamenti del Mini, esporta il profilo dalla Beta 5 e caricalo qui dalle
-impostazioni. Mantieni separati i file di recupero dei volumi. La Beta 5
-non può aprire i profili con un layout personalizzato. Se hai già configurato
-l’avvio automatico per la Beta 5, lascialo disattivato nella preview.
+PROVA RAPIDA DEL CONTROLLER
+Con MiVol chiuso avvia Prova MIDI.cmd. Verifica che il tasto arancione dica
+Termina prova. Premi F3, controlla porta e modello, poi Salva e prova.
+Premi F2, muovi un fader o una manopola e premi e rilascia un tasto.
+Se hai solo pad, provane due agli angoli opposti. Non serve assegnare app.
+Segnala modello, modalità, porta MIDI e risultato, anche se tutto funziona.
+https://github.com/Craffo/MiVol/issues/new?template=beta6.md
 
 LIBRERIA CONTROLLER
 Con F3 e Libreria trovi i modelli inclusi e quelli importati. Il nome della
@@ -46,7 +52,7 @@ Una porta MIDI alla volta. Fader e manopole accettano CC e Pitch Bend a 7 bit.
 I tasti accettano Note o CC momentanei con rilascio a zero. Stream Deck richiede
 un ingresso MIDI esterno. Layer, LED e pressione lunga sono specifici del Mini.
 
-Estrai tutti i file in una cartella stabile. La preview non è firmata digitalmente.
+Estrai tutti i file in una cartella stabile. La beta non è firmata digitalmente.
 F1 apre la guida. F3 apre la disposizione dei controlli.
 F2 mostra gli ultimi 64 eventi MIDI. Pausa ferma solo il registro.
 Con IT / EN cambi la lingua. Tab seleziona, Invio modifica, Spazio silenzia
@@ -54,7 +60,7 @@ un canale. Usa le frecce verticali per il volume e Ctrl+1 o Ctrl+2 per i layer.
 
 Per la prima prova avvia Prova MIDI.cmd con MiVol chiuso. Se è già aperto,
 fai clic su Prova MIDI. Verifica che il pulsante arancione dica Termina prova.
-Muovi una manopola e il fader. Premi A o B sul controller in modalità MC.
+Muovi una manopola e il fader. Sul Mini in modalità MC premi A o B.
 
 Abbassa il volume fisico prima di attivare il mixer con Termina prova.
 Nel profilo iniziale del Mini il fader cambia il master al primo movimento.

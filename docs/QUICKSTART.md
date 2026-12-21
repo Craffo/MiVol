@@ -2,9 +2,13 @@
 
 MiVol is a Windows MIDI mixer with per-app volume, mute, keyboard shortcuts and programmable X-TOUCH MINI LEDs. Windows 10 or 11 x64 and .NET Framework 4.8 are required. Switch between English and Italian with the **EN / IT** button.
 
-## Custom controller preview
+## Beta 6 · Test your controller
 
-Lower the hardware volume and exit any running copy from the tray. This unsigned preview uses `%LOCALAPPDATA%\MiVol-LayoutPreview`. To reuse a Mini profile, export it from Beta 5 and import it in Settings. Keep the two versions’ audio recovery files separate. Custom layout profiles require this preview. Leave preview startup disabled if Beta 5 already starts with Windows.
+Lower the hardware volume and exit other versions from the tray. This unsigned tester build uses `%LOCALAPPDATA%\MiVol-Beta6` separately from Beta 5 and the layout previews. Back up your previous folder. To reuse a personal profile, export it from the previous build and import it in Settings. Keep the audio recovery files separate. Beta 5 cannot read custom layouts. Enable Windows startup for only one version.
+
+**Quick hardware check** · Run **Prova MIDI.cmd** with MiVol closed. Confirm the orange **End test** button is visible. Press **F3**, select the correct port, check the suggested model and choose **Save and test**. Press **F2**, move one fader or knob and press and release a button. If you have only pads, try opposite corners. No app assignment is needed. [Report the result](https://github.com/Craffo/MiVol/issues/new?template=beta6.md), including the exact port, mode and any mismatched MIDI addresses. Stay in test mode for this check.
+
+## Customize your mixer
 
 1. Choose **MIDI controller** on first launch or press **F3**. Select one MIDI input. Layout editing also works offline.
 2. Start with five faders and three buttons or choose **Start from…**. Add controls, drag them to reorder, or use the move arrows to cross pages. Set the maximum columns and use **New row** to split a group. Each row holds up to eight controls of the same type.
@@ -39,11 +43,11 @@ Use Tab or Shift+Tab to select a control, Enter to edit, Space to mute a channel
 
 Ten switches between two physical outputs are still pending. Keep hardware volume low on both outputs. Stop if levels jump. Newly opened sessions can briefly play at their original volume.
 
-1. Verify the ZIP with the supplied SHA-256 file. This is a local preview.
+1. Verify the ZIP with the supplied SHA-256 file. This is an unsigned pre-release.
 2. Extract into a permanent folder. Close other MIDI tools using the same port. Use the X-TOUCH MINI in Mackie Control mode for LED feedback. MiVol never writes firmware or changes controller presets.
 3. Before sending commands, run **Prova MIDI.cmd** with MiVol closed. It launches `MiVol.exe --monitor`. If MiVol is already running, click **MIDI test** in the mixer. Verify the orange **End test** button is visible. Turn a knob and move the fader. Check the blue values.
 4. Lower your listening level. Click **End test** to activate controls. Right-click a knob, choose **Application → Choose app**, select a detected app and click **Save**. Start playback. **Waiting** means the app has no available audio session.
-5. Press A or B to switch layers. Click a pad to edit its command. Focus the receiving app before pressing the hardware button. Some shell shortcuts, especially Win+V, can be ignored. Windows accepting an input event does not guarantee an action.
+5. On the X-TOUCH MINI, press A or B to switch layers. Click a pad to edit its command. Focus the receiving app before pressing the hardware button. Some shell shortcuts, especially Win+V, can be ignored. Windows accepting an input event does not guarantee an action.
 
 ## Fader and fixed-volume devices
 
@@ -63,6 +67,6 @@ Choose **Volume overlay** in Settings or in the tray menu. Enable it and choose 
 
 Open **Lights and effects**. Choose an animation, preview it on screen, then use **Test on X-TOUCH** to test the hardware. **After (s)** counts from controller input. **Rest after (s)** sets the time spent animating before the free LEDs go dark. Zero keeps the effect running. Mouse and keyboard activity do not restart the timer. **LED editor** lets you design individual frames.
 
-**Background** and the window close button keep the mixer running. Reopen from the tray or launch MiVol again. In Settings, **Start in the background with Windows** is optional. Disable it before moving or deleting the executable. Exit via **Exit MiVol**. Profiles live in `%LOCALAPPDATA%\MiVol-LayoutPreview`. Export a backup before upgrading. Inspect any imported shortcuts before leaving monitor mode.
+**Background** and the window close button keep the mixer running. Reopen from the tray or launch MiVol again. In Settings, **Start in the background with Windows** is optional. Disable it before moving or deleting the executable. Exit via **Exit MiVol**. Profiles live in `%LOCALAPPDATA%\MiVol-Beta6`. Export a backup before upgrading. Inspect any imported shortcuts before leaving monitor mode.
 
 [Italian manual](https://github.com/Craffo/MiVol#guida-italiana) · [Report a problem](https://github.com/Craffo/MiVol/issues/new/choose)

@@ -13,7 +13,7 @@ using System.Reflection;
 // Direct csc builds otherwise inherit the legacy .NET 4.0 networking defaults.
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
 [assembly: AssemblyVersion("0.7.0.0")]
-[assembly: AssemblyInformationalVersion("0.7.0-preview.2")]
+[assembly: AssemblyInformationalVersion("0.7.0-beta.6")]
 
 namespace MiVol {
     static class Program {

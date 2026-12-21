@@ -4,25 +4,29 @@
 
 **Assign an app without opening the mixer on X-TOUCH MINI** · Focus an app and hold a knob for one second. Release to assign it or turn while holding to cancel. A short tap toggles mute on release. Undo the last assignment from the tray menu.
 
-[**Download Beta 5 for Windows x64**](https://github.com/Craffo/MiVol/releases/download/v0.6.2-beta.5/MiVol-0.6.2-beta.5-win-x64.zip) · [Beta 5 quick start](https://github.com/Craffo/MiVol/blob/v0.6.2-beta.5/docs/QUICKSTART.md) · [Release notes and SHA-256](https://github.com/Craffo/MiVol/releases/tag/v0.6.2-beta.5) · [Report a problem](https://github.com/Craffo/MiVol/issues/new/choose)
+[**Download Beta 6 for Windows x64**](https://github.com/Craffo/MiVol/releases/download/v0.7.0-beta.6/MiVol-0.7.0-beta.6-win-x64.zip) · [Release notes and SHA-256](https://github.com/Craffo/MiVol/releases/tag/v0.7.0-beta.6) · [Quick start](docs/QUICKSTART.md) · [Report your controller](https://github.com/Craffo/MiVol/issues/new?template=beta6.md)
 
-**Beta 5 for testers** keeps the software fader level across output changes, retries late sessions and saves periodic recovery data in the background. **Ten switches between two physical outputs are still pending.** Keep hardware volume low. Back up `%LOCALAPPDATA%\MiVol` before upgrading. [Test checklist](docs/BETA5.md) · [Beta 4 and rollback](https://github.com/Craffo/MiVol/releases/tag/v0.6.1-beta.4)
+Windows 10 or 11 x64 · .NET Framework 4.8 · MIT · unsigned pre-release · no installer or telemetry
 
-Windows 10 or 11 x64 · .NET Framework 4.8 · MIT · no installer or telemetry
+## Beta 6 · Does your controller work?
 
-## Controller library · 0.7.0 Preview 2
+I have an X-TOUCH MINI. The **Korg nanoKONTROL2**, **Akai APC mini mk2** and **Novation Launchpad Mini MK3** profiles have only been tested with simulated MIDI. Other controllers are welcome too.
 
-The source on `main` includes customizable layouts, automatic suggestions by MIDI port name and a [community catalogue](profiles/README.md). Run `.\package.ps1` for the preview ZIP, then choose **MIDI controller → Library** or **F3 → Library**. [Preview quick start](docs/QUICKSTART.md). Beta 5 above is a separate download.
+With MiVol closed, run **Prova MIDI.cmd**. Check for the orange **End test** button. Press **F3**, check your input and layout, then **Save and test**. Open **F2** and try one continuous control and one button, or two opposite pads. [Tell us what happened](https://github.com/Craffo/MiVol/issues/new?template=beta6.md). No app assignments or volume changes required.
 
-**Anteprima 2** · Premi **F3 → Libreria** per cercare un modello, importare un file o esportare la tua disposizione senza app e scorciatoie. Il riconoscimento propone il modello e conserva le assegnazioni esistenti. La libreria locale funziona offline. **Community** consulta GitHub su richiesta. [Guida e contributi](profiles/README.md) · [Istruzioni in italiano](docs/LEGGIMI.txt)
+New layouts use MIDI port names to suggest profiles. **F3 → Library** works offline. **Community** contacts GitHub only on request. [Browse profiles or contribute one](profiles/README.md).
 
 ![MiVol controller library with a simulated nanoKONTROL2 input](docs/controller-library.png)
 
+Lower hardware volume and exit older versions from the tray. Beta 6 uses a separate settings folder. [Upgrade notes and pending tests](docs/BETA6.md) · [Beta 5 download](https://github.com/Craffo/MiVol/releases/tag/v0.6.2-beta.5)
+
 ## Guida italiana
 
-[**Scarica MiVol 0.6.2 beta 5**](https://github.com/Craffo/MiVol/releases/download/v0.6.2-beta.5/MiVol-0.6.2-beta.5-win-x64.zip). Prima di aggiornare, abbassa il volume fisico, esci dalla versione precedente e salva una copia di `%LOCALAPPDATA%\MiVol`. Estrai lo ZIP in una cartella stabile. La beta è priva di firma digitale. Confronta il file con il checksum della release o compila dai sorgenti. Per la prima prova avvia **Prova MIDI.cmd**, poi premi A sul controller. Con **Termina prova** abiliti le azioni reali.
+[**Scarica MiVol 0.7.0 Beta 6**](https://github.com/Craffo/MiVol/releases/tag/v0.7.0-beta.6). Abbassa il volume fisico e chiudi dal menu dell’icona la versione precedente. La nuova cartella è `%LOCALAPPDATA%\MiVol-Beta6`. Per recuperare le assegnazioni, esporta il profilo dalla vecchia versione e caricalo nelle impostazioni della Beta 6. Mantieni separati i file di recupero audio. Attiva l’avvio con Windows su una sola versione.
 
-**Pre-release per tester.** Restano da verificare dieci cambi tra due uscite fisiche. Tieni il volume basso su entrambe e leggi la [procedura di prova e ripristino](docs/BETA5.md).
+Avvia **Prova MIDI.cmd** con MiVol chiuso. Con **Termina prova** in arancione, premi **F3** per controllare porta e modello. Scegli **Salva e prova**, poi **F2** per verificare i messaggi. [Segnala il risultato](https://github.com/Craffo/MiVol/issues/new?template=beta6.md) anche se funziona tutto. Per creare, importare o condividere layout apri **F3 → Libreria**. [Guida e contributi](profiles/README.md) · [Istruzioni in italiano](docs/LEGGIMI.txt)
+
+**Pre-release per tester, senza firma digitale.** Restano da verificare dieci cambi tra due uscite fisiche. Tieni il volume basso su entrambe e leggi la [procedura di prova e ripristino](docs/BETA5.md).
 
 MiVol collega un controller MIDI ai volumi e alle scorciatoie di Windows. Le manopole regolano app e dispositivi, la pressione attiva il mute e i tasti inviano combinazioni alla finestra in primo piano.
 
@@ -47,11 +51,11 @@ Il gesto funziona sulle coppie originali manopola e pressione mute del canale. L
 
 ## Guida e diagnostica
 
-Al primo avvio di **MiVol.exe** la guida cerca l’X-TOUCH MINI. Puoi scegliere anche un altro ingresso MIDI, muovere un controllo senza eseguire azioni e decidere cosa fa il fader su entrambi i layer. Se Windows segnala un’uscita a volume fisso, la guida suggerisce **Master app**. La scelta iniziale mantiene le assegnazioni. Nella pagina finale puoi provare i LED per quattro secondi con X-TOUCH MINI in MC e luci attive.
+Al primo avvio di **MiVol.exe** scegli **Controller MIDI** oppure il percorso dedicato all’X-TOUCH MINI. Puoi scegliere anche un altro ingresso MIDI, muovere un controllo senza eseguire azioni e decidere cosa fa il fader su entrambi i layer. Se Windows segnala un’uscita a volume fisso, la guida suggerisce **Master app**. La scelta iniziale mantiene le assegnazioni. Nella pagina finale puoi provare i LED per quattro secondi con X-TOUCH MINI in MC e luci attive.
 
 ![Guida al collegamento MIDI](docs/setup.png)
 
-Con un profilo esistente la guida è facoltativa. Premi **F1** per riaprirla. Il pulsante **IT / EN** cambia la lingua. La preferenza e il completamento della guida restano nel file interface.ini sotto %LOCALAPPDATA%\MiVol su questo PC.
+Con un profilo esistente la guida è facoltativa. Premi **F1** per riaprirla. Il pulsante **IT / EN** cambia la lingua. La preferenza e il completamento della guida restano nel file interface.ini sotto %LOCALAPPDATA%\MiVol-Beta6 su questo PC.
 
 Apri **Diagnostica** con **F2** e muovi un controllo. Il dettaglio mostra il segnale fisico, l’indirizzo del profilo e il risultato. Il rilascio del tasto rimane nella cronologia senza coprire l’esito della pressione. **Pausa** ferma il registro, **Prova MIDI** sospende i comandi e rimane attiva anche chiudendo la diagnostica. Per provare davvero una combinazione, porta in primo piano l’app destinataria.
 
@@ -89,11 +93,11 @@ Nell’ingranaggio seleziona **Avvia con Windows in background** e premi **Salva
 
 Apri **⚙ → Indicatore volume** o scegli la stessa voce dal menu dell’icona accanto all’orologio. Attiva l’indicatore e scegli il monitor principale, un monitor specifico oppure **Segui il puntatore**. La griglia offre nove posizioni. Puoi regolare dimensione, distanza dal bordo e durata fra 0,5 e 6 secondi. **Prova** mostra una simulazione senza scrivere sull’audio. Premi **Salva** nella finestra dell’indicatore.
 
-Il riquadro compare per volume e mute comandati da MiVol, anche in background. Lascia passare i clic e non prende il focus. Le modifiche fatte fuori da MiVol non generano notifiche. Se un monitor manca, MiVol usa il principale. Alcuni giochi a schermo intero esclusivo possono coprire il riquadro. L’opzione è disattivata sui nuovi PC e viene salvata in `%LOCALAPPDATA%\MiVol\overlay.json`, separata dal profilo MIDI.
+Il riquadro compare per volume e mute comandati da MiVol, anche in background. Lascia passare i clic e non prende il focus. Le modifiche fatte fuori da MiVol non generano notifiche. Se un monitor manca, MiVol usa il principale. Alcuni giochi a schermo intero esclusivo possono coprire il riquadro. L’opzione è disattivata sui nuovi PC e viene salvata in `%LOCALAPPDATA%\MiVol-Beta6\overlay.json`, separata dal profilo MIDI.
 
 ## Master software e cuffie USB
 
-**Nella Beta 5** il fader conserva il suo valore anche cambiando uscita. I canali ancora attivi sulla vecchia uscita possono restare attenuati. Per recuperarli, riseleziona l’uscita, riapri le app e porta il fader al 100% con il volume fisico basso. MiVol non sovrascrive i canali ambigui o modificati esternamente. Il registro di recupero v2 è locale. Prima di tornare alla Beta 4 conserva a parte `channel-levels.json` e l’eventuale `.v1.bak`. Le versioni precedenti non leggono il formato v2.
+**Dalla Beta 5** il fader conserva il suo valore anche cambiando uscita. I canali ancora attivi sulla vecchia uscita possono restare attenuati. Per recuperarli, riseleziona l’uscita, riapri le app e porta il fader al 100% con il volume fisico basso. MiVol non sovrascrive i canali ambigui o modificati esternamente. Il registro di recupero v2 è locale. Prima di tornare alla Beta 4 conserva a parte `channel-levels.json` e l’eventuale `.v1.bak`. Le versioni precedenti non leggono il formato v2.
 
 Se il volume di Windows cambia solo fra zero e cento, apri **Modifica → Fader → Master software → Diretto → Salva**. Ripeti sull’altro layer se necessario. Windows resta al livello hardware. Il fader riduce il volume dei canali delle sessioni condivise dell’uscita predefinita, mantenendo il bilanciamento e i cursori delle singole app. Il mute del fader usa l’uscita di Windows. Le due assegnazioni condividono lo stesso livello.
 
@@ -143,9 +147,9 @@ Per inviare sempre la combinazione originale scegli **Scorciatoia da tastiera** 
 - L’elenco unisce processi in esecuzione e applicazioni locali che Windows associa a un eseguibile, inclusi i pacchetti Store identificabili. Le applicazioni portatili o prive di un collegamento riconosciuto potrebbero comparire solo dopo l’apertura. Premi **Aggiorna** per ripetere la ricerca. Il profilo salva il nome del processo, quindi un’app installata può essere assegnata anche da chiusa. Il volume sarà controllabile alla comparsa di una sessione audio.
 - Nei preset iniziali le sorgenti assenti risultano **Libero**. Quando importi un profilo, MiVol indica quante assegnazioni, gruppi o regole LED verranno esclusi per app mancanti. Puoi annullare prima del salvataggio. I profili locali già salvati mantengono le proprie assegnazioni.
 - Per le scorciatoie scrivi una combinazione come `Ctrl+Shift+S`, `Win+E` o `Alt+Left`. Sono supportati Ctrl, Alt, Shift e Win con un tasto di Windows Forms. Windows può bloccare l’invio verso finestre con privilegi superiori.
-- Per un altro controller, scegli la porta nell’ingranaggio. Nell’editor premi **MIDI Learn**, muovi o premi un controllo e salva. A parità di canale, tipo e numero, l’assegnazione viene spostata dal controllo precedente. **Scollega** rimuove l’associazione MIDI. Durante l’apertura di una finestra di configurazione le azioni MIDI sono sospese.
-- Con **Aggancio** il volume segue il controllo dopo che questo ha raggiunto o attraversato il valore corrente. I nuovi preset usano **Diretto** sul fader. Il valore 0–127 si applica al primo movimento, con possibili salti. **Relativo** usa 1 per aumentare e 127 per diminuire.
-- Le impostazioni sono locali in `%LOCALAPPDATA%\MiVol\profile.json`. Dopo un nuovo salvataggio, la copia precedente rimane in `profile.json.bak`. Per ripartire dai preset, esci da MiVol e rinomina il file principale.
+- Per un altro controller, scegli la porta in **F3 → Layout**. Nell’editor premi **MIDI Learn**, muovi o premi un controllo e salva. A parità di canale, tipo e numero, l’assegnazione viene spostata dal controllo precedente. **Scollega** rimuove l’associazione MIDI. Durante l’apertura di una finestra di configurazione le azioni MIDI sono sospese.
+- Con **Aggancio** il volume segue il controllo dopo che questo ha raggiunto o attraversato il valore corrente. I layout generici partono da **Aggancio**. Il preset Mini usa **Diretto** sul fader. Il valore 0–127 si applica al primo movimento, con possibili salti. **Relativo** usa 1 per aumentare e 127 per diminuire.
+- Le impostazioni sono locali in `%LOCALAPPDATA%\MiVol-Beta6\profile.json`. Dopo un nuovo salvataggio, la copia precedente rimane in `profile.json.bak`. Per ripartire dai preset, esci da MiVol e rinomina il file principale.
 
 - Per controllare più app con una manopola, scegli **Gruppo di app**. Premi **Scegli app** e spunta almeno due applicazioni, anche con ricerche successive. Per silenziarle da un tasto usa **Mute gruppo di app**. Le sessioni attive ricevono lo stesso livello e lo stesso mute. Il concetto di gruppo è ispirato a [deej](https://github.com/omriharel/deej).
 - Puoi invertire la direzione e scegliere un passo relativo da 1 a 10 punti percentuali per unità MIDI. Dal menu impostazioni usa **Esporta profilo** e **Carica profilo** per conservare configurazioni separate. Al caricamento premi **Salva**. Le assegnazioni entrano in Prova MIDI per consentire il controllo delle scorciatoie. Usa solo profili di provenienza affidabile.
@@ -194,7 +198,7 @@ Con **Modifica** puoi scegliere lo stile di ogni anello e la spia di ogni tasto.
 
 Il protocollo MC usa CC 48–55 per gli anelli e Note sul canale 1 per tasti e layer. MiVol invia solo le variazioni. Riferimenti tecnici [xtouchmini](https://github.com/walfie/xtouchmini) e [Bome](https://forum.bome.com/t/behringer-x-touch-mini/5124). In caso di riavvio del controller premi A o B. Se le luci restano spente, usa **Ricollega MIDI** nell’area di notifica.
 
-## Supporto MIDI nella versione 0.6.2
+## Supporto MIDI nella Beta 6
 
 ### X-TOUCH MINI in Mackie Control
 
@@ -220,7 +224,7 @@ MiVol converte i segnali MC negli indirizzi del profilo Standard. Le due modalit
 
 Il preset usa il canale MIDI 11. Riferimenti per la mappa di fabbrica [guida X-TOUCH MINI, pp. 14–15](https://img.audiomania.ru/data/behringer_x-touch_mini.pdf#page=8) e [tabella dei controlli](https://openaudiovisual.com/controllers/behringer-x-touch-mini/).
 
-Una porta MIDI di ingresso alla volta. MIDI Learn riconosce CC a 7 bit per le manopole e Note o CC momentanei per i tasti. I tasti devono inviare un rilascio, Note Off o valore 0. MC, Pitch Bend e feedback LED sono specifici per X-TOUCH MINI in MC. SysEx e MIDI a 14 bit non sono gestiti.
+Una porta MIDI di ingresso alla volta. MIDI Learn riconosce CC a 7 bit per le manopole e Note o CC momentanei per i tasti. I tasti devono inviare un rilascio, Note Off o valore 0. I layout generici accettano anche i sette bit superiori del Pitch Bend. Il feedback LED è specifico per X-TOUCH MINI in MC. SysEx e MIDI a 14 bit non sono gestiti.
 
 ## Compilazione e verifiche
 
@@ -235,7 +239,7 @@ Il primo comando compila `bin\MiVol.exe` e verifica mappe, messaggi, aggancio, c
 
 Il codice usa WinForms e GDI+ per la superficie, WinMM per l’ingresso MIDI, Core Audio per dispositivi e sessioni e SendInput per le scorciatoie. Il rilevamento MIDI e la scansione audio avvengono in background. Quando la finestra è nascosta e il controller è scollegato, la scansione audio periodica si ferma.
 
-La compilazione locale crea il pacchetto `0.7.0-preview.2` tramite `.\package.ps1`. I [banchi del master](tests/bench/README.md) sono facoltativi e usano sessioni simulate. Non fanno parte dell’eseguibile. Consulta le [misure locali e i limiti delle prove](docs/R01.md).
+La compilazione locale crea il pacchetto `0.7.0-beta.6` tramite `.\package.ps1`. I [banchi del master](tests/bench/README.md) sono facoltativi e usano sessioni simulate. Non fanno parte dell’eseguibile. Consulta le [misure locali e i limiti delle prove](docs/R01.md).
 
 [Licenza MIT](LICENSE) · [Roadmap](docs/ROADMAP.md) · [Contribuire](CONTRIBUTING.md)
 
