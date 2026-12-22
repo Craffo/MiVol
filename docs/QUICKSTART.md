@@ -2,20 +2,20 @@
 
 MiVol is a Windows MIDI mixer with per-app volume, mute, keyboard shortcuts and programmable X-TOUCH MINI LEDs. Windows 10 or 11 x64 and .NET Framework 4.8 are required. Switch between English and Italian with the **EN / IT** button.
 
-## 0.8.0 Preview 1 · Test your controller
+## 0.9.0 Preview 1 · Test your controller
 
-Lower the hardware volume and exit other versions from the tray. This unsigned tester build uses `%LOCALAPPDATA%\MiVol-Preview08` separately from Beta 6 and the layout previews. Back up your previous folder. To reuse a personal profile, export it from the previous build and import it in Settings. Keep the audio recovery files separate. Beta 5 cannot read custom layouts. Enable Windows startup for only one version.
+Lower the hardware volume and exit other versions from the tray. This unsigned tester build uses `%LOCALAPPDATA%\MiVol-Preview09` separately from Beta 6 and the layout previews. Back up your previous folder. To reuse a personal profile, export it from the previous build and import it in Settings. Keep the audio recovery files separate. Beta 5 cannot read custom layouts. Enable Windows startup for only one version.
 
 **Quick hardware check** · Run **Prova MIDI.cmd** with MiVol closed. Confirm the orange **End test** button is visible. Press **F3**, select the correct port, check the suggested model and choose **Save and test**. Press **F2**, move one fader or knob and press and release a button. If you have only pads, try opposite corners. No app assignment is needed. [Report the result](https://github.com/Craffo/MiVol/issues/new?template=beta6.md), including the exact port, mode and any mismatched MIDI addresses. Stay in test mode for this check.
 
 ## Multiple controllers
 
-Extract the entire ZIP. Keep **MiVol.exe** and **mivol_engine.dll** in the same folder. Windows runs both in one process. This preview can read existing profiles. Keep a backup for older versions before saving a multi-input profile.
+Extract the entire ZIP. Keep **MiVol.exe** and **MiVolEngine.exe** in the same folder. Launch **MiVol.exe**. It starts or reconnects to the separate Rust mixer. This preview can read existing profiles. Keep a backup for older versions before saving a multi-input profile.
 
 1. Choose your main controller with F1 or F3. Use the dedicated X-TOUCH MINI layout here for MC LEDs, layers and hold-to-assign.
 2. Open **F4 → Add**. Assign a distinct Windows MIDI port to each of the three optional inputs. Use **Library** or build a layout from scratch. These inputs use generic MIDI.
 3. Use **MIDI Learn** on the selected input. Select a cell and choose **Assign app or action**. Save the mapping, then **Save and test** to commit the whole layout. Closing the layout without that last step discards draft edits.
-4. Close F4. **F2** identifies each event by input number. Try the same CC on two ports and check the mapping. The report uses `#input.session`. CPU is process time across all logical processors, RAM is the working set, and p50/p95 cover recent queue-to-dispatch times. They exclude hardware and sound output.
+4. Close F4. **F2** identifies each event by input number. Try the same CC on two ports and check the mapping. The report uses `#input.session`. CPU is Rust engine process time across all logical processors, RAM is the working set, and p50/p95 cover recent queue-to-dispatch times. They exclude hardware and sound output.
 5. Choose **End test** to enable all inputs. The main panel shows the primary layout. Edit other layouts from F4. Closing the main window keeps all configured inputs active in the tray.
 
 ## Reconnect and diagnostics
@@ -75,7 +75,7 @@ If Windows only switches between silence and 100%, choose **Edit → Fader → S
 
 **Lower the hardware volume before exiting.** When switching outputs the fader keeps its value. Sessions still playing on the previous output may remain attenuated. To restore them, make that output the default again, reopen the affected apps and move the software fader to 100%. Exiting normally or removing the last software master restores the available, recognized channels.
 
-After an interruption, MiVol retries recovery as apps return. If a session is ambiguous or its channel balance was changed externally, MiVol skips it. Keep the local `channel-levels.json` and any `.v1.bak` until recovery is complete. Older builds cannot read the v2 file. Back it up separately before reverting. Periodic saves run in the background. New sessions, returning to 100% and quitting can still wait for storage. Changes since the last completed save may be unavailable after a crash.
+Keep the local `engine-levels.json` in this preview's data folder. It contains endpoint and session identifiers and channel levels. Do not share it. The engine saves the original channel balance before attenuating a new session. Later changes are checkpointed periodically. If an interruption or an external adjustment leaves conflicting levels, the engine skips the affected channels. Check the warning in the editor. Older builds use separate recovery files.
 
 ## Optional volume overlay
 
@@ -85,6 +85,6 @@ Choose **Volume overlay** in Settings or in the tray menu. Enable it and choose 
 
 Open **Lights and effects**. Choose an animation, preview it on screen, then use **Test on X-TOUCH** to test the hardware. **After (s)** counts from controller input. **Rest after (s)** sets the time spent animating before the free LEDs go dark. Zero keeps the effect running. Mouse and keyboard activity do not restart the timer. **LED editor** lets you design individual frames.
 
-**Background** and the window close button keep the mixer running. Reopen from the tray or launch MiVol again. In Settings, **Start in the background with Windows** is optional. Disable it before moving or deleting the executable. Exit via **Exit MiVol**. Profiles live in `%LOCALAPPDATA%\MiVol-Preview08`. Export a backup before upgrading. Inspect any imported shortcuts before leaving monitor mode.
+**Background** and the window close button keep the mixer running. If the volume overlay is enabled the hidden editor displays it. Otherwise the editor exits. Choose **Engine only** from the tray to unload the editor and overlay immediately. The native tray menu can reopen the editor or stop the mixer. If the editor disconnects during configuration, check **MIDI test** before resuming. Reopen from the tray or launch MiVol again. In Settings, **Start in the background with Windows** is optional. Disable it before moving or deleting the executable. Exit via **Exit MiVol**. Profiles live in `%LOCALAPPDATA%\MiVol-Preview09`. Export a backup before upgrading. Inspect any imported shortcuts before leaving monitor mode.
 
 [Italian manual](https://github.com/Craffo/MiVol#guida-italiana) · [Report a problem](https://github.com/Craffo/MiVol/issues/new/choose)

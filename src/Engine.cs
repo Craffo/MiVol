@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 namespace MiVol {
     // All calls use scalar values. Neither side owns memory from the other.
     static class Engine {
+#if !EDITOR
         const string Library="mivol_engine.dll";
         [DefaultDllImportSearchPaths(DllImportSearchPath.AssemblyDirectory | DllImportSearchPath.System32)]
         [DllImport(Library,CallingConvention=CallingConvention.Cdecl)]
@@ -23,10 +24,23 @@ namespace MiVol {
             catch(EntryPointNotFoundException) {return false;}
             catch(BadImageFormatException) {return false;}
         }
+#endif
         // Cache bounded wire addresses on first use instead of formatting on every tick.
         static readonly string[] addresses=new string[3*16*128],physical=new string[384];
         public static Packet Decode(int data,uint mode,int bank) {
+#if EDITOR
+            throw new InvalidOperationException();
+#else
             ulong word=mivol_decode((uint)data,mode,(uint)bank);
+            return Unpack(data,word);
+#endif
+        }
+        public static float DisplayPosition(Packet p,Binding b,float start) {
+            if(!p.Step.HasValue && b.Mode!="Relative")return (b.Reverse?127-p.Value:p.Value)/127f;
+            int delta=p.Step??(p.Value<64?p.Value:p.Value==64?0:p.Value-128);
+            return Math.Max(0,Math.Min(1,start+(b.Reverse?-1:1)*delta*b.Step/100f));
+        }
+        public static Packet Unpack(int data,ulong word) {
             if(word==0)return null;
             int kind=(byte)word,ch=(byte)(word>>8),number=(byte)(word>>16);
             var p=new Packet{Value=(byte)(word>>24),Press=(word>>48)!=0};
@@ -45,7 +59,11 @@ namespace MiVol {
             return p;
         }
         public static float Position(Packet p,Binding b,float start) {
+#if EDITOR
+            return DisplayPosition(p,b,start);
+#else
             return mivol_position(start,p.Step??p.Value,p.Step.HasValue?2u:b.Mode=="Relative"?1u:0u,b.Step,b.Reverse?1u:0u);
+#endif
         }
     }
 }

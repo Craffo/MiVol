@@ -263,6 +263,8 @@ namespace MiVol {
                 if(args.Contains("--desktop"))Application.EnableVisualStyles();
                 // The desktop test shuts down its STA message loop. Exercise the
                 // real silent session before that shutdown so queued MIDI can run.
+                if(args.Contains("--pipe-test"))EngineProtocol();
+                if(args.Contains("--engine-test")) { engineTest=true;SilentSession();engineTest=false; }
                 if(args.Contains("--audio"))SilentSession();
                 if(args.Contains("--desktop")) {DesktopTest(); QuickDesktop();}
                 Console.WriteLine("OK - "+checks+" checks"); return 0;
@@ -290,6 +292,7 @@ namespace MiVol {
                     }
                     var original=d.audio.Read(id); Check(original!=null,"Missing test session");
                     try {
+                        if(engineTest){IsolatedEngine(d,id);return;}
                         if(benchInputs>0){BenchmarkInputs(d,id);return;}
                         var ch=d.audio.OwnChannel;
                         Check(ch!=null,"Test session channel control missing");

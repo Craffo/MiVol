@@ -166,10 +166,12 @@ namespace MiVol {
             return true;
         }
         bool CanUndoQuick() {
+            if(Hosted)return remote.Latest.undo>=0 && !monitor && !inDialog;
             return undoSlot>=0 && profile.Slots[undoSlot]==quickAssignment && !monitor && !inDialog;
         }
         void UndoQuick() {
             if(!CanUndoQuick())return;
+            if(Hosted){Request(new {op="undo"});return;}
             CancelHold();
             if(!SaveQuick(undoSlot,previousAssignment))return;
             QuickMessage(undoSlot,L.Label(previousAssignment),L.T("Assegnazione ripristinata","Previous assignment restored"));
@@ -178,11 +180,11 @@ namespace MiVol {
         void QuickMenu(ContextMenuStrip menu) {
             var enabled=menu.Items.Add(L.T("Tieni premuta una manopola per collegare l’app","Hold a knob to assign the active app")) as ToolStripMenuItem;
             var undo=menu.Items.Add("",null,delegate {UndoQuick();});
-            enabled.Click+=delegate {CancelHold(); L.QuickAssign=!L.QuickAssign;L.Save();};
+            enabled.Click+=delegate {CancelHold(); L.QuickAssign=!L.QuickAssign;L.Save();if(Hosted)Request(new {op="quick",enabled=L.QuickAssign});};
             menu.Opening+=delegate {
                 enabled.Visible=!profile.Custom;enabled.Checked=L.QuickAssign;enabled.Enabled=!inDialog;
                 undo.Visible=!profile.Custom && CanUndoQuick();
-                if(undo.Visible)undo.Text=L.T("Ripristina ","Restore ")+L.Label(previousAssignment).Replace("&","&&")+
+                if(undo.Visible)undo.Text=Hosted?L.T("Annulla assegnazione rapida","Undo quick assignment"):L.T("Ripristina ","Restore ")+L.Label(previousAssignment).Replace("&","&&")+
                     "   /   "+(undoSlot<33?"A":"B")+(undoSlot%33+1);
             };
         }

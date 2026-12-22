@@ -30,6 +30,9 @@ jobs:
           $expected = (Get-Content "$($zip.FullName).sha256").Split(' ')[0]
           if ((Get-FileHash $zip.FullName).Hash -ne $expected) { throw 'Checksum mismatch' }
           Expand-Archive $zip.FullName unpacked
-          foreach ($binary in 'MiVol.exe', 'mivol_engine.dll') {
+          foreach ($testOnly in 'mivol_engine.dll','LabEngine.exe','MiVol.SessionTests.exe') {
+            if (Test-Path "unpacked/$testOnly") { throw "Unexpected test file $testOnly" }
+          }
+          foreach ($binary in 'MiVol.exe', 'MiVolEngine.exe') {
             if ((Get-FileHash "unpacked/$binary").Hash -ne (Get-FileHash "bin/$binary").Hash) { throw 'Binary mismatch' }
           }

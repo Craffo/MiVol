@@ -7,6 +7,9 @@ namespace MiVol {
         static readonly DesktopToggle windows=new DesktopToggle();
         public static bool MinimizedByDesktop(IntPtr h) { return windows.Contains(h); }
         public static string Run(string id,IntPtr mixer) {
+#if EDITOR
+            throw new InvalidOperationException();
+#else
             try {
                 switch(id) {
                     case "sys:capture":
@@ -25,6 +28,7 @@ namespace MiVol {
                 }
                 return L.T("Inviato al sistema","Sent to system");
             } catch(Exception e) { return L.T("Azioni Windows · ","Windows actions · ")+e.GetBaseException().Message; }
+#endif
         }
     }
 }

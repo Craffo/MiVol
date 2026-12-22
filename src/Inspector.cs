@@ -17,9 +17,9 @@ namespace MiVol {
         }
 
         void SetMonitor(bool enabled) {
-            if(monitor && !enabled && !profile.Bindings.Any(b=>b.Target=="softmaster"))audio.Software.Restore(audio.Channels);
+            if(!Hosted && monitor && !enabled && !profile.Bindings.Any(b=>b.Target=="softmaster"))audio.Software.Restore(audio.Channels);
             midi.Inbox.DiscardPending();DiscardExtras();
-            monitor=enabled;editing=false;drag=-1;Capture=false;ResetInput();
+            monitor=enabled;if(Hosted)Request(new {op="monitor",enabled=enabled});editing=false;drag=-1;Capture=false;ResetInput();
             Say(monitor?L.T("Prova MIDI   ·   Muovi o premi un controllo.","MIDI test   ·   Move or press a control."):
                 L.T("Prova terminata   ·   Mixer e scorciatoie attivi.","Test ended   ·   Mixer and shortcuts active."));
         }
@@ -208,10 +208,17 @@ namespace MiVol {
             void SamplePerformance() {
                 long now=desk.uptime.ElapsedMilliseconds;
                 if(sampleTime>=0 && now-sampleTime<1000)return;
-                using(var process=System.Diagnostics.Process.GetCurrentProcess()) {
+                try {
+                using(var process=desk.Hosted?System.Diagnostics.Process.GetProcessById(desk.remote.Pid):System.Diagnostics.Process.GetCurrentProcess()) {
                     double busy=process.TotalProcessorTime.TotalMilliseconds;
                     if(sampleTime>=0)cpu=((busy-processTime)*100/((now-sampleTime)*Environment.ProcessorCount)).ToString("0.00")+"%";
                     sampleTime=now;processTime=busy;
+                    if(desk.Hosted){
+                        var state=desk.remote.Latest;
+                        performance.Text="Rust   /   CPU "+cpu+"   /   RAM "+(process.WorkingSet64/1048576.0).ToString("0.0")+
+                            " MiB   /   MIDI p50 "+(state.p50/1000.0).ToString("0.000")+"   p95 "+(state.p95/1000.0).ToString("0.000")+" ms";
+                        return;
+                    }
                     var samples=new List<long>(desk.midi.Inbox.Samples());
                     foreach(var extra in desk.extras)if(extra!=null && extra.Layout!=null)samples.AddRange(extra.Midi.Inbox.Samples());
                     var times=samples.ToArray();Array.Sort(times);
@@ -220,6 +227,9 @@ namespace MiVol {
                         (times.Length==0?"   —":"   p50 "+MidiInbox.Percentile(times,.5).ToString("0.00")+
                         "   p95 "+MidiInbox.Percentile(times,.95).ToString("0.00")+" ms");
                 }
+                } catch(ArgumentException){performance.Text="Offline";}
+                  catch(InvalidOperationException){performance.Text="Offline";}
+                  catch(System.ComponentModel.Win32Exception){performance.Text="Offline";}
             }
             public void RefreshLive() {
                 SamplePerformance();

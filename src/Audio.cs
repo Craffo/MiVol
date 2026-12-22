@@ -158,6 +158,7 @@ namespace MiVol {
                         string id = s.IsSystem() == 0 ? "system" : "app:" + name;
                         if (id == "app:" || !(item is SimpleVolume)) continue;
                         if (id != "system") Names[id] = name + ".exe";
+#if !EDITOR
                         if(current && item is ChannelVolume) {
                             try {
                                 string session,instance; s.Identifier(out session); s.Instance(out instance);
@@ -173,6 +174,7 @@ namespace MiVol {
                                 Error=L.T("Identità della sessione non disponibile.","Session identity unavailable.");
                             }
                         }
+#endif
                         Bind(id, item); held.Add(item); item = null;
                     } catch (COMException) { }
                     finally { Drop(item); }
@@ -262,6 +264,9 @@ namespace MiVol {
             return level;
         }
         public bool Write(string id, float? volume, bool? mute) {
+#if EDITOR
+            throw new InvalidOperationException();
+#else
             List<object> items;
             if(id=="softmaster" && Software!=null) {
                 if(volume.HasValue && !Software.Set(Channels,volume.Value))return false;
@@ -284,6 +289,7 @@ namespace MiVol {
                 } catch (COMException ex) { Error = ex.Message; }
             }
             return ok;
+#endif
         }
         public void Dispose() {
             OwnChannel=null; Channels.Clear(); groups.Clear(); Names.Clear();

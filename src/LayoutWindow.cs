@@ -126,11 +126,14 @@ namespace MiVol {
                 ActionButton(L.T("Salva e prova","Save and test"),650,590,238,delegate {Commit(true);},true);
                 Reflow(0);RefreshPorts();
                 pulse.Tick+=delegate {RefreshPorts();};pulse.Start();
-                Shown+=delegate {if(Source.Port!=Midi.CustomPort(draft.Port))SelectPort(false);};
+                Shown+=delegate {if(desk.Hosted || Source.Port!=Midi.CustomPort(draft.Port))SelectPort(false);};
             }
             void SelectPort(bool confirm) {
                 if(slot<0)desk.Reconnect(Midi.CustomPort(draft.Port),confirm);
-                else Source.Reconnect(Midi.CustomPort(draft.Port),confirm);
+                else {
+                    Source.Reconnect(Midi.CustomPort(draft.Port),confirm);
+                    if(desk.Hosted)desk.Request(new {op="learn",slot=slot+1,name=Source.Port,confirm=confirm});
+                }
             }
             void Assign() {
                 learning=autoFill=autoSelect=false;RefreshSelection();

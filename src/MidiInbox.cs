@@ -38,8 +38,12 @@ namespace MiVol {
             public int Pending,Peak;
             public long Cancelled,Stale,Overruns;
         }
+        Snapshot? mirror;
+        internal void Mirror(EngineLink.Port p) {
+            mirror=new Snapshot{Session=p.session,Pending=p.pending,Peak=p.peak,Stale=p.stale,Overruns=p.drops};
+        }
         internal Snapshot State {
-            get {lock(gate)return new Snapshot{Session=current,Pending=count,
+            get {if(mirror.HasValue)return mirror.Value;lock(gate)return new Snapshot{Session=current,Pending=count,
                 Peak=peak,Cancelled=cancelled,Stale=stale,Overruns=overruns};}
         }
         internal uint StartSession() {

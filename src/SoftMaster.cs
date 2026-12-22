@@ -19,6 +19,17 @@ namespace MiVol {
         public float Gain { get; private set; }
         public int Applied { get; private set; }
         public string Error { get; private set; }
+        internal void MirrorGain(float gain){Gain=gain;}
+        internal void Mirror(EngineLink.Status status) {
+            Gain=status.gain;Applied=status.applied;
+            Error=status.audioError?L.T("Controlla le sessioni","Check sessions"):"";
+        }
+#if EDITOR
+        public SoftMaster(string path){Gain=1;}
+        public void Resume(Dictionary<string,ChannelVolume> channels){throw new InvalidOperationException();}
+        public void Follow(Dictionary<string,ChannelVolume> channels){throw new InvalidOperationException();}
+        public void Restore(Dictionary<string,ChannelVolume> channels){}
+#else
         readonly ChannelRecovery recovery;
         bool releaseRequested;
         public SoftMaster(string path,Action<string,string> writer=null) {
@@ -191,5 +202,6 @@ namespace MiVol {
             releaseRequested=false;
             Apply(channels,1,true);
         }
+#endif
     }
 }

@@ -53,6 +53,7 @@ namespace MiVol {
             foreach(var e in extras)if(e!=null)e.Midi.Inbox.RetryNotification(handleChanged);
         }
         void ReconnectAll(bool confirm) {
+            if(Hosted){Request(new {op="reconnect"});return;}
             Reconnect(guide==null && layoutEditor==null?ActivePort:midi.Port,confirm);
             foreach(var e in extras)if(e!=null) {
                 e.Reset();e.Midi.Reconnect(e.Midi.Port,confirm);

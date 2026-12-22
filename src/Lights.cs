@@ -175,6 +175,13 @@ namespace MiVol {
     }
 
     sealed class LedOutput : IDisposable {
+#if EDITOR
+        public bool Connected;
+        public string Status=L.T("In attesa di MC","Waiting for MC");
+        public void Publish(string name,LedFrame next){if(next!=null)throw new InvalidOperationException();}
+        public void Reset(){Connected=false;}
+        public void Dispose(){}
+#else
         [StructLayout(LayoutKind.Sequential,CharSet=CharSet.Unicode)]
         struct Caps {
             public ushort mid,pid; public uint version;
@@ -269,5 +276,6 @@ namespace MiVol {
             stop=true; changed.Set();
             if(thread==null || thread.Join(600)) changed.Dispose();
         }
+#endif
     }
 }

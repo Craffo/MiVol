@@ -13,6 +13,7 @@ namespace MiVol {
         int Start();
         void Close();
     }
+#if !EDITOR
     sealed class WinMidiInput:IMidiInput {
         [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Unicode)]
         struct Caps {
@@ -79,10 +80,22 @@ namespace MiVol {
         readonly object changes=new object();
         readonly Thread thread;
         readonly IMidiInput input;
+#else
+    // The editor only mirrors the engine's ports. No worker, events or WinMM handles.
+    sealed class Midi : IDisposable {
+        public Midi(Func<bool> wake,IMidiInput driver=null){Inbox=new MidiInbox(wake);}
+        internal Midi Attach(int slot,Func<bool> wake,IMidiInput driver=null){return new Midi(wake);}
+        public void Reconnect(string port,bool explicitChoice=true){Port=port;}
+        public void Start(string port){throw new InvalidOperationException();}
+        public void Suspend(bool value){}
+        public void Dispose(){}
+#endif
         internal readonly MidiInbox Inbox;
+#if !EDITOR
         volatile bool stopping,suspended;
         int revision;
         readonly HashSet<string> uncertain=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+#endif
         public volatile string Port="";
         public volatile string[] Ports=new string[0];
         public volatile string Status=L.T("Ricerca MIDI…","Scanning MIDI…");
@@ -102,6 +115,7 @@ namespace MiVol {
             }
             return index;
         }
+#if !EDITOR
         public Midi(Func<bool> wake,IMidiInput driver=null):this(wake,driver,null) {}
         Midi(Func<bool> wake,IMidiInput driver,Midi owner) {
             signal=owner==null?new AutoResetEvent(false):owner.signal;
@@ -220,9 +234,11 @@ namespace MiVol {
             if(!thread.IsAlive) {CloseAll();signal.Dispose();}
             else if(thread.Join(400))signal.Dispose();
         }
+#endif
     }
 
     static class Hotkey {
+#if !EDITOR
         [StructLayout(LayoutKind.Sequential)]
         internal struct Keyboard { public ushort key, scan; public uint flags, time; public UIntPtr extra; }
         [StructLayout(LayoutKind.Sequential)]
@@ -236,6 +252,7 @@ namespace MiVol {
         [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr window,out uint pid);
         [DllImport("user32.dll")] static extern IntPtr GetKeyboardLayout(uint thread);
         [DllImport("user32.dll")] static extern uint MapVirtualKeyExW(uint key,uint mode,IntPtr layout);
+#endif
         static readonly Dictionary<string,Keys> modifiers = new Dictionary<string,Keys>(StringComparer.OrdinalIgnoreCase) {
             {"Ctrl",Keys.LControlKey},{"Alt",Keys.LMenu},{"Shift",Keys.LShiftKey},{"Win",Keys.LWin}
         };
@@ -259,6 +276,7 @@ namespace MiVol {
             }
             return result.ToArray();
         }
+#if !EDITOR
         internal static Keyboard[] Build(Keys[] keys,bool virtualOnly,IntPtr layout) {
             var packets=new Keyboard[keys.Length*2];
             for(int i=0;i<keys.Length;i++) {
@@ -298,6 +316,9 @@ namespace MiVol {
             }
             return text+"   ·   "+(global?L.T("Inviato a Windows","Sent to Windows"):L.T("Inviato a ","Sent to ")+Audio.Foreground());
         }
+#else
+        public static string Send(string text,bool virtualOnly,IntPtr mixer){throw new InvalidOperationException();}
+#endif
     }
 
     static class Startup {
@@ -306,13 +327,13 @@ namespace MiVol {
         public static bool Enabled {
             get {
                 using(var k=Registry.CurrentUser.OpenSubKey(Run))
-                    return k!=null && string.Equals(k.GetValue("MiVol-Preview08") as string,
+                    return k!=null && string.Equals(k.GetValue("MiVol-Preview09") as string,
                         Command(Application.ExecutablePath),StringComparison.OrdinalIgnoreCase);
             }
             set {
                 using (var k=Registry.CurrentUser.CreateSubKey(Run)) {
-                    if (value) k.SetValue("MiVol-Preview08",Command(Application.ExecutablePath),RegistryValueKind.String);
-                    else k.DeleteValue("MiVol-Preview08",false);
+                    if (value) k.SetValue("MiVol-Preview09",Command(Application.ExecutablePath),RegistryValueKind.String);
+                    else k.DeleteValue("MiVol-Preview09",false);
                 }
             }
         }

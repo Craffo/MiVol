@@ -1,6 +1,6 @@
 # MiVol
 
-**Use your MIDI controller as a Windows mixer.** Adjust app volumes without switching windows, map shortcuts and draw LED sequences on the controller. Runs in one Windows process. Choose English or Italian in the mixer. Press **F1** for setup or **F2** for live MIDI diagnostics.
+**Use your MIDI controller as a Windows mixer.** Adjust app volumes without switching windows, map shortcuts and draw LED sequences on the controller. Choose English or Italian in the mixer. Press **F1** for setup or **F2** for live MIDI diagnostics.
 
 **Assign an app without opening the mixer on X-TOUCH MINI** · Focus an app and hold a knob for one second. Release to assign it or turn while holding to cancel. A short tap toggles mute on release. Undo the last assignment from the tray menu.
 
@@ -8,9 +8,11 @@
 
 Windows 10 or 11 x64 · .NET Framework 4.8 · MIT · unsigned pre-release · no installer or telemetry
 
-## Development build · 0.8.0 Preview 1
+## Development build · 0.9.0 Preview 1
 
-**F4 → Controllers** adds up to three generic layouts alongside the main mixer. The same CC can control different apps on different ports. Test all four inputs together in **F2**, which also reports process CPU, memory and internal MIDI timing. Keep `MiVol.exe` and `mivol_engine.dll` together. The preview stores its own settings in `%LOCALAPPDATA%\MiVol-Preview08`. [Benchmarks, architecture and test limits](docs/MULTI.md) · [Session recovery](docs/MIDI-RECOVERY.md). Beta 6 remains the public download.
+**The mixer runs independently in Rust.** Launch `MiVol.exe` to configure the mixer. Choose **Engine only** from the tray to unload the C# editor and its overlay. MIDI, audio, shortcuts and controller LEDs continue in `MiVolEngine.exe`. Reopen the editor from the tray. **Exit** stops the mixer. [How it works, measurements and limitations](docs/ENGINE.md).
+
+**F4 → Controllers** adds up to three generic layouts alongside the main mixer. The same CC can control different apps on different ports. Test all four inputs together in **F2**, which also reports engine CPU, memory and internal MIDI timing. Keep `MiVol.exe` and `MiVolEngine.exe` together. The preview stores its own settings in `%LOCALAPPDATA%\MiVol-Preview09`. [Previous multi-input benchmarks](docs/MULTI.md) · [Session recovery](docs/MIDI-RECOVERY.md). Beta 6 remains the public download.
 
 ![F4 controller manager with two simulated MIDI inputs](docs/multi-inputs.png)
 
@@ -28,7 +30,9 @@ Lower hardware volume and exit older versions from the tray. Beta 6 uses a separ
 
 ## Guida italiana
 
-**Anteprima 0.8.0** · Premi **F4 → Aggiungi** per configurare altri tre controller oltre a quello principale. Scegli una porta, avvia MIDI Learn, seleziona un controllo e premi **Assegna app o azione**. Dopo **Salva e prova** chiudi F4 e controlla i segnali in F2. [Misure e istruzioni di prova](docs/MULTI.md). Queste funzioni sono nella versione di sviluppo.
+**Anteprima 0.9.0** · Avvia `MiVol.exe`. Dal menu dell’icona accanto all’orologio scegli **Solo motore** per chiudere l’editor e l’indicatore a schermo. `MiVolEngine.exe` continua a gestire MIDI, audio, scorciatoie e LED. Riapri MiVol dall’icona per modificare le assegnazioni. Se l’indicatore è disattivato, anche la X libera l’editor. **Esci** arresta il mixer. La preview salva i dati in `%LOCALAPPDATA%\MiVol-Preview09`. Esporta il profilo dalla versione precedente e importalo dalle impostazioni. Conserva separati i file di recupero. Il motore usa `engine-levels.json`.
+
+Premi **F4 → Aggiungi** per configurare altri tre controller oltre a quello principale. Scegli una porta, avvia MIDI Learn, seleziona un controllo e premi **Assegna app o azione**. Dopo **Salva e prova** chiudi F4 e controlla i segnali in F2. [Misure e istruzioni di prova](docs/ENGINE.md). Queste funzioni sono nella versione di sviluppo.
 
 [**Scarica MiVol 0.7.0 Beta 6**](https://github.com/Craffo/MiVol/releases/tag/v0.7.0-beta.6). Abbassa il volume fisico e chiudi dal menu dell’icona la versione precedente. La nuova cartella è `%LOCALAPPDATA%\MiVol-Beta6`. Per recuperare le assegnazioni, esporta il profilo dalla vecchia versione e caricalo nelle impostazioni della Beta 6. Mantieni separati i file di recupero audio. Attiva l’avvio con Windows su una sola versione.
 
@@ -232,7 +236,7 @@ MiVol converte i segnali MC negli indirizzi del profilo Standard. Le due modalit
 
 Il preset usa il canale MIDI 11. Riferimenti per la mappa di fabbrica [guida X-TOUCH MINI, pp. 14–15](https://img.audiomania.ru/data/behringer_x-touch_mini.pdf#page=8) e [tabella dei controlli](https://openaudiovisual.com/controllers/behringer-x-touch-mini/).
 
-La Beta 6 gestisce un ingresso alla volta. La preview 0.8.0 accetta fino a quattro ingressi con nomi distinti. MIDI Learn riconosce CC a 7 bit per le manopole e Note o CC momentanei per i tasti. I tasti devono inviare un rilascio, Note Off o valore 0. I layout generici accettano anche i sette bit superiori del Pitch Bend. Il feedback LED è specifico per X-TOUCH MINI in MC. SysEx e MIDI a 14 bit non sono gestiti.
+La Beta 6 gestisce un ingresso alla volta. La preview 0.9.0 accetta fino a quattro ingressi con nomi distinti. MIDI Learn riconosce CC a 7 bit per le manopole e Note o CC momentanei per i tasti. I tasti devono inviare un rilascio, Note Off o valore 0. I layout generici accettano anche i sette bit superiori del Pitch Bend. Il feedback LED è specifico per X-TOUCH MINI in MC. SysEx e MIDI a 14 bit non sono gestiti.
 
 ## Compilazione e verifiche
 
@@ -240,14 +244,14 @@ Per la preview servono PowerShell 7, .NET Framework 4.8, Rust 1.88.0 x64 MSVC co
 
 ```powershell
 .\build.ps1 -Test
-.\build.ps1 -Desktop -AudioTest
+.\build.ps1 -Desktop -AudioTest -EngineTest
 ```
 
-Il primo comando compila `bin\MiVol.exe` e `bin\mivol_engine.dll` e verifica mappe, messaggi, aggancio, combinazioni e persistenza. Il secondo esegue anche la prova dell’area di notifica e la prova locale con un flusso di silenzio. Richiede un desktop interattivo e un’uscita audio. Modifica soltanto la sessione dell’eseguibile di prova e ne ripristina i livelli. I test usano messaggi MIDI simulati. La verifica con l’hardware e l’invio di scorciatoie ad altre finestre restano manuali.
+Il primo comando compila `bin\MiVol.exe` e `bin\MiVolEngine.exe` e verifica mappe, messaggi, aggancio, combinazioni e persistenza. Il secondo verifica il motore separato con quattro porte simulate a 100 Hz e scollega l’editor durante le scritture. Esegue anche la prova dell’area di notifica e la prova locale con un flusso di silenzio. Richiede un desktop interattivo e un’uscita audio. Modifica soltanto la sessione dell’eseguibile di prova e ne ripristina i livelli. I test usano messaggi MIDI simulati. La verifica con l’hardware e l’invio di scorciatoie ad altre finestre restano manuali.
 
 Il codice usa WinForms e GDI+ per la superficie, WinMM per l’ingresso MIDI, Core Audio per dispositivi e sessioni e SendInput per le scorciatoie. Il rilevamento MIDI e la scansione audio avvengono in background. Quando la finestra è nascosta e il controller è scollegato, la scansione audio periodica si ferma.
 
-La compilazione locale crea il pacchetto `0.8.0-preview.1` tramite `.\package.ps1`. I [banchi del master](tests/bench/README.md) sono facoltativi e usano sessioni simulate. Non fanno parte dell’eseguibile. Consulta le [misure locali e i limiti delle prove](docs/R01.md).
+La compilazione locale crea il pacchetto `0.9.0-preview.1` tramite `.\package.ps1`. I [banchi del master](tests/bench/README.md) sono facoltativi e usano sessioni simulate. Non fanno parte dell’eseguibile. Consulta le [misure locali e i limiti delle prove](docs/R01.md).
 
 [Licenza MIT](LICENSE) · [Roadmap](docs/ROADMAP.md) · [Contribuire](CONTRIBUTING.md)
 

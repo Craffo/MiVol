@@ -80,7 +80,9 @@ namespace MiVol {
             if(customize)OpenLayout();
         }
         void Reconnect(string port,bool explicitChoice=false) {
-            midi.Reconnect(port,explicitChoice); StopFeedback();ResetInput();
+            midi.Reconnect(port,explicitChoice);
+            if(Hosted && inDialog)Request(new {op="learn",slot=0,name=port,raw=layoutEditor!=null,confirm=explicitChoice});
+            StopFeedback();ResetInput();
         }
         // Keep the entire saved mapping unless a specific replacement is selected.
         static void Configure(Profile p,string port,int choice) {
@@ -292,7 +294,7 @@ namespace MiVol {
                         p.Port=port;p.Slots[8]=a;p.Slots[41]=b;
                         MessageBox.Show(this,e.Message,"MiVol");return;
                     }
-                    if(!p.Bindings.Any(s=>s.Target=="softmaster"))desk.audio.Software.Restore(desk.audio.Channels);
+                    if(!desk.Hosted && !p.Bindings.Any(s=>s.Target=="softmaster"))desk.audio.Software.Restore(desk.audio.Channels);
                 }
                 Dismissed=true; Close();
             }
