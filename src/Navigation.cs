@@ -5,8 +5,8 @@ using System.Windows.Forms;
 namespace MiVol {
     partial class Desk {
         int focusId=-1;
-        static readonly int[] order={109,110,111,112,115,105,102,103,104,101,0,1,2,3,4,5,6,7,8,
-            9,10,11,12,13,14,15,16,99,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,108,107,106};
+        static readonly int[] order={115,102,103,105,112,104,101,0,1,2,3,4,5,6,7,8,
+            9,10,11,12,13,14,15,16,99,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,107,106,109,110,111,108};
         void Tool(int id,int x,int w,string label,string key,bool icon=false) {
             bool active=id==110 && inspector!=null;
             Box(x,105,w,34,8,hover==id?Edge:active?C(0x203831):Panel,active?Mint:Edge);
@@ -87,6 +87,7 @@ namespace MiVol {
             return base.ProcessCmdKey(ref msg,keys);
         }
         static Rectangle BoundsOf(int id) {
+            if(!Contrast)return MixerRect(id);
             switch(id) {
                 case 8:return new Rectangle(1008,153,116,373);
                 case 99:return new Rectangle(1019,534,94,33);
@@ -112,12 +113,12 @@ namespace MiVol {
         string ItemName(int id) {
             if(id>=200)return profile.LabelAt(id-200)+"   "+profile.At(id-200).Input;
             switch(id) {
-                case 99:return "Mute fader";
+                case 99:return L.T("Muto master","Mute master");
                 case 101:return L.T("Impostazioni","Settings");
                 case 102:return "Layer A";
                 case 103:return "Layer B";
-                case 104:return editing?L.T("Fine","Done"):L.T("Modifica","Edit");
-                case 105:return monitor?L.T("Termina prova","End test"):L.T("Prova MIDI","MIDI test");
+                case 104:return editing?L.T("Fine","Done"):L.T("Mappa","Map");
+                case 105:return MonitorCaption;
                 case 106:return L.T("Luci ed effetti","Lights and effects");
                 case 107:return L.T("Editor LED","LED editor");
                 case 108:return L.T("In background","Background");

@@ -327,13 +327,13 @@ namespace MiVol {
         public static bool Enabled {
             get {
                 using(var k=Registry.CurrentUser.OpenSubKey(Run))
-                    return k!=null && string.Equals(k.GetValue("MiVol-Preview09") as string,
+                    return k!=null && string.Equals(k.GetValue(Profile.DataName) as string,
                         Command(Application.ExecutablePath),StringComparison.OrdinalIgnoreCase);
             }
             set {
                 using (var k=Registry.CurrentUser.CreateSubKey(Run)) {
-                    if (value) k.SetValue("MiVol-Preview09",Command(Application.ExecutablePath),RegistryValueKind.String);
-                    else k.DeleteValue("MiVol-Preview09",false);
+                    if (value) k.SetValue(Profile.DataName,Command(Application.ExecutablePath),RegistryValueKind.String);
+                    else k.DeleteValue(Profile.DataName,false);
                 }
             }
         }

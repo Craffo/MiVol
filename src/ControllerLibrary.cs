@@ -13,6 +13,7 @@ namespace MiVol {
     // community file as a local Profile, or copy a Binding to the wire format.
     sealed class ControllerTemplate {
         const string Schema="MiVol.Controller/1";
+        const string FreeSchema="MiVol.Controller/2";
         internal const int Limit=256*1024;
         internal string Model,Mode;
         internal string[] Ports;
@@ -56,14 +57,19 @@ namespace MiVol {
             var data=Fields(ParseJson(text),"Format","Model","Mode","Ports","Columns","Controls");
             var ports=Get<object[]>(data,"Ports",null);
             var items=Get<object[]>(data,"Controls",null);
-            if(Get(data,"Format","")!=Schema || ports==null || ports.Length>12 ||
+            string schema=Get(data,"Format","");
+            bool free=schema==FreeSchema;
+            if((schema!=Schema && !free) || ports==null || ports.Length>12 ||
                 items==null || items.Length<1 || items.Length>512)throw Bad();
             var layout=new ControlLayout{Enabled=true,Columns=Get(data,"Columns",0)};
             foreach(object raw in items) {
-                var cell=Fields(raw,"Kind","NewRow","Input","Response","Step","Reverse");
+                var cell=free?Fields(raw,"Kind","X","Y","NewRow","Input","Response","Step","Reverse"):
+                    Fields(raw,"Kind","NewRow","Input","Response","Step","Reverse");
+                int x=Get(cell,"X",-1),y=Get(cell,"Y",-1);
+                if(free && (x<0 || y<0))throw Bad();
                 string input=Get<string>(cell,"Input",null);
                 if(input==null || input.Length>16)throw Bad();
-                layout.Items.Add(new LayoutItem{Kind=Get(cell,"Kind",""),NewRow=Get(cell,"NewRow",false),
+                layout.Items.Add(new LayoutItem{Kind=Get(cell,"Kind",""),NewRow=Get(cell,"NewRow",false),X=x,Y=y,
                     Map=new Binding{Input=input,Mode=Get(cell,"Response","Pickup"),Step=Get(cell,"Step",1),
                         Reverse=Get(cell,"Reverse",false)}});
             }
@@ -75,9 +81,12 @@ namespace MiVol {
         }
         internal static string Export(ControlLayout layout,string model,string mode,string[] aliases) {
             var serializer=new JavaScriptSerializer();
-            var rows=layout.Items.Select(c=>serializer.Serialize(new {c.Kind,c.NewRow,c.Map.Input,
-                Response=c.Map.Mode,c.Map.Step,c.Map.Reverse}));
-            string json="{\n  \"Format\": \""+Schema+"\",\n  \"Model\": "+serializer.Serialize(model)+
+            layout.Validate();
+            bool free=StudioGrid.IsFree(layout);
+            var rows=layout.Items.Select(c=>free?
+                serializer.Serialize(new {c.Kind,c.X,c.Y,c.NewRow,c.Map.Input,Response=c.Map.Mode,c.Map.Step,c.Map.Reverse}):
+                serializer.Serialize(new {c.Kind,c.NewRow,c.Map.Input,Response=c.Map.Mode,c.Map.Step,c.Map.Reverse}));
+            string json="{\n  \"Format\": \""+(free?FreeSchema:Schema)+"\",\n  \"Model\": "+serializer.Serialize(model)+
                 ",\n  \"Mode\": "+serializer.Serialize(mode)+",\n  \"Ports\": "+serializer.Serialize(aliases)+
                 ",\n  \"Columns\": "+layout.Columns+",\n  \"Controls\": [\n    "+String.Join(",\n    ",rows)+"\n  ]\n}\n";
             Parse(json);

@@ -10,7 +10,7 @@ namespace MiVol {
         int[] pageOrder;
         int[] Order {get{return pageOrder??order;}}
         int Absolute(int local) {return profile.Custom?local:layer*33+local;}
-        Rectangle ActualBounds(int id) {return id>=200?grid.Cells[id-200]:BoundsOf(id);}
+        Rectangle ActualBounds(int id) {return id<200?BoundsOf(id):Contrast?grid.Cells[id-200]:MixerBoardRect(grid.Cells[id-200]);}
 
         void LoadSurface() {
             int n=profile.Custom?profile.Layout.Items.Count:66;
@@ -29,11 +29,11 @@ namespace MiVol {
         void ShowPage(int next) {
             if(grid==null || next<0 || next>=grid.Pages || (page==next && pageOrder!=null))return;
             page=next;drag=focusId=hover=-1;Capture=false;
-            var ids=new List<int>{109,110,111,112,115,105,104,101};
+            var ids=new List<int>{115,105,112,104,101};
             for(int i=grid.Starts[page];i<grid.Starts[page+1];i++)ids.Add(200+i);
-            ids.Add(108);
             if(page>0)ids.Add(113);
             if(page+1<grid.Pages)ids.Add(114);
+            ids.AddRange(new[]{109,110,111,108});
             pageOrder=ids.ToArray();
             RefreshBoard();Invalidate();
             if(IsHandleCreated)AccessibilityNotifyClients(AccessibleEvents.Reorder,-1);
@@ -50,19 +50,21 @@ namespace MiVol {
             }
         }
         void PressBoard(int i,PointF p,MouseButtons button) {
-            var r=grid.Cells[i];
-            if(editing || button==MouseButtons.Right || !profile.Dial(i) || profile.At(i).Target=="" || p.Y<r.Top+42) {
+            var r=ActualBounds(200+i);
+            if(editing || button==MouseButtons.Right || !profile.Dial(i) || profile.At(i).Target=="" || p.Y<r.Top+(Contrast?42:MixerHeaderHeight(r))) {
                 Edit(i);return;
             }
             if(monitor || button!=MouseButtons.Left)return;
             if(levels[i]==null){Edit(i);return;}
-            if(p.Y>=r.Bottom-34){Toggle(profile.At(i).Target,i);return;}
-            if(profile.Layout.Items[i].Kind=="Fader" && (p.Y>r.Bottom-62 || Math.Abs(p.X-r.Left-r.Width/2)>44))return;
+            if(p.Y>=r.Bottom-(Contrast?34:MixerMuteHeight(r))){
+                if(Contrast||MixerMute(r).Contains(Point.Truncate(p)))Toggle(profile.At(i).Target,i);
+                return;
+            }
+            if(profile.Layout.Items[i].Kind=="Fader" && (p.Y>BoardRail(i).Bottom+18 || p.Y<BoardRail(i).Top-18 || Math.Abs(p.X-r.Left-r.Width/2)>48))return;
             drag=i;initial=levels[i].Value;y0=p.Y;moved=false;Capture=true;
         }
         void DragBoard(int i,float y) {
-            var r=grid.Cells[i];
-            float value=profile.Layout.Items[i].Kind=="Fader"?(r.Bottom-74-y)/(r.Height-134):initial+(y0-y)/175;
+            float value=profile.Layout.Items[i].Kind=="Fader"?RailValue(BoardRail(i),y):initial+(y0-y)/175;
             Apply(profile.At(i).Target,Math.Max(0,Math.Min(1,value)),null,i);
         }
         void BoardFooter() {

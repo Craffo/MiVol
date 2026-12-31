@@ -4,12 +4,13 @@ mod midi;
 mod pipe;
 mod tray;
 use crate::router::{array, compile, mini, n, s, yes, Board};
+use crate::storage::{atomic, read};
 use audio::Audio;
 use serde_json::{json, Value};
 use std::{
     collections::{HashMap, HashSet, VecDeque},
     fs,
-    path::{Path, PathBuf},
+    path::PathBuf,
     sync::{
         atomic::Ordering,
         mpsc::{sync_channel, RecvTimeoutError, SyncSender},
@@ -34,21 +35,6 @@ fn wide(t: &str) -> Vec<u16> {
 }
 fn text(t: &[u16]) -> String {
     String::from_utf16_lossy(&t[..t.iter().position(|&x| x == 0).unwrap_or(t.len())])
-}
-fn read(path: &Path) -> Option<Value> {
-    if fs::metadata(path).ok()?.len() > 4 * 1024 * 1024 {
-        return None;
-    }
-    let bytes = fs::read(path).ok()?;
-    serde_json::from_slice(bytes.strip_prefix(&[239, 187, 191]).unwrap_or(&bytes)).ok()
-}
-fn atomic(file: &Path, v: &Value) -> bool {
-    let temp = file.with_extension("engine.tmp");
-    serde_json::to_vec(v).is_ok_and(|data| {
-        fs::write(&temp, data)
-            .and_then(|_| fs::rename(temp, file))
-            .is_ok()
-    })
 }
 fn resolve(target: &str) -> String {
     if target == "focus" {
@@ -348,7 +334,7 @@ impl Host {
         }
         let Some(app) = h.app else { return };
         if actions::app(h.pid) != Some(app.clone())
-            || s(&old, "Target") == "softmaster" && self.audio.gain < 1.0
+            || s(&old, "Target") == "softmaster" && self.audio.master.gain < 1.0
         {
             return;
         }
@@ -562,7 +548,18 @@ impl Host {
         }
     }
     fn status(&self) -> Value {
-        let ports:Vec<_>=self.ports.iter().enumerate().map(|(i,p)|json!({"online":p.online,"name":p.label,"session":if p.online{p.session}else{0},"conflict":p.pending_confirm,"stale":p.stale,"peak":p.peak,"drops":p.drops,"pending":midi::PENDING[i].load(Ordering::Relaxed)})).collect();
+        let ports: Vec<_> = self
+            .ports
+            .iter()
+            .enumerate()
+            .map(|(i, p)| {
+                json!({
+                    "online":p.online, "name":p.label, "session":if p.online {p.session} else {0},
+                    "conflict":p.pending_confirm, "stale":p.stale, "peak":p.peak,
+                    "drops":p.drops, "pending":midi::PENDING[i].load(Ordering::Relaxed)
+                })
+            })
+            .collect();
         let mut samples = self.times.clone();
         samples.sort_unstable();
         let perc = |p: usize| {
@@ -571,9 +568,14 @@ impl Host {
                 .copied()
                 .unwrap_or_default()
         };
-        json!({"ports":ports,"names":self.names,"gain":self.audio.gain,"applied":self.audio.applied,"audioError":self.audio.error,
- "mc":self.lights.mc,"standard":self.lights.standard,"led":self.lights.out.connected,"effect":self.lights.effect,"undo":self.undo.as_ref().map(|x|x.0 as i32).unwrap_or(-1),
- "seen":self.seen,"missed":self.lost,"p50":perc(50),"p95":perc(95)})
+        json!({
+            "ports":ports, "names":self.names, "gain":self.audio.master.gain,
+            "applied":self.audio.master.applied, "audioError":self.audio.master.error,
+            "invalidProfile":!self.valid, "mc":self.lights.mc, "standard":self.lights.standard,
+            "led":self.lights.out.connected, "effect":self.lights.effect,
+            "undo":self.undo.as_ref().map(|x|x.0 as i32).unwrap_or(-1),
+            "seen":self.seen, "missed":self.lost, "p50":perc(50), "p95":perc(95)
+        })
     }
     #[cfg(feature = "lab")]
     fn exercise(&mut self, cmd: &Value) {
@@ -622,6 +624,9 @@ impl Host {
             }
             if yes(cmd, "monitor", false) {
                 self.mode(true);
+                if yes(cmd, "recover", false) {
+                    self.reload();
+                }
             }
         }
         let slot = n(cmd, "slot", -1) as usize;
@@ -712,17 +717,22 @@ impl Host {
             self.scan(false, None);
         }
         if now >= self.audio_due {
-            if self.ports.iter().any(|p| p.online)
+            if self.ports.iter().any(|port| port.online)
                 || self.editor != 0
-                || self.audio.gain < 1.0
+                || self.audio.master.gain < 1.0
                 || now < 1000
             {
                 self.audio.scan(!self.lab && !self.monitor && self.follow);
             }
-            self.audio_due = now + if self.audio.gain < 1.0 { 1000 } else { 5000 };
+            self.audio_due = now
+                + if self.audio.master.gain < 1.0 {
+                    1000
+                } else {
+                    5000
+                };
         }
         if now >= self.save_due {
-            self.audio.save();
+            self.audio.master.save();
             self.save_due = now + 1000;
         }
         self.check_hold(now);
@@ -773,7 +783,7 @@ impl Host {
                     self.sleeping = v;
                     self.cancel();
                     self.lights.reset();
-                    self.audio.save();
+                    self.audio.master.save();
                     for port in &mut self.ports {
                         port.close()
                     }
@@ -794,7 +804,7 @@ impl Host {
         self.lights.out.send(&[0; 26]);
         self.lights.out.reset();
         self.audio.restore();
-        self.audio.save();
+        self.audio.master.save();
     }
 }
 pub fn run() {
@@ -805,6 +815,8 @@ pub fn run() {
     };
     let dir = if lab {
         std::env::temp_dir().join("MiVol.EngineLab09")
+    } else if cfg!(feature = "studio-profile") {
+        PathBuf::from(base).join("MiVol-Studio04")
     } else {
         PathBuf::from(base).join("MiVol-Preview09")
     };

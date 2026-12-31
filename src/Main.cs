@@ -13,7 +13,7 @@ using System.Reflection;
 // Direct csc builds otherwise inherit the legacy .NET 4.0 networking defaults.
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
 [assembly: AssemblyVersion("0.9.0.0")]
-[assembly: AssemblyInformationalVersion("0.9.0-preview.1")]
+[assembly: AssemblyInformationalVersion("0.9.0-preview.2")]
 
 namespace MiVol {
     static class Program {
@@ -29,14 +29,25 @@ namespace MiVol {
                 bool acquired;
                 try { acquired=single.WaitOne(0); } catch (AbandonedMutexException) { acquired=true; }
                 if (!acquired) {
-                    if (!tray) PostMessage(FindWindow(null,Desk.Title),0x8101,IntPtr.Zero,IntPtr.Zero);
+                    if (!tray) {
+                        var window=FindWindow(null,Desk.Title);
+                        if(window!=IntPtr.Zero)PostMessage(window,0x8101,IntPtr.Zero,IntPtr.Zero);
+#if STUDIO_PROFILE
+                        else {
+                            L.Load();
+                            MessageBox.Show(L.T("Un’altra versione di MiVol è già aperta. Per usare Studio 04, esci dall’altra versione dall’area di notifica.",
+                                "Another MiVol editor is already open. To use Studio 04, exit the other version from the tray first."),"MiVol   /   Studio 04");
+                        }
+#endif
+                    }
                     return;
                 }
                 L.Load();
                 try { using (var form = new Desk(tray,args.Contains("--monitor"))) {
                     if(args.Contains("--mc")) form.AssumeMC();
-                    form.AttachEngine(args.Contains("--mc"));
+                    if(!L.Guided)L.Save();
                     form.ScheduleWelcome(!args.Contains("--monitor"));
+                    form.AttachEngine(args.Contains("--mc"));
                     Application.Run(form);
                 } }
                 catch(Exception ex) {
@@ -49,7 +60,11 @@ namespace MiVol {
     }
 
     partial class Desk : Form {
+#if STUDIO_PROFILE
+        public const string Title = "MiVol Studio 04  ·  MIDI Mixer";
+#else
         public const string Title = "MiVol  ·  MIDI Mixer";
+#endif
         Profile profile;
         Overlay overlay;
         OverlayOptions overlayOptions=OverlayOptions.Load();
@@ -61,19 +76,6 @@ namespace MiVol {
                 using(var window=new OverlayEditor(overlayOptions,overlayDpi))
                     if(window.ShowDialog(owner)==DialogResult.OK)overlayOptions=window.Result;
             } finally { inDialog=old;pressed.Clear(); }
-        }
-        void ShowLevel(string target,Level level,int channel,ExtraInput source) {
-            if(level==null || !overlayOptions.Enabled || monitor || inDialog || quit)return;
-            string name=channel>=0?profile.LabelAt(Absolute(channel)):"";
-            if(target=="focus")target=audio.Focus;
-            if(channel>=0 && profile.At(Absolute(channel)).Target=="focus" && target.StartsWith("app:"))
-                name=target.Substring(4);
-            if(name=="")name=target=="master"?L.T("Audio Windows","Windows audio"):target=="mic"?L.T("Microfono","Microphone"):
-                target=="softmaster"?L.T("Master app","App master"):target.StartsWith("app:")?target.Substring(4):"Volume";
-            string info=profile.Custom && channel>=0?"MIDI   /   "+profile.Layout.Items[channel].Caption:"LAYER "+(layer==0?"A":"B")+"   /   "+(channel==8?"FADER":channel>=0?"CH "+(channel+1).ToString("00"):"MIXER");
-            if(source!=null)info="IN "+(source.Slot+2)+"   /   "+source.Layout.Port;
-            if(overlay==null)overlay=new Overlay();
-            overlay.Present(overlayOptions,name,info,level,target=="mic",overlayDpi);
         }
         Midi midi;
         string ActivePort {get{return profile.Custom?Midi.CustomPort(profile.Layout.Port):profile.Port;}}
@@ -103,7 +105,12 @@ namespace MiVol {
             }
         }
         bool monitor, mackie, preferMC;
-        public void ScheduleWelcome(bool allowed) { welcome=allowed && !profile.Custom && !L.Guided && !monitor; }
+        public void ScheduleWelcome(bool allowed) {
+            // The first engine handshake must already be in test mode. On tray
+            // startup OnShown is deferred until the mixer is actually opened.
+            welcome=allowed && !profile.Custom && !L.Guided && !monitor;
+            if(welcome || L.PendingTest)monitor=true;
+        }
         public void AssumeMC() { if(profile.Custom)return; preferMC=mackie=true; }
         void PortChanged(bool online,string name) {
             wasOnline=online; connection=name;
@@ -276,17 +283,22 @@ namespace MiVol {
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(L.T("Guida iniziale","Setup"),null,delegate { if(!inDialog) {Restore(); OpenGuide();} });
             menu.Items.Add(L.T("Diagnostica","Diagnostics"),null,delegate { if(!inDialog) {Restore(); OpenInspector();} });
+            menu.Items.Add(L.T("Feedback e profili","Feedback and profiles"),null,delegate {
+                if(!inDialog){Restore();ShowFeedback(this);}
+            });
             menu.Items.Add(L.T("Impostazioni","Settings"),null,delegate { if(!inDialog) { Restore(); Edit(-1); } });
             QuickMenu(menu);
-            menu.Items.Add(L.T("Indicatore volume","Volume overlay"),null,delegate { if(!inDialog)OpenOverlay(null); });
+            menu.Items.Add("Mini display",null,delegate { if(!inDialog)OpenOverlay(null); });
             var sequences=menu.Items.Add(L.T("Editor LED","LED editor"),null,delegate { if(!inDialog) { Restore(); OpenSequences(); } });
             var effects=menu.Items.Add(L.T("Luci ed effetti","Lights and effects"),null,delegate { if(!inDialog) { Restore(); OpenLights(); } });
             menu.Items.Add(L.T("Controller MIDI   ·   F4","MIDI controllers   ·   F4"),null,delegate {if(!inDialog){Restore();OpenInputs();}});
-            menu.Items.Add(L.T("Ricollega MIDI","Reconnect MIDI"),null,delegate { if(!inDialog)ReconnectAll(true); });
+            var reconnect=menu.Items.Add("",null,delegate { if(!inDialog)ReconnectAll(true); });
             menu.Items.Add(new ToolStripSeparator());
             var startup=new ToolStripMenuItem(L.T("Avvia con Windows","Start with Windows"));
             menu.Items.Add(startup);
             menu.Opening+=delegate {
+                reconnect.Text=linkFailed?L.T("Ricollega motore","Reconnect engine"):L.T("Ricollega MIDI","Reconnect MIDI");
+                reconnect.Enabled=!inDialog && !connecting;
                 hide.Visible=Visible;
                 effects.Visible=sequences.Visible=!profile.Custom;
                 startup.Enabled=!inDialog;
@@ -334,6 +346,9 @@ namespace MiVol {
                 audio.Dispose();
                 if (trayIcon!=null) { trayIcon.Visible=false; trayIcon.ContextMenuStrip.Dispose(); trayIcon.Dispose(); }
                 centered.Dispose();aligned.Dispose();
+                mixerLeft.Dispose();mixerCenter.Dispose();
+                ReleasePlate();
+                if(plateTile!=null)plateTile.Dispose();
                 foreach (Font f in fonts.Values) f.Dispose();
             }
             base.Dispose(disposing);
@@ -449,10 +464,17 @@ namespace MiVol {
             SyncLights();
         }
         void Say(string msg) { if(inspector!=null)inspector.Result=msg; notice=msg; until=DateTime.UtcNow.AddSeconds(4); Invalidate(); }
-        void ChangeLayer(int bank) { if(Hosted)Request(new {op="layer",slot=bank}); CancelHold();drag=-1; Capture=false; layer=bank; UpdateLevels(); Invalidate(); }
+        void ChangeLayer(int bank) {
+            bool localChange=!Hosted && layer!=bank;
+            if(Hosted)Request(new {op="layer",slot=bank});
+            CancelHold();drag=-1;flash=-1;Capture=false;layer=bank;UpdateLevels();Invalidate();
+            if(localChange)ShowLayer();
+        }
         bool Apply(string target,float? volume,bool? mute,int channel=-1,ExtraInput source=null) {
+            // The engine echoes a level, not the action. Carry mute intent only
+            // for the manual event in this reply, never for queued MIDI events.
             if(Hosted)return Request(new {op="write",channel=channel,target=target=="focus"?audio.Focus:target,
-                value=volume.HasValue?(float?)Math.Max(0,Math.Min(1,volume.Value)):null,mute=mute});
+                value=volume.HasValue?(float?)Math.Max(0,Math.Min(1,volume.Value)):null,mute=mute},mute.HasValue);
             if (!audio.Write(target,volume,mute)) {
                 Say(target=="softmaster"?L.T("Master software   ·   ","Software master   ·   ")+audio.Software.Error:L.T("Sorgente non disponibile. Avvia la riproduzione nell’app.","Source unavailable. Start playback in the app."));
                 return false;
@@ -462,7 +484,7 @@ namespace MiVol {
                 nextScan=DateTime.UtcNow.AddSeconds(1);
             if(Visible || ledActive || overlayOptions.Enabled || inspector!=null) {
                 var now=audio.Read(target);
-                ShowLevel(target,now,channel,source);
+                ShowLevel(target,now,channel,source,mute.HasValue);
                 if(profile.Custom) { if(channel>=0)levels[channel]=now; }
                 else for(int i=0;i<9;i++) {
                     string assigned=profile.Slots[layer*33+i].Target;
@@ -550,6 +572,7 @@ namespace MiVol {
                     pickup.Move(s.Reverse?127-p.Value:p.Value,now.Value,s.Mode,id);
                 waiting[index]=!value.HasValue;
                 if (!value.HasValue) {
+                    ShowPickup(local,incoming[index].Value,now.Value);
                     Say(L.T("Aggancio   ·   ","Pickup   ·   ")+(incoming[index].Value<now.Value?L.T("Sali","Move up"):L.T("Scendi","Move down"))+L.T(" al "," to ")+Math.Round(now.Value*100)+L.T("%   ·   Ora ","%   ·   Now ")+Math.Round(incoming[index].Value*100)+"%");
                     return;
                 }
@@ -590,7 +613,7 @@ namespace MiVol {
         void Edit(int slot) {
             CancelHold();inDialog=true;
             try {
-                using (editor=new Editor(profile,slot,audio,midi,OpenOverlay)) {
+                using (editor=new Editor(profile,slot,audio,midi,OpenOverlay,false,0,delegate{return overlayOptions;},delegate(IWin32Window parent){ShowFeedback(parent);})) {
                     if (editor.ShowDialog(this)!=DialogResult.OK) {
                         if(editor.ExitRequested) Post(delegate { quit=true; Close(); });
                         return;
@@ -598,7 +621,7 @@ namespace MiVol {
                     if (slot<0) {
                         if(editor.Loaded || midi.Port!=ActivePort) Reconnect(ActivePort);
                         triggers=new Triggers(); nextRules=0; rule=-1;
-                        if(editor.Loaded) { SetMonitor(true); BindInputs();LoadSurface(); }
+                        if(editor.Loaded) { RequireTest(true);BindInputs();LoadSurface(); }
                     }
                     if(!Hosted && !monitor && !profile.Bindings.Any(slotBinding=>slotBinding.Target=="softmaster"))audio.Software.Restore(audio.Channels);
                     ResetInput(); UpdateLevels(); Say(editor.Loaded?L.T("Profilo caricato in Prova MIDI. Verifica le assegnazioni prima di attivarlo.","Profile loaded in MIDI test. Verify mappings before activating."):L.T("Impostazioni salvate","Settings saved"));

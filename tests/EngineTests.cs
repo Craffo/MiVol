@@ -18,7 +18,7 @@ namespace MiVol {
             return p;
         }
         // Headless CI can exercise the production transport and MIDI path without
-        // a sound device. Monitor mode is kept on throughout this smoke test.
+        // a sound device. All injected gestures run in monitor mode.
         static void EngineProtocol() {
             LabProfile("app:MiVol.SessionTests");
             using(var first=new EngineLink(true,false,true))
@@ -44,6 +44,41 @@ namespace MiVol {
                     Check(host.WaitForExit(3000),"Lab stopped");
                 } finally {if(!host.HasExited)host.Kill();}
             }
+        }
+        // Exercise the same recovery action used by F2 and the tray. Only the
+        // separate LabEngine is allowed to be terminated in this scenario.
+        static void EngineRecovery() {
+            var original=Profile.DataDirectory;
+            LabProfile("app:MiVol.SessionTests");
+            Profile.DataDirectory=Path.Combine(Path.GetTempPath(),"MiVol.EngineLab09");
+            try {
+                using(var d=new Desk(false,true)) {
+                    d.remote=new EngineLink(true,false,true);
+                    d.BindInputs();
+                    d.Mirror(d.remote.Exchange(new {hello=1,monitor=true}));
+                    using(var stopped=Process.GetProcessById(d.remote.Pid)){
+                        Check(d.remote.Lab && Path.GetFileName(stopped.MainModule.FileName)=="LabEngine.exe","Isolated recovery process");
+                        stopped.Kill();
+                        Check(stopped.WaitForExit(3000),"Lab interruption");
+                    }
+                    Check(!d.Request(new {op="poll"}) && d.linkFailed && d.monitor && !d.AnyOnline,"Editor shows outage");
+                    d.ReconnectAll(true);
+                    d.ReconnectAll(true);
+                    var wait=Stopwatch.StartNew();
+                    while(d.connecting && wait.ElapsedMilliseconds<10000) {
+                        System.Windows.Forms.Application.DoEvents();Thread.Sleep(10);
+                    }
+                    Check(!d.linkFailed && !d.connecting && d.monitor && d.AnyOnline,"Editor recovers into monitor");
+                    using(var back=Process.GetProcessById(d.remote.Pid)) {
+                        var reply=d.remote.Exchange(new {op="poll",status=true});
+                        Check(reply.state.seen==0 && reply.events.Length==0 && reply.state.ports.All(x=>x.online),"Fresh state, no replay");
+                        d.SetMonitor(false);
+                        Check(!d.monitor,"Activation only after a new command");
+                        d.Dispose();
+                        Check(back.WaitForExit(3000),"Reconnected engine follows Exit");
+                    }
+                }
+            } finally {Profile.DataDirectory=original;}
         }
         static void IsolatedEngine(Desk desk,string target) {
             var p=LabProfile(target);

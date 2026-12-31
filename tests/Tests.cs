@@ -247,6 +247,9 @@ namespace MiVol {
             Profile.DataDirectory=Path.Combine(Path.GetTempPath(),"MiVol.Tests."+Guid.NewGuid().ToString("N"));
             try {
                 Check(Engine.Compatible(),"Engine ABI");
+                if(args.Length==2 && args[0]=="--soak-minutes") {
+                    EngineSoak(int.Parse(args[1]));return 0;
+                }
                 if(args.Length==2 && args[0]=="--bench-inputs") {
                     benchInputs=int.Parse(args[1]);
                     if(benchInputs<1 || benchInputs>4)throw new ArgumentOutOfRangeException();
@@ -256,7 +259,8 @@ namespace MiVol {
                     OutputChangeTests.Run(true);
                     return 0;
                 }
-                Logic(); LightTests(); SequenceTests(); InterfaceLogic(); LayoutLogic(); LibraryLogic(); QuickLogic(); MidiSessionTests(); MultiLogic();
+                Logic(); StudioGridTests.Run(); StudioLearnTests.Run(); StudioMixerLogic(); StudioIndicatorLogic(); StudioMappingLogic(); StudioStartTests.Run(); LightTests(); SequenceTests(); InterfaceLogic(); LayoutLogic(); LibraryLogic(); QuickLogic(); MidiSessionTests(); MultiLogic();
+                ContributionTests.Run();
                 OutputChangeTests.Run(false);
                 OutputChangeTests.Recovery();
                 Compatibility(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"..","tests","fixtures","v1"));
@@ -264,7 +268,7 @@ namespace MiVol {
                 // The desktop test shuts down its STA message loop. Exercise the
                 // real silent session before that shutdown so queued MIDI can run.
                 if(args.Contains("--pipe-test"))EngineProtocol();
-                if(args.Contains("--engine-test")) { engineTest=true;SilentSession();engineTest=false; }
+                if(args.Contains("--engine-test")) { EngineRecovery();engineTest=true;SilentSession();engineTest=false; }
                 if(args.Contains("--audio"))SilentSession();
                 if(args.Contains("--desktop")) {DesktopTest(); QuickDesktop();}
                 Console.WriteLine("OK - "+checks+" checks"); return 0;
@@ -412,8 +416,8 @@ namespace MiVol {
                         layout.Move(4,7);d.LoadSurface();
                         d.Receive(0x2010b0);
                         Check(Math.Abs(d.audio.Read(id).Value-32/127f)<.001f,"Reordered fader keeps the session");
-                        var rect=d.grid.Cells[7];
-                        d.DragBoard(7,rect.Bottom-74-(rect.Height-134)*.25f);
+                        var rail=d.BoardRail(7);
+                        d.DragBoard(7,rail.Bottom-rail.Height*.25f);
                         Check(Math.Abs(d.audio.Read(id).Value-.25f)<.001f,"Custom mouse fader uses visible track");
                         MultiAudio(d,id);
                     } finally {
@@ -447,7 +451,7 @@ namespace MiVol {
                             Check(window.Controls.OfType<Button>().Count(b=>b.AccessibleName!=null)==9,"OSD positions");
                         }
                         Check(d.trayIcon.ContextMenuStrip.Items.OfType<ToolStripMenuItem>().Any(item=>item.Text=="Avvia con Windows"),"Tray startup menu");
-                        Check(d.Hit(new System.Drawing.PointF(616,634))==108,"Background button");
+                        Check(d.Hit(Contrast?new System.Drawing.PointF(616,634):new System.Drawing.PointF(1046,621))==108,"Background button");
                         using(var settings=new Editor(d.profile,-1,d.audio,d.midi)) {
                             Check(settings.Controls.OfType<CheckBox>().Any(c=>c.Text.Contains("Avvia con Windows") && c.Checked==Startup.Enabled),"Startup preference");
                             Check(settings.Controls.OfType<Button>().Any(b=>b.Text=="Esci da MiVol"),"Exit without tray");

@@ -8,6 +8,8 @@ namespace MiVol {
     public sealed class LayoutItem {
         public string Kind;
         public bool NewRow;
+        // Absent in pre-Studio profiles. Both unset means a wrapping row layout.
+        public int X=-1,Y=-1;
         public Binding Map=new Binding();
         internal int Number;
         internal string Caption {get{return Title+" "+Number;}}
@@ -15,7 +17,7 @@ namespace MiVol {
         internal string Title {
             get {return Kind=="Knob"?L.T("Manopola","Knob"):Kind=="Button"?L.T("Tasto","Button"):"Fader";}
         }
-        internal LayoutItem Copy() {return new LayoutItem{Kind=Kind,Number=Number,NewRow=NewRow,Map=Map.Copy()};}
+        internal LayoutItem Copy() {return new LayoutItem{Kind=Kind,Number=Number,NewRow=NewRow,X=X,Y=Y,Map=Map.Copy()};}
         internal bool Accepts(string input) {
             if(String.IsNullOrEmpty(input))return false;
             var parts=input.Split(':');
@@ -30,6 +32,7 @@ namespace MiVol {
     public sealed class ControlLayout {
         public bool Enabled;
         public string Port="";
+        public string DisplayName="";
         public int Columns=8;
         public List<LayoutItem> Items=new List<LayoutItem>();
         Dictionary<string,int> routes;
@@ -42,7 +45,7 @@ namespace MiVol {
             return layout;
         }
         internal ControlLayout Copy() {
-            return new ControlLayout{Enabled=Enabled,Port=Port,Columns=Columns,Items=Items.Select(c=>c.Copy()).ToList()};
+            return new ControlLayout{Enabled=Enabled,Port=Port,DisplayName=DisplayName,Columns=Columns,Items=Items.Select(c=>c.Copy()).ToList()};
         }
         internal void Add(string kind) {
             Items.Add(new LayoutItem{Kind=kind}); routes=null;
@@ -53,7 +56,7 @@ namespace MiVol {
         }
         internal void Remove(int index) {Items.RemoveAt(index);routes=null;}
         internal void Validate() {
-            if(Port==null || Items==null || Items.Count==0 || Columns<1 || Columns>8)
+            if(Port==null || DisplayName==null || DisplayName.Length>32 || DisplayName.Any(Char.IsControl) || Items==null || Items.Count==0 || Columns<1 || Columns>8)
                 throw new InvalidDataException(L.T("Layout non valido.","Invalid layout."));
             var lookup=new Dictionary<string,int>(StringComparer.Ordinal);
             for(int i=0;i<Items.Count;i++) {
@@ -69,6 +72,7 @@ namespace MiVol {
                     throw new InvalidDataException(L.T("Assegnazione non valida o duplicata.","Invalid or duplicate mapping."));
                 if(b.Input!="")lookup.Add(b.Input,i);
             }
+            StudioGrid.Validate(this);
             routes=lookup;
         }
         internal int Match(string input) {
@@ -100,6 +104,16 @@ namespace MiVol {
             Cells=new Rectangle[layout.Items.Count];
             int sliders=0,knobs=0,buttons=0;
             foreach(var item in layout.Items)item.Number=item.Kind=="Fader"?++sliders:item.Kind=="Knob"?++knobs:++buttons;
+            if(StudioGrid.IsFree(layout)) {
+                Starts.Add(0);
+                for(int index=0;index<Cells.Length;index++) {
+                    var item=layout.Items[index];
+                    int x=1104*item.X/layout.Columns,right=1104*(item.X+1)/layout.Columns;
+                    Cells[index]=new Rectangle(32+x,154+44*item.Y,right-x-12,44*StudioGrid.Height(item.Kind)-12);
+                }
+                Starts.Add(Cells.Length);
+                return;
+            }
             int i=0;
             while(i<Cells.Length) {
                 Starts.Add(i);

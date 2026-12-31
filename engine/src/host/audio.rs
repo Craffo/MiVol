@@ -1,6 +1,6 @@
 //! All Core Audio objects live on the engine's initialized MTA thread.
-use super::{actions, atomic, read};
-use serde_json::{json, Value};
+use super::actions;
+use crate::master::{ChannelVolume, Master};
 use std::{collections::HashMap, path::PathBuf, ptr::null};
 use windows::{
     core::{Interface, PWSTR},
@@ -173,192 +173,47 @@ impl Snapshot {
         }
     }
 }
-fn levels(ch: &IChannelAudioVolume) -> Option<Vec<f32>> {
-    // SAFETY: the generated binding passes the exact slice length.
-    unsafe {
-        let count = ch.GetChannelCount().ok()?;
-        if !(1..=128).contains(&count) {
-            return None;
+impl ChannelVolume for IChannelAudioVolume {
+    fn read(&self, storage: &mut [f32; 128]) -> Option<usize> {
+        // SAFETY: pass the actual channel count in a checked buffer.
+        unsafe {
+            let count = self.GetChannelCount().ok()? as usize;
+            if count == 0 {
+                return None;
+            }
+            self.GetAllVolumes(storage.get_mut(..count)?).ok()?;
+            Some(count)
         }
-        let mut v = vec![0.0; count as usize];
-        ch.GetAllVolumes(&mut v).ok()?;
-        v.iter().all(|x| (0.0..=1.0).contains(x)).then_some(v)
+    }
+    fn write(&self, levels: &[f32]) -> bool {
+        // SAFETY: channel count and original balance were checked immediately before writing.
+        unsafe { self.SetAllVolumes(levels, null()).is_ok() }
     }
 }
-fn scaled(now: &[f32], base: &[f32], gain: f32) -> bool {
-    now.len() == base.len()
-        && now.iter().zip(base).all(|(&x, &b)| {
-            let y = b * gain;
-            x == y || (x > 0.0 && y > 0.0 && (x - y).abs() <= 0.0001)
-        })
-}
-fn valid(x: &Value) -> Option<f32> {
-    x.as_f64()
-        .filter(|v| (0.0..=1.0).contains(v))
-        .map(|v| v as f32)
-}
-struct Entry {
-    base: Vec<f32>,
-    last: f32,
-}
+
 pub struct Audio {
     snapshot: Snapshot,
-    pub gain: f32,
-    pub applied: usize,
-    pub error: bool,
-    file: PathBuf,
-    baseline: HashMap<String, Entry>,
-    dirty: bool,
-    invalid: bool,
-    engaged: bool,
+    pub master: Master,
 }
 impl Audio {
     pub fn new(file: PathBuf) -> Self {
-        let mut a = Self {
+        Self {
             snapshot: Snapshot::default(),
-            gain: 1.0,
-            applied: 0,
-            error: false,
-            file,
-            baseline: HashMap::new(),
-            dirty: false,
-            invalid: false,
-            engaged: false,
-        };
-        if a.file.exists() && a.resume().is_none() {
-            a.invalid = true;
-            a.error = true;
-            a.baseline.clear();
-            a.gain = 1.0;
+            master: Master::new(file),
         }
-        a
-    }
-    fn resume(&mut self) -> Option<()> {
-        let state = read(&self.file)?;
-        if state["version"] != 1 {
-            return None;
-        }
-        self.gain = valid(&state["gain"])?;
-        for (key, entry) in state["entries"].as_object()? {
-            let base: Vec<f32> = entry["base"]
-                .as_array()?
-                .iter()
-                .map(valid)
-                .collect::<Option<_>>()?;
-            if !(1..=128).contains(&base.len()) {
-                return None;
-            }
-            self.baseline.insert(
-                key.clone(),
-                Entry {
-                    base,
-                    last: valid(&entry["last"])?,
-                },
-            );
-        }
-        Some(())
-    }
-    pub fn save(&mut self) -> bool {
-        if self.invalid {
-            return false;
-        }
-        if !self.dirty {
-            return true;
-        }
-        let mut entries = json!({});
-        for (k, v) in &self.baseline {
-            entries[k] = json!({"base":v.base,"last":v.last});
-        }
-        self.dirty = !atomic(
-            &self.file,
-            &json!({"version":1,"gain":self.gain,"entries":entries}),
-        );
-        self.error |= self.dirty;
-        !self.dirty
     }
     pub fn scan(&mut self, active: bool) {
         self.snapshot = Snapshot::scan();
-        if active && (self.gain < 1.0 || !self.baseline.is_empty()) {
-            self.master(self.gain);
+        if active {
+            self.master.follow(&self.snapshot.channels);
         }
     }
     pub fn restore(&mut self) {
-        if self.engaged {
-            self.master(1.0);
-            self.save();
-        }
-    }
-    fn master(&mut self, gain: f32) -> bool {
-        if self.invalid {
-            return false;
-        }
-        self.engaged = true;
-        self.error = false;
-        self.applied = 0;
-        self.dirty |= self.gain != gain;
-        self.gain = gain;
-        let mut fresh = false;
-        if gain < 1.0 {
-            for (key, ch) in &self.snapshot.channels {
-                if !self.baseline.contains_key(key) {
-                    if let Some(base) = levels(ch) {
-                        self.baseline.insert(key.clone(), Entry { base, last: 1.0 });
-                        fresh = true;
-                    } else {
-                        self.error = true
-                    }
-                }
-            }
-        }
-        // Never attenuate a new session before its original channel balance is durable.
-        if fresh {
-            self.dirty = true;
-        }
-        if (fresh || self.baseline.values().any(|e| e.last == 1.0)) && !self.save() {
-            return false;
-        }
-        let mut done = Vec::new();
-        for (key, ch) in &self.snapshot.channels {
-            let Some(entry) = self.baseline.get_mut(key) else {
-                continue;
-            };
-            let Some(now) = levels(ch) else {
-                self.error = true;
-                continue;
-            };
-            if !scaled(&now, &entry.base, gain) {
-                if !scaled(&now, &entry.base, entry.last) {
-                    self.error = true;
-                    continue;
-                }
-                let new: Vec<_> = entry.base.iter().map(|x| x * gain).collect();
-                // SAFETY: channel count and original balance were verified immediately above.
-                if unsafe { ch.SetAllVolumes(&new, null()) }.is_err()
-                    || !levels(ch).is_some_and(|got| scaled(&got, &entry.base, gain))
-                {
-                    self.error = true;
-                    continue;
-                }
-            }
-            self.applied += 1;
-            if gain == 1.0 {
-                done.push(key.clone());
-            }
-            self.dirty |= entry.last != gain;
-            entry.last = gain;
-        }
-        for key in done {
-            self.baseline.remove(&key);
-            self.dirty = true;
-        }
-        if gain == 1.0 {
-            self.save();
-        }
-        !self.error || self.applied != 0
+        self.master.restore(&self.snapshot.channels);
     }
     pub fn get(&self, key: &str) -> Option<Level> {
         if key == "softmaster" {
-            return Some((self.gain, self.get("master").is_some_and(|x| x.1)));
+            return Some((self.master.gain, self.get("master").is_some_and(|x| x.1)));
         }
         let mut value = None;
         self.snapshot.visit(key, |v| {
@@ -374,7 +229,7 @@ impl Audio {
             return false;
         }
         if key == "softmaster" {
-            if value.is_some_and(|v| !self.master(v)) {
+            if value.is_some_and(|v| !self.master.apply(&self.snapshot.channels, v)) {
                 return false;
             }
             return mute.is_none() || self.set("master", None, mute);
@@ -382,15 +237,5 @@ impl Audio {
         let mut ok = false;
         self.snapshot.visit(key, |t| ok |= t.set(value, mute));
         ok
-    }
-}
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn balance() {
-        assert!(scaled(&[0.1, 0.2], &[0.5, 1.0], 0.2));
-        assert!(!scaled(&[0.00001], &[1.0], 0.0));
-        assert!(!scaled(&[0.1], &[0.5, 1.0], 0.2));
     }
 }

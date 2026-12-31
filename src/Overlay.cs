@@ -12,10 +12,19 @@ using System.Windows.Forms;
 namespace MiVol {
     // Local to the PC. An exported MIDI profile never changes display preferences.
     public sealed class OverlayOptions {
-        public bool Enabled;
+        public bool Enabled,Reduced,Gaming;
+        public bool ShowVolume=true,ShowMute=true,ShowPickup=true,ShowLayer=true,ShowAssignments=true,ShowWarnings=true;
+        public string[] Games=new string[0];
+        public int Transparency=3;
+        public string Style=StudioIndicator.Studio;
         public string Monitor="";
         public int X=100,Y=100,Scale=100,Duration=1600,Margin=28;
-        public OverlayOptions Copy() { return (OverlayOptions)MemberwiseClone(); }
+        public OverlayOptions Copy() {
+            var copy=(OverlayOptions)MemberwiseClone();
+            copy.Games=StudioGaming.Clean(Games);
+            return copy;
+        }
+        internal double Alpha { get {return 1-Math.Max(0,Math.Min(80,Transparency))/100.0;} }
         public static string FileName { get {return Path.Combine(Path.GetDirectoryName(Profile.PathName),"overlay.json");} }
         public static OverlayOptions Load() {
             try {
@@ -24,12 +33,15 @@ namespace MiVol {
                     item.Validate(); return item;
                 }
             } catch(Exception) { }
-            return new OverlayOptions();
+            return new OverlayOptions{Reduced=true};
         }
         public void Validate() {
+            Style=StudioIndicator.Normal(Style);
+            Games=StudioGaming.Clean(Games);
+            Transparency=Math.Max(0,Math.Min(80,Transparency));
             if(Monitor==null || Monitor.Length>256 || X<0 || X>100 || Y<0 || Y>100 ||
                Scale<70 || Scale>180 || Duration<500 || Duration>6000 || Margin<0 || Margin>120)
-                throw new InvalidDataException(L.T("Impostazioni dell’indicatore non valide.","Invalid overlay settings."));
+                throw new InvalidDataException(L.T("Impostazioni del mini display non valide.","Invalid overlay settings."));
         }
         public void Save() {
             Validate();
@@ -44,11 +56,47 @@ namespace MiVol {
             return Screen.PrimaryScreen;
         }
         public Rectangle Bounds(Rectangle work,float dpi) {
-            float factor=Math.Min(Scale*dpi/100f,Math.Min(work.Width/326f,work.Height/86f));
-            int w=Math.Max(1,(int)Math.Round(326*factor)), h=Math.Max(1,(int)Math.Round(86*factor));
+            return At(work,dpi,X,Y);
+        }
+        // Invert the same travel used by Bounds, including the safety margin.
+        internal void Place(Rectangle work,float dpi,Point origin) {
+            var low=At(work,dpi,0,0);
+            var high=At(work,dpi,100,100);
+            if(high.Left>low.Left)X=Percent(origin.X-low.Left,high.Left-low.Left);
+            if(high.Top>low.Top)Y=Percent(origin.Y-low.Top,high.Top-low.Top);
+        }
+        static int Percent(int offset,int travel) {
+            return Math.Max(0,Math.Min(100,(int)Math.Round(offset*100d/travel)));
+        }
+        Rectangle At(Rectangle work,float dpi,int x,int y) {
+            var size=StudioIndicator.Measure(Style,Reduced);
+            float factor=Math.Min(Scale*dpi/100f,Math.Min(work.Width/(float)size.Width,work.Height/(float)size.Height));
+            int w=Math.Max(1,(int)Math.Round(size.Width*factor)), h=Math.Max(1,(int)Math.Round(size.Height*factor));
             int pad=Math.Min((int)Math.Round(Margin*dpi),Math.Min((work.Width-w)/2,(work.Height-h)/2));
-            return new Rectangle(work.Left+pad+(work.Width-w-2*pad)*X/100,
-                                 work.Top+pad+(work.Height-h-2*pad)*Y/100,w,h);
+            return new Rectangle(work.Left+pad+(work.Width-w-2*pad)*x/100,
+                                 work.Top+pad+(work.Height-h-2*pad)*y/100,w,h);
+        }
+    }
+
+    // The volume and physical position always change on the first frame.
+    // Only the disappearance animates. No timer is left running while hidden.
+    static class IndicatorTiming {
+        internal const int FadeMs=160;
+        internal static byte LayerAlpha(double alpha) {
+            return (byte)Math.Round(255*Math.Min(1,Math.Max(0,alpha)));
+        }
+        internal static int Duration(IndicatorKind action,int configured){
+            return action==IndicatorKind.Volume || action==IndicatorKind.Pickup || action==IndicatorKind.Layer?
+                configured:Math.Max(2000,configured);
+        }
+        internal static double Opacity(long afterHold,bool animate) {
+            return Opacity(afterHold,animate,.97);
+        }
+        internal static double Opacity(long afterHold,bool animate,double alpha) {
+            if(afterHold<0)return alpha;
+            if(!animate || afterHold>=FadeMs)return 0;
+            double t=afterHold/(double)FadeMs;
+            return alpha*(1-t*t*(3-2*t));
         }
     }
 
@@ -57,15 +105,32 @@ namespace MiVol {
         readonly Timer timer=new Timer();
         readonly Stopwatch elapsed=new Stopwatch();
         int hold;
-        string title="",detail="",note;
-        float volume;
-        bool muted,microphone;
-        readonly Font nameFont=new Font("Segoe UI Semibold",17,FontStyle.Regular,GraphicsUnit.Pixel);
-        readonly Font smallFont=new Font("Segoe UI Semibold",10.5f,FontStyle.Regular,GraphicsUnit.Pixel);
-        readonly Font valueFont=new Font("Segoe UI Semibold",25,FontStyle.Regular,GraphicsUnit.Pixel);
-        readonly Font symbol=new Font("Segoe MDL2 Assets",20,FontStyle.Regular,GraphicsUnit.Pixel);
+        double alpha=.97;
+        int previousAlpha=-1;
+        OverlayOptions gameCheck;
+        int Delay(long remaining) {
+            return (int)Math.Max(1,gameCheck==null?remaining:Math.Min(200,remaining));
+        }
+        readonly StudioIndicator painter=new StudioIndicator();
+        IndicatorValue frame;
+        string style;
+        bool reduced;
         [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr hwnd,int cmd);
         [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr hwnd);
+        // Keep WS_EX_LAYERED even at 0% transparency. Form.Opacity can
+        // otherwise drop that style and compromise mouse click-through.
+        [DllImport("user32.dll",SetLastError=true)]
+        static extern bool SetLayeredWindowAttributes(IntPtr window,uint key,byte opacity,uint flags);
+        void PaintAlpha(double target) {
+            if(!IsHandleCreated)return;
+            byte next=IndicatorTiming.LayerAlpha(target);
+            if(next==previousAlpha)return;
+            if(SetLayeredWindowAttributes(Handle,0,next,2))previousAlpha=next;
+            else System.Diagnostics.Trace.WriteLine("MiVol display alpha: "+Marshal.GetLastWin32Error());
+        }
+        protected override void OnHandleCreated(EventArgs e) {
+            base.OnHandleCreated(e);previousAlpha=-1;PaintAlpha(alpha);
+        }
         protected override bool ShowWithoutActivation { get { return true; } }
         protected override CreateParams CreateParams {
             get {
@@ -82,12 +147,16 @@ namespace MiVol {
         public Overlay() {
             FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=false;TopMost=true;
             AutoScaleMode=AutoScaleMode.None;StartPosition=FormStartPosition.Manual;
-            DoubleBuffered=true;BackColor=Color.FromArgb(20,24,31);Opacity=.97;
+            DoubleBuffered=true;BackColor=Color.FromArgb(20,24,31);
             timer.Tick+=delegate {
                 long t=elapsed.ElapsedMilliseconds-hold;
-                if(t<0) { timer.Interval=(int)Math.Max(1,-t);return; }
-                if(t>=160) { Dismiss(); return; }
-                timer.Interval=17; Opacity=.97*(1-t/160.0);
+                if(t<0) {
+                    if(gameCheck!=null && StudioGaming.Blocks(gameCheck)){Dismiss();return;}
+                    timer.Interval=Delay(-t);return;
+                }
+                double next=IndicatorTiming.Opacity(t,!SystemInformation.HighContrast && SystemInformation.IsMenuAnimationEnabled,alpha);
+                if(next<=0) { Dismiss(); return; }
+                timer.Interval=17;PaintAlpha(next);
             };
         }
         static GraphicsPath Round(float x,float y,float w,float h,float r) {
@@ -97,66 +166,40 @@ namespace MiVol {
             p.AddArc(x+w-d,y+h-d,d,d,0,90);p.AddArc(x,y+h-d,d,d,90,90);p.CloseFigure();
             return p;
         }
-        public void Dismiss() { timer.Stop();elapsed.Stop();Hide(); }
-        public void Present(OverlayOptions prefs,string name,string context,Level level,bool mic,float dpi) {
-            note=null;
-            title=name;detail=context;volume=Math.Max(0,Math.Min(1,level.Value)); muted=level.Muted;microphone=mic;
-            ShowPanel(prefs,dpi,prefs.Duration);
+        public void Dismiss() { timer.Stop();elapsed.Stop();gameCheck=null;Hide(); }
+        public void Present(OverlayOptions prefs,string name,string context,Level level,bool mic,float dpi,string target=null,int number=0) {
+            ShowValue(prefs,dpi,IndicatorValue.Volume(name,context,level,target??(mic?"mic":""),number));
         }
         public void Notify(OverlayOptions prefs,float dpi,string heading,string name,string hint,bool warning) {
-            title=name;detail=heading;note=hint;muted=warning;microphone=false;
-            ShowPanel(prefs,dpi,Math.Max(2000,prefs.Duration));
+            ShowValue(prefs,dpi,IndicatorValue.Message(heading,name,hint,warning?IndicatorKind.Warning:IndicatorKind.Info));
         }
-        void ShowPanel(OverlayOptions prefs,float dpi,int duration) {
+        internal void ShowValue(OverlayOptions prefs,float dpi,IndicatorValue value,bool test=false) {
+            frame=value;
             var rect=prefs.Bounds(prefs.Display().WorkingArea,dpi);
-            if(Bounds!=rect || Region==null) {
+            string next=StudioIndicator.Normal(prefs.Style);
+            if(Bounds!=rect || Region==null || style!=next || reduced!=prefs.Reduced) {
+                style=next;reduced=prefs.Reduced;
                 Bounds=rect;
-                using(var shape=Round(0,0,Width,Height,17*Width/326f))Region=new Region(shape);
+                float radius=StudioIndicator.Radius(style,reduced)*Width/(float)StudioIndicator.Measure(style,reduced).Width;
+                using(var shape=Round(0,0,Width,Height,radius))Region=new Region(shape);
             }
-            hold=duration;
-            if(Opacity<.96)Opacity=.97;
+            int nextHold=IndicatorTiming.Duration(value.Kind,prefs.Duration);
+            // Re-arm only if a new short level update would otherwise inherit
+            // the longer timeout of a hint or an assignment confirmation.
+            if(timer.Enabled && nextHold<hold-elapsed.ElapsedMilliseconds)timer.Stop();
+            hold=nextHold;
+            gameCheck=!test && prefs.Gaming && prefs.Games!=null && prefs.Games.Length>0?prefs:null;
+            alpha=SystemInformation.HighContrast?1:prefs.Alpha;
+            PaintAlpha(alpha);
             if(!Visible) { Show(); if(!IsWindowVisible(Handle))ShowWindow(Handle,4); }
             Invalidate();
-            elapsed.Restart(); if(!timer.Enabled){timer.Interval=hold;timer.Start();}
+            elapsed.Restart();if(!timer.Enabled){timer.Interval=Delay(hold);timer.Start();}
         }
         protected override void OnPaint(PaintEventArgs e) {
-            var g=e.Graphics;
-            g.ScaleTransform(ClientSize.Width/326f,ClientSize.Height/86f);
-            g.SmoothingMode=SmoothingMode.AntiAlias;g.TextRenderingHint=TextRenderingHint.AntiAliasGridFit;
-            Color accent=muted?Color.FromArgb(255,131,129):microphone?Color.FromArgb(165,178,255):Color.FromArgb(98,236,194);
-            using(var border=new Pen(Color.FromArgb(56,65,77)))
-            using(var color=new SolidBrush(accent))
-            using(var soft=new SolidBrush(Color.FromArgb(26,accent)))
-            using(var track=new SolidBrush(Color.FromArgb(53,61,72)))
-            using(var text=new SolidBrush(Color.FromArgb(245,248,251)))
-            using(var outline=Round(.5f,.5f,325,85,17))
-            using(var rail=Round(64,62,243,6,3))
-            using(var align=new StringFormat{LineAlignment=StringAlignment.Center,Alignment=StringAlignment.Center,Trimming=StringTrimming.EllipsisCharacter,FormatFlags=StringFormatFlags.NoWrap}) {
-                g.DrawPath(border,outline);
-                g.FillEllipse(soft,14,22,40,40);
-                if(note!=null) {
-                    g.DrawString(muted?"\uE7BA":"\uE73E",symbol,color,new RectangleF(14,22,40,40),align);
-                    align.Alignment=StringAlignment.Near;
-                    g.DrawString(detail,smallFont,color,new RectangleF(62,8,248,18),align);
-                    g.DrawString(title,nameFont,text,new RectangleF(61,25,249,28),align);
-                    g.DrawString(note,smallFont,text,new RectangleF(62,54,248,20),align);
-                    return;
-                }
-                string icon=microphone?"\uE720":muted||volume==0?"\uE74F":volume<.34?"\uE993":volume<.68?"\uE994":"\uE995";
-                g.DrawString(icon,symbol,color,new RectangleF(14,22,40,40),align);
-                align.Alignment=StringAlignment.Near;
-                g.DrawString(muted?L.T("MUTO   /   ","MUTED   /   ")+detail:detail,smallFont,color,new RectangleF(62,10,174,18),align);
-                g.DrawString(title,nameFont,text,new RectangleF(61,26,174,28),align);
-                align.Alignment=StringAlignment.Far;
-                g.DrawString(Math.Round(volume*100)+"%",valueFont,muted?color:text,new RectangleF(224,16,87,38),align);
-                g.FillPath(track,rail);
-                if(volume>0)using(var bar=Round(64,62,Math.Max(2,243*volume),6,3))g.FillPath(color,bar);
-            }
+            painter.Draw(e.Graphics,ClientRectangle,style,frame,reduced);
         }
         protected override void Dispose(bool disposing) {
-            if(disposing && !IsDisposed) {
-                timer.Dispose();nameFont.Dispose();smallFont.Dispose();valueFont.Dispose();symbol.Dispose();
-            }
+            if(disposing && !IsDisposed) {timer.Dispose();painter.Dispose();}
             base.Dispose(disposing);
         }
     }

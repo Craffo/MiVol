@@ -4,39 +4,43 @@
 
 **Assign an app without opening the mixer on X-TOUCH MINI** · Focus an app and hold a knob for one second. Release to assign it or turn while holding to cancel. A short tap toggles mute on release. Undo the last assignment from the tray menu.
 
-[**Download Beta 6 for Windows x64**](https://github.com/Craffo/MiVol/releases/download/v0.7.0-beta.6/MiVol-0.7.0-beta.6-win-x64.zip) · [Release notes and SHA-256](https://github.com/Craffo/MiVol/releases/tag/v0.7.0-beta.6) · [Quick start](https://github.com/Craffo/MiVol/blob/v0.7.0-beta.6/docs/QUICKSTART.md) · [Report your controller](https://github.com/Craffo/MiVol/issues/new?template=beta6.md)
+[**Download Studio 04 for Windows x64**](https://github.com/Craffo/MiVol/releases/download/v0.9.0-preview.2/MiVol-0.9.0-preview.2-win-x64.zip) · [Release notes and SHA-256](https://github.com/Craffo/MiVol/releases/tag/v0.9.0-preview.2) · [Quick start](docs/QUICKSTART.md) · [Send feedback](https://github.com/Craffo/MiVol/issues/new?title=%5BStudio%2004%5D%20Feedback)
 
 Windows 10 or 11 x64 · .NET Framework 4.8 · MIT · unsigned pre-release · no installer or telemetry
 
-## Development build · 0.9.0 Preview 1
+## Studio 04 · 0.9.0 Preview 2
+
+**Map a controller and check it in the editor.** Open **F3** to arrange faders, knobs and buttons, then use **MIDI Learn**, **Assign** and **Test**. Try the optional mini display in Settings. **F2 → Feedback** prepares a report you can review and copy. **F3 → Test → Share layout** lets you propose just the hardware mapping. You choose whether to post. [Controller setup and sharing](docs/QUICKSTART.md).
+
+![Studio 04 test view with a simulated five-fader, three-button controller](docs/studio04-test.png)
 
 **The mixer runs independently in Rust.** Launch `MiVol.exe` to configure the mixer. Choose **Engine only** from the tray to unload the C# editor and its overlay. MIDI, audio, shortcuts and controller LEDs continue in `MiVolEngine.exe`. Reopen the editor from the tray. **Exit** stops the mixer. [How it works, measurements and limitations](docs/ENGINE.md).
 
-**F4 → Controllers** adds up to three generic layouts alongside the main mixer. The same CC can control different apps on different ports. Test all four inputs together in **F2**, which also reports engine CPU, memory and internal MIDI timing. Keep `MiVol.exe` and `MiVolEngine.exe` together. The preview stores its own settings in `%LOCALAPPDATA%\MiVol-Preview09`. [Previous multi-input benchmarks](docs/MULTI.md) · [Session recovery](docs/MIDI-RECOVERY.md). Beta 6 remains the public download.
+**F4 → Controllers** adds up to three generic layouts alongside the main mixer. The same CC can control different apps on different ports. Test all four inputs together in **F2**, which also reports engine CPU, memory and internal MIDI timing. Keep `MiVol.exe` and `MiVolEngine.exe` together. The preview stores its own settings in `%LOCALAPPDATA%\MiVol-Studio04`. [Previous multi-input benchmarks](docs/MULTI.md) · [Session recovery](docs/MIDI-RECOVERY.md).
 
 ![F4 controller manager with two simulated MIDI inputs](docs/multi-inputs.png)
 
-## Beta 6 · Does your controller work?
+## Try your controller
 
 I have an X-TOUCH MINI. The **Korg nanoKONTROL2**, **Akai APC mini mk2** and **Novation Launchpad Mini MK3** profiles have only been tested with simulated MIDI. Other controllers are welcome too.
 
-With MiVol closed, run **Prova MIDI.cmd**. Check for the orange **End test** button. Press **F3**, check your input and layout, then **Save and test**. Open **F2** and try one continuous control and one button, or two opposite pads. [Tell us what happened](https://github.com/Craffo/MiVol/issues/new?template=beta6.md). No app assignments or volume changes required.
+With MiVol closed, run **Prova MIDI.cmd**. Check that the mixer says **End test** and leave test mode on. Press **F3**, select the input, then **Save and test**. Open **F2**, try a fader or knob and a button, or two opposite pads. Select **Feedback** to prepare a report or [open an issue](https://github.com/Craffo/MiVol/issues/new?title=%5BStudio%2004%5D%20Feedback). No app assignments or volume changes required.
 
 New layouts use MIDI port names to suggest profiles. **F3 → Library** works offline. **Community** contacts GitHub only on request. [Browse profiles or contribute one](profiles/README.md).
 
 ![MiVol controller library with a simulated nanoKONTROL2 input](docs/controller-library.png)
 
-Lower hardware volume and exit older versions from the tray. Beta 6 uses a separate settings folder. [Upgrade notes and pending tests](docs/BETA6.md) · [Beta 5 download](https://github.com/Craffo/MiVol/releases/tag/v0.6.2-beta.5)
+Exit other MiVol builds from the tray first. This build uses its own settings folder, shared with earlier Studio 04 test builds. [Previous Beta 6 release](https://github.com/Craffo/MiVol/releases/tag/v0.7.0-beta.6)
 
 ## Guida italiana
 
-**Anteprima 0.9.0** · Avvia `MiVol.exe`. Dal menu dell’icona accanto all’orologio scegli **Solo motore** per chiudere l’editor e l’indicatore a schermo. `MiVolEngine.exe` continua a gestire MIDI, audio, scorciatoie e LED. Riapri MiVol dall’icona per modificare le assegnazioni. Se l’indicatore è disattivato, anche la X libera l’editor. **Esci** arresta il mixer. La preview salva i dati in `%LOCALAPPDATA%\MiVol-Preview09`. Esporta il profilo dalla versione precedente e importalo dalle impostazioni. Conserva separati i file di recupero. Il motore usa `engine-levels.json`.
+**0.9.0 Preview 2** · Se il motore si arresta, usa **F2 → Ricollega**. Verifica gli ingressi prima di scegliere **Termina prova**. Avvia `MiVol.exe`. Dal menu dell’icona accanto all’orologio scegli **Solo motore** per chiudere l’editor e l’indicatore a schermo. `MiVolEngine.exe` continua a gestire MIDI, audio, scorciatoie e LED. Riapri MiVol dall’icona per modificare le assegnazioni. Se l’indicatore è disattivato, anche la X libera l’editor. **Esci** arresta il mixer. La preview salva i dati in `%LOCALAPPDATA%\MiVol-Studio04`. Esporta il profilo dalla versione precedente e importalo dalle impostazioni. Conserva separati i file di recupero. Il motore usa `engine-levels.json`.
 
-Premi **F4 → Aggiungi** per configurare altri tre controller oltre a quello principale. Scegli una porta, avvia MIDI Learn, seleziona un controllo e premi **Assegna app o azione**. Dopo **Salva e prova** chiudi F4 e controlla i segnali in F2. [Misure e istruzioni di prova](docs/ENGINE.md). Queste funzioni sono nella versione di sviluppo.
+Premi **F4 → Aggiungi** per configurare altri tre controller oltre a quello principale. Scegli una porta, avvia MIDI Learn, seleziona un controllo e premi **Assegna app o azione**. Dopo **Salva e prova** chiudi F4 e controlla i segnali in F2. [Misure e istruzioni di prova](docs/ENGINE.md).
 
-[**Scarica MiVol 0.7.0 Beta 6**](https://github.com/Craffo/MiVol/releases/tag/v0.7.0-beta.6). Abbassa il volume fisico e chiudi dal menu dell’icona la versione precedente. La nuova cartella è `%LOCALAPPDATA%\MiVol-Beta6`. Per recuperare le assegnazioni, esporta il profilo dalla vecchia versione e caricalo nelle impostazioni della Beta 6. Mantieni separati i file di recupero audio. Attiva l’avvio con Windows su una sola versione.
+[**Scarica Studio 04 · 0.9.0 Preview 2**](https://github.com/Craffo/MiVol/releases/download/v0.9.0-preview.2/MiVol-0.9.0-preview.2-win-x64.zip) · [Note e SHA-256](https://github.com/Craffo/MiVol/releases/tag/v0.9.0-preview.2). Estrai tutto lo ZIP. Esci dalle altre versioni e attiva l’avvio con Windows su una sola versione.
 
-Avvia **Prova MIDI.cmd** con MiVol chiuso. Con **Termina prova** in arancione, premi **F3** per controllare porta e modello. Scegli **Salva e prova**, poi **F2** per verificare i messaggi. [Segnala il risultato](https://github.com/Craffo/MiVol/issues/new?template=beta6.md) anche se funziona tutto. Per creare, importare o condividere layout apri **F3 → Libreria**. [Guida e contributi](profiles/README.md) · [Istruzioni in italiano](docs/LEGGIMI.txt)
+Avvia **Prova MIDI.cmd** con MiVol chiuso. Lascia attiva la prova. Premi **F3** per controllare porta e modello, scegli **Salva e prova** e usa **F2 → Feedback** per preparare il testo. Da **F3 → Prova → Condividi layout** puoi proporre il solo layout MIDI. Controlla l’anteprima e decidi tu se pubblicare. [Guida in italiano](docs/STUDIO04.txt) · [Segnala il risultato](https://github.com/Craffo/MiVol/issues/new?title=%5BStudio%2004%5D%20Feedback)
 
 **Pre-release per tester, senza firma digitale.** Restano da verificare dieci cambi tra due uscite fisiche. Tieni il volume basso su entrambe e leggi la [procedura di prova e ripristino](docs/BETA5.md).
 
@@ -92,7 +96,7 @@ Il registro mostra gli ultimi 64 eventi. Chiudendo la finestra si elimina la cro
 1. Usa Windows 10 o 11 x64 con .NET Framework 4.8. Avvia **MiVol.exe** senza privilegi di amministratore.
 2. Collega l’X-TOUCH MINI in modalità **Standard** con preset di fabbrica oppure in **Mackie Control** (MC). Se un altro programma occupa la porta, chiudilo e scegli **Ricollega MIDI** dal menu dell’icona accanto all’orologio.
 3. Per provare senza hardware, trascina una manopola o usa la rotellina. Un clic attiva il mute. Il fader controlla l’uscita predefinita. Il mouse modifica i volumi reali di Windows.
-4. Per il primo test fisico scegli **Prova MIDI**. Quando vedi **Termina prova** in arancione, i valori azzurri seguono l’ingresso MIDI e la scritta **Win** indica il volume effettivo. Gli encoder relativi simulano una posizione partendo dal volume corrente o dal 50% se la sorgente manca. Le azioni audio e da tastiera sono sospese. Scegli **Termina prova** per attivare i comandi. Puoi avviare un nuovo processo in modalità prova con `MiVol.exe --monitor`. Se è già aperto, usa il pulsante nella finestra.
+4. Per il primo test fisico scegli **Prova MIDI**. Quando vedi **Termina prova**, i valori azzurri seguono l’ingresso MIDI e la scritta **Win** indica il volume effettivo. Gli encoder relativi simulano una posizione partendo dal volume corrente o dal 50% se la sorgente manca. Le azioni audio e da tastiera sono sospese. Scegli **Termina prova** per attivare i comandi. Puoi avviare un nuovo processo in modalità prova con `MiVol.exe --monitor`. Se è già aperto, usa il pulsante nella finestra.
 5. Scegli **In background**, riduci la finestra o premi **×**. Mixer, LED e tasti restano attivi. Se sei in Prova MIDI, le azioni restano sospese. Riapri la stessa istanza con un clic sull’icona vicino all’orologio o avviando di nuovo `MiVol.exe`. Per terminare scegli **Esci da MiVol** nell’ingranaggio o **Esci** dal menu dell’icona.
 
 ### Avvio con Windows
@@ -243,7 +247,7 @@ La Beta 6 gestisce un ingresso alla volta. La preview 0.9.0 accetta fino a quatt
 Per la preview servono PowerShell 7, .NET Framework 4.8, Rust 1.88.0 x64 MSVC con Cargo, Visual Studio Build Tools con C++ e Windows SDK. Con rustup, `rust-toolchain.toml` seleziona la versione. Esegui i comandi dalla cartella del repository.
 
 ```powershell
-.\build.ps1 -Test
+.\build.ps1 -StudioProfile -Test
 .\build.ps1 -Desktop -AudioTest -EngineTest
 ```
 
@@ -251,7 +255,7 @@ Il primo comando compila `bin\MiVol.exe` e `bin\MiVolEngine.exe` e verifica mapp
 
 Il codice usa WinForms e GDI+ per la superficie, WinMM per l’ingresso MIDI, Core Audio per dispositivi e sessioni e SendInput per le scorciatoie. Il rilevamento MIDI e la scansione audio avvengono in background. Quando la finestra è nascosta e il controller è scollegato, la scansione audio periodica si ferma.
 
-La compilazione locale crea il pacchetto `0.9.0-preview.1` tramite `.\package.ps1`. I [banchi del master](tests/bench/README.md) sono facoltativi e usano sessioni simulate. Non fanno parte dell’eseguibile. Consulta le [misure locali e i limiti delle prove](docs/R01.md).
+La compilazione locale crea il pacchetto `0.9.0-preview.2` tramite `.\package.ps1`. I [banchi del master](tests/bench/README.md) sono facoltativi e usano sessioni simulate. Non fanno parte dell’eseguibile. Consulta le [misure locali e i limiti delle prove](docs/R01.md).
 
 [Licenza MIT](LICENSE) · [Roadmap](docs/ROADMAP.md) · [Contribuire](CONTRIBUTING.md)
 

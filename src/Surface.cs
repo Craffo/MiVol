@@ -26,11 +26,11 @@ namespace MiVol {
         float initial,y0;
         bool moved;
         Font Face(int size,string kind) {
-            int key=size*4+(kind=="icon"?1:kind=="mono"?2:kind=="bold"?3:0);
+            int key=size*5+(kind=="logo"?4:kind=="icon"?1:kind=="mono"?2:kind=="bold"?3:0);
             Font f;
             if(!fonts.TryGetValue(key,out f)) {
                 string family=kind=="icon"?"Segoe MDL2 Assets":kind=="mono"?"Consolas":kind=="bold"?"Segoe UI Semibold":"Segoe UI";
-                fonts[key]=f=new Font(family,size,FontStyle.Regular,GraphicsUnit.Pixel);
+                fonts[key]=f=new Font(family,size,kind=="logo"?FontStyle.Bold:FontStyle.Regular,GraphicsUnit.Pixel);
             }
             return f;
         }
@@ -63,6 +63,7 @@ namespace MiVol {
             TextAt(hint,178,y,y==122?263:551,14,Dim,"regular",false);
         }
         protected override void OnPaint(PaintEventArgs e) {
+            if(!Contrast){PaintMixer(e);return;}
             g=e.Graphics; g.Clear(Bg);
             scale=Math.Min(ClientSize.Width/(float)W,ClientSize.Height/(float)H);
             if(scale<=0) return;
@@ -81,9 +82,9 @@ namespace MiVol {
             TextAt(midi.Status+(mackie?"   ·   MC":""),234,42,207,14,Dim,"bold",false);
             TextAt("\uE70D",440,43,18,11,Dim,"icon");
             Box(479,23,156,40,9,monitor?Amber:hover==105?Edge:Panel,monitor?Amber:Edge);
-            TextAt(monitor?L.T("Termina prova","End test"):L.T("Prova MIDI","MIDI test"),479,42,156,15,monitor?Bg:Ink,"bold");
+            TextAt(MonitorCaption,479,42,156,15,monitor?Bg:Ink,"bold");
             Box(658,23,208,40,10,C(0x191c22),Edge);
-            if(profile.Custom)TextAt(profile.Layout.Items.Count+L.T(" controlli MIDI"," MIDI controls"),658,42,208,15,Mint,"bold");
+            if(profile.Custom)TextAt(profile.Layout.DisplayName!=""?profile.Layout.DisplayName:profile.Layout.Items.Count+L.T(" controlli MIDI"," MIDI controls"),658,42,208,15,Mint,"bold");
             else for(int i=0;i<2;i++) {
                 if(layer==i || hover==102+i) Box(662+i*100,27,100,32,7,layer==i?C(0x343b45):Edge);
                 TextAt(i==0?"Layer A":"Layer B",662+i*100,42,100,14,layer==i?Ink:Dim,"bold");
@@ -220,6 +221,7 @@ namespace MiVol {
         }
         PointF Local(MouseEventArgs e) { return new PointF((e.X-ox)/scale,(e.Y-oy)/scale); }
         int Hit(PointF p) {
+            if(!Contrast)return MixerHit(p);
             float x=p.X,y=p.Y;
             if(y>=104 && y<=140) {
                 if(x>=447 && x<=591)return 115;
@@ -258,19 +260,24 @@ namespace MiVol {
             if(Math.Abs(p.Y-y0)>2) moved=true;
             if(moved) {
                 if(profile.Custom) { DragBoard(drag,p.Y);return; }
-                Apply(profile.Slots[layer*33+drag].Target,drag==8?(475-p.Y)/240:initial+(y0-p.Y)/175,null,drag);
+                Apply(profile.Slots[layer*33+drag].Target,drag==8?RailValue(MasterRail,p.Y):initial+(y0-p.Y)/175,null,drag);
             }
         }
         protected override void OnMouseLeave(EventArgs e) { hover=-1; Invalidate(); }
         protected override void OnMouseCaptureChanged(EventArgs e) { if(!Capture) drag=-1; }
         protected override void OnMouseDown(MouseEventArgs e) {
+            if(e.Button!=MouseButtons.Left && e.Button!=MouseButtons.Right)return;
             PointF p=Local(e); int h=Hit(p); if(h<0) return;
             focusId=-1;
             if(h>=200) { PressBoard(h-200,p,e.Button);return; }
-            if(h>=101) { ActivateTool(h);return; }
-            if(monitor && !editing) return;
-            if(h==99) { if(editing) Edit(layer*33+8); else Toggle(profile.Slots[layer*33+8].Target,8); return; }
-            if(editing||e.Button==MouseButtons.Right||h>=17) { Edit(layer*33+h); return; }
+            if(h>=101) { if(e.Button==MouseButtons.Left)ActivateTool(h);return; }
+            if(editing||e.Button==MouseButtons.Right||(!Contrast && h<=8 && p.Y<GlassTop+GlassHeight)) {
+                Edit(layer*33+(h==99?8:h));return;
+            }
+            if(monitor)return;
+            if(h==99) { Toggle(profile.Slots[layer*33+8].Target,8);return; }
+            if(h>=17) { Edit(layer*33+h);return; }
+            if(!Contrast&&h<8&&p.Y<205)return;
             if(h>=9) {
                 string target=profile.Slots[layer*33+h].Target;
                 if(target.StartsWith("channel:")) Toggle(profile.Slots[layer*33+target[8]-'0'].Target,target[8]-'0');
@@ -278,7 +285,7 @@ namespace MiVol {
                 return;
             }
             if(levels[h]==null) { Edit(layer*33+h); return; }
-            if(h==8 && (p.Y<220 || p.Y>490)) return;
+            if(h==8 && (p.Y<MasterRail.Top-15 || p.Y>MasterRail.Bottom+15)) return;
             drag=h; initial=levels[h].Value; y0=p.Y; moved=false; Capture=true;
         }
         protected override void OnMouseUp(MouseEventArgs e) {
@@ -290,7 +297,7 @@ namespace MiVol {
             }
             if(!moved) {
                 string id=profile.Slots[layer*33+i].Target;
-                if(i==8) Apply(id,(475-Local(e).Y)/240,null,i);
+                if(i==8) Apply(id,RailValue(MasterRail,Local(e).Y),null,i);
                 else Toggle(id,i);
             }
         }

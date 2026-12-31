@@ -1,12 +1,20 @@
 MiVol  |  Windows 10 e 11 x64  |  .NET Framework 4.8
 
-MiVol 0.9.0 Preview 1. Abbassa il volume fisico e chiudi le altre versioni
+MiVol 0.9.0 Preview 2. Abbassa il volume fisico e chiudi le altre versioni
 dal menu accanto all’orologio. Restano da verificare dieci cambi tra due
-uscite audio fisiche. La preview usa %LOCALAPPDATA%\MiVol-Preview09,
-separata dalla Beta 6 e dalle anteprime dei layout. Conserva una copia della vecchia cartella.
+uscite audio fisiche. La preview usa %LOCALAPPDATA%\MiVol-Studio04,
+condivisa con le anteprime Studio 04 e separata dalla Beta 6. Conserva una copia della vecchia cartella.
 Per riusare i tuoi abbinamenti esporta il profilo dalla versione precedente
 e importalo dalle impostazioni. Mantieni separati i file di recupero audio.
 La Beta 5 non legge i nuovi layout. Attiva l’avvio con Windows su una sola versione.
+
+SE IL MOTORE SI SCOLLEGA
+Premi Ricollega nella finestra principale o in F2. Puoi anche scegliere
+Ricollega motore dall’icona accanto all’orologio. Il collegamento riparte
+in Prova MIDI. Verifica le porte e le assegnazioni prima di scegliere
+Termina prova. I gesti precedenti non vengono ripetuti.
+Se stai aggiornando dalla Preview 1, esci prima da entrambi i processi
+e conserva una copia della vecchia cartella MiVol-Preview09.
 
 SOLO MOTORE
 Avvia MiVol.exe. Dal menu dell’icona scegli Solo motore per chiudere
@@ -30,12 +38,12 @@ F2 mostra CPU del motore Rust, RAM residente e tempo dall'ingresso in coda
 alla fine della gestione MIDI. Il dato esclude hardware e suono.
 
 PROVA RAPIDA DEL CONTROLLER
-Con MiVol chiuso avvia Prova MIDI.cmd. Verifica che il tasto arancione dica
+Con MiVol chiuso avvia Prova MIDI.cmd. Verifica che il tasto del mixer dica
 Termina prova. Premi F3, controlla porta e modello, poi Salva e prova.
 Premi F2, muovi un fader o una manopola e premi e rilascia un tasto.
 Se hai solo pad, provane due agli angoli opposti. Non serve assegnare app.
 Segnala modello, modalità, porta MIDI e risultato, anche se tutto funziona.
-https://github.com/Craffo/MiVol/issues/new?template=beta6.md
+Usa F2 → Feedback. Guida completa in STUDIO04.txt.
 
 RICONNESSIONE E DIAGNOSTICA
 Quando la porta si disconnette o il PC va in sospensione, MiVol annulla
@@ -97,7 +105,7 @@ Con IT / EN cambi la lingua. Tab seleziona, Invio modifica, Spazio silenzia
 un canale. Usa le frecce verticali per il volume e Ctrl+1 o Ctrl+2 per i layer.
 
 Per la prima prova avvia Prova MIDI.cmd con MiVol chiuso. Se è già aperto,
-fai clic su Prova MIDI. Verifica che il pulsante arancione dica Termina prova.
+fai clic su Prova MIDI. Verifica che il pulsante dica Termina prova.
 Muovi una manopola e il fader. Sul Mini in modalità MC premi A o B.
 
 Abbassa il volume fisico prima di attivare il mixer con Termina prova.

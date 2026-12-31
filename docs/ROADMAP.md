@@ -2,7 +2,22 @@
 
 **Piano del 21 dicembre 2026** · [Base verificata 0.6.1 Beta 4](https://github.com/Craffo/MiVol/releases/tag/v0.6.1-beta.4) · [Codice esaminato](https://github.com/Craffo/MiVol/tree/4cbe506f3a6edd559fed636d93c5133953fc2ed1) · MIT
 
-**Aggiornamento 0.8.0 Preview 1** · [Quattro ingressi, passaggio iniziale a Rust e misure in background](MULTI.md). Copertura parziale di M10, T10, M13 e M15. Restano aperti il confronto con un processo separato, l’indipendenza dalla finestra e i test su controller fisici. Le stime e i criteri del piano originale restano il riferimento.
+## Percorso verso la prima beta 1.0
+
+Il download pubblico resta la Beta 6 della serie 0.x. Il ramo di sviluppo usa `0.9.0-preview.2`. La prima beta del nuovo motore sarà `1.0.0-beta.1`, seguita da eventuali beta correttive, `1.0.0-rc.1` e `1.0.0`.
+
+La [prima prova con quattro ingressi](MULTI.md) è stata seguita dal [motore Rust indipendente](ENGINE.md). La Preview 2 permette di ricollegare l’editor dopo un arresto del motore e verifica il guadagno del master con lo stesso codice Rust usato su Windows.
+
+| Prima della beta | Stato e prova attesa |
+| --- | --- |
+| M15 · Motore separato | Verificati distacco e riapertura dell’editor sul banco. Restano sospensione e saturazione con dispositivi reali. |
+| A14 · Master software | Dieci cambi simulati. Ripetere su due uscite fisiche, con mute e bilanciamento verificati prima e dopo. |
+| Flussi di utilizzo | Provare primo avvio, MIDI Learn, assegnazione e recupero con Mini e controller generico. |
+| Q10 · Durata | Sono disponibili prove ripetibili. Restano le sessioni complete di 8 e 72 ore con verifica di memoria, perdita di eventi e ripresa. |
+| Q11 · Compatibilità | Confermare su due PC, Mini, un secondo controller fisico e una porta virtuale, con prove anche simultanee. |
+| Distribuzione | Verificare la stessa revisione sulle tre piattaforme per il nucleo portabile e su Windows per lo ZIP. Controllare aggiornamento e ritorno alla versione precedente. |
+
+Le sezioni successive conservano il piano originale, le stime e la situazione della Beta 4.
 
 ## Sintesi esecutiva
 

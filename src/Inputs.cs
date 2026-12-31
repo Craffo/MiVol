@@ -53,7 +53,7 @@ namespace MiVol {
             foreach(var e in extras)if(e!=null)e.Midi.Inbox.RetryNotification(handleChanged);
         }
         void ReconnectAll(bool confirm) {
-            if(Hosted){Request(new {op="reconnect"});return;}
+            if(Hosted){if(linkFailed)RecoverEngine();else Request(new {op="reconnect"});return;}
             Reconnect(guide==null && layoutEditor==null?ActivePort:midi.Port,confirm);
             foreach(var e in extras)if(e!=null) {
                 e.Reset();e.Midi.Reconnect(e.Midi.Port,confirm);
@@ -109,6 +109,7 @@ namespace MiVol {
             float? value=b.Mode=="Relative"?Position(p,b,now.Value):
                 pickup.Move(b.Reverse?127-p.Value:p.Value,now.Value,b.Mode,target);
             if(!value.HasValue) {
+                ShowExtraValue(e,p,null,null,null,now.Value);
                 if(Visible || inspector!=null)Say("IN "+(e.Slot+2)+L.T("   ·   Aggancia al ","   ·   Match ")+Math.Round(now.Value*100)+"%");
                 return;
             }

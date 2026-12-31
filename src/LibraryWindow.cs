@@ -22,13 +22,13 @@ namespace MiVol {
             bool busy;
             int page;
             internal ControllerTemplate Chosen;
-            internal LibraryWindow(Desk d,ControllerLibrary catalog,ControlLayout current):base(d,852,554,500) {
+            internal LibraryWindow(Desk d,ControllerLibrary catalog,ControlLayout current,int observed=-1):base(d,852,554,500) {
                 Text="MiVol   /   "+L.T("Libreria controller","Controller library");
                 library=catalog;draft=current;
                 LineOfText(L.T("Profili controller","Controller profiles"),24,14,282,46,Ink,2);
-                ActionButton(L.T("Contribuisci ↗","Contribute ↗"),310,18,154,delegate {
-                    try {System.Diagnostics.Process.Start("https://github.com/Craffo/MiVol/blob/main/profiles/README.md");}
-                    catch(Exception ex){Error(ex);}
+                ActionButton(L.T("Condividi layout","Share layout"),310,18,154,delegate {
+                    using(var window=new ContributionWindow(desk,draft,true,observed,ReportModel(draft.Port)))
+                        window.ShowDialog(this);
                 });
                 local=ActionButton(L.T("Sul PC","On this PC"),474,18,142,ShowLocal);
                 online=ActionButton("Community   ↗",626,18,200,delegate {Download(null);});

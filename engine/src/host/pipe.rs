@@ -122,6 +122,14 @@ fn client(mut stream: &File, bus: &SyncSender<Msg>, pid: u32) {
         buf.push(b'\n');
         let sent = stream.write_all(&buf);
         if quit {
+            // DisconnectNamedPipe discards unread bytes. Drain only the last
+            // reply on this transport thread, before the host may exit.
+            if sent.is_ok() {
+                // SAFETY: stream owns this synchronous server handle throughout.
+                unsafe {
+                    FlushFileBuffers(stream.as_raw_handle() as _);
+                }
+            }
             let _ = bus.send(Msg::Quit);
             return;
         }

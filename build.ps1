@@ -1,4 +1,4 @@
-param([switch]$Test, [switch]$Desktop, [switch]$AudioTest, [switch]$EngineTest)
+param([switch]$Test, [switch]$Desktop, [switch]$AudioTest, [switch]$EngineTest, [switch]$StudioProfile)
 $ErrorActionPreference = 'Stop'
 Push-Location $PSScriptRoot
 try {
@@ -12,7 +12,10 @@ try {
     $target = if ($env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR } else { 'engine/target' }
     $release = Join-Path $target 'release'
     $rust = @('rustc','--locked','--release','--manifest-path','engine/Cargo.toml','--target-dir',$target)
-    & cargo @rust --bin MiVolEngine -- -C target-feature=+crt-static
+    # Optional local preview uses its own settings, without changing production defaults.
+    $features = @()
+    if ($StudioProfile) { $features = @('--features','studio-profile') }
+    & cargo @rust @features --bin MiVolEngine -- -C target-feature=+crt-static
     if ($LASTEXITCODE) { throw 'Engine build failed' }
     Copy-Item -LiteralPath (Join-Path $release 'MiVolEngine.exe') -Destination bin -Force
     if ($Test -or $Desktop -or $AudioTest -or $EngineTest) {
@@ -29,6 +32,7 @@ try {
     foreach ($profile in Get-ChildItem -LiteralPath profiles -Filter '*.mivol.json' -File | Sort-Object Name) {
         $flags += "/resource:$($profile.FullName),Controllers.$($profile.Name)"
     }
+    if ($StudioProfile) { $flags += "/define:STUDIO_PROFILE" }
     & $compiler @flags /define:EDITOR /target:winexe /out:bin\MiVol.exe src\*.cs
     if ($LASTEXITCODE -ne 0) { throw 'Compile failed' }
     if ($Test -or $Desktop -or $AudioTest -or $EngineTest) {

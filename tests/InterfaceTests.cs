@@ -35,8 +35,8 @@ namespace MiVol {
                 d.ProcessCmdKey(ref msg,Keys.Tab);
                 Check(d.focusId==id,"Tab order "+id);
             }
-            d.ProcessCmdKey(ref msg,Keys.Tab);Check(d.focusId==109,"Tab wrap");
-            d.ProcessCmdKey(ref msg,Keys.Shift|Keys.Tab);Check(d.focusId==106,"Reverse Tab wrap");
+            d.ProcessCmdKey(ref msg,Keys.Tab);Check(d.focusId==115,"Tab wraps to the controller selector");
+            d.ProcessCmdKey(ref msg,Keys.Shift|Keys.Tab);Check(d.focusId==108,"Reverse Tab wraps to background");
             d.ProcessCmdKey(ref msg,Keys.Control|Keys.D2);Check(d.layer==1,"Keyboard bank B");
             d.ProcessCmdKey(ref msg,Keys.Control|Keys.D1);Check(d.layer==0,"Keyboard bank A");
             d.ProcessCmdKey(ref msg,Keys.Escape);

@@ -1,0 +1,103 @@
+MiVol • Studio 04   /   Feedback e profili
+MiVol 0.9.0 Preview 2 per Windows 10 e 11 x64
+Build non firmata. Richiede .NET Framework 4.8.
+
+PRIMA PROVA
+
+1. Estrai l’intero archivio in una nuova cartella. Tieni insieme MiVol.exe e MiVolEngine.exe.
+2. Quando vuoi provare la build, esci dall’altra versione di MiVol usando il menu nell’area di notifica. Le due versioni condividono il blocco che impedisce di avviare due motori insieme.
+3. Con MiVol.exe e un nuovo profilo, la guida iniziale parte in Prova MIDI. Scegli la porta. Se il controller è sconosciuto, puoi partire da “5 fader + 3 tasti” o da “Griglia vuota”. Senza ingresso puoi preparare la disposizione offline. Un Mini in modalità automatica cerca invece un solo X-TOUCH MINI disponibile.
+4. “Più tardi” rinvia la guida. F1 la riapre e alla prossima apertura normale MiVol ti ripropone la scelta. F3 apre direttamente il layout e F4 gli altri ingressi.
+5. “Prova MIDI.cmd” avvia la prova senza mostrare la guida. Per evitare azioni verifica che il tasto del mixer indichi “Termina prova”. La prova non isola fisicamente il dispositivo. MiVol può aprire le porte e gestire le luci.
+
+FEEDBACK E PROFILI
+
+Per raccontare una prova apri Feedback al primo avvio, in Diagnostica (F2) oppure in F3 → Prova. Trovi “Feedback e profili” anche nelle Impostazioni e nel menu dell’icona accanto all’orologio. Le azioni MIDI sono sospese mentre compili il modulo. Al termine riprende la modalità precedente.
+
+Controlla il modello e la versione di Windows, indica cosa ha suggerito F3 e descrivi la risposta dei comandi. Se ti sei fermato prima della prova scegli “Prova bloccata”. Puoi cambiare lingua del testo tra italiano e inglese. Le note rimangono nella lingua in cui le hai scritte. Il programma non include automaticamente log, nomi delle porte o profili personali.
+
+Per proporre una mappatura scegli “Condividi layout” in F3 → Prova oppure in Libreria. Si parte dal layout che stai modificando, anche se non lo hai salvato. Per un ingresso aggiuntivo apri il suo editor da F4. In Diagnostica il pulsante Feedback si riferisce all’ingresso dell’evento mostrato. “Apri .mivol.json” sostituisce solo la proposta. Gli alias del file non vengono ripresi automaticamente.
+
+Indica modello, modalità, origine e prove eseguite. L’alias pubblico deve identificare il modello. Nickname e alias sono facoltativi. Il numero dei comandi mappati è distinto dai segnali osservati nella sessione. Questi ultimi non certificano, ad esempio, il corretto rilascio di un tasto. Controlla il file MIDI prima di confermare. Per una copia personale puoi salvare il file senza proporlo alla libreria.
+
+Una griglia libera conserva le posizioni in MiVol.Controller/2. “Copia a righe per Beta 6” genera MiVol.Controller/1 senza le coordinate, mantenendo ordine, controlli e indirizzi MIDI. Il layout di lavoro rimane invariato. Oltre 48.000 caratteri di JSON, salva il file e segui la guida GitHub per una pull request.
+
+“Copia testo” prepara una bozza negli appunti. “Copia e apri GitHub” copia la bozza aggiornata e apre una pagina nel browser. Incollala, controllala e decidi tu se pubblicarla. Reddit e GitHub sono pubblici. Non includere dati personali nelle note. MiVol non carica la bozza e non la conserva alla chiusura del pannello. Gli appunti di Windows possono conservarne una copia.
+
+MINI DISPLAY
+
+Apri la rotella in alto a destra e scegli “Configura mini display”. In alternativa, scegli “Mini display” dall’area di notifica. Seleziona Compact per icona e livello, Studio per il canale e il volume nel pannello di alluminio, Minimal per un indicatore più discreto. Con Prova puoi vedere l’esempio sul monitor scelto, anche se la casella è disattivata. La prova non cambia i volumi. Scegli posizione, durata, dimensione e margine. Attiva la casella e salva se vuoi vedere il display durante l’uso.
+
+“Formato ridotto” regola la disposizione interna e conserva le percentuali leggibili. Con Windows e Dimensione al 100%, Studio misura 212 × 50 px, Compact 174 × 40 px e Minimal 148 × 32 px. La finestra indica l’ingombro in pixel. La casella è selezionata nelle nuove configurazioni. Se hai già salvato le preferenze, il formato precedente resta invariato finché non selezioni la casella e salvi.
+
+ASPETTO
+
+Trascina il popup sul desktop illustrato oppure fai clic nel punto desiderato. Con il riquadro attivo usa le frecce per spostarti dell’1% e Maiusc più freccia per il 5%. I nove pulsanti allineano rapidamente il display. X e Y sono percentuali dello spazio di spostamento disponibile dopo il margine. “Ingrandisci anteprima” facilita la lettura e lascia invariata la dimensione sul monitor. L’illustrazione simula la barra delle applicazioni in basso. Usa “Prova” per verificare la posizione esatta sullo schermo scelto.
+
+Il cursore Trasparenza va da 0% (opaco) a 80%. Puoi anche digitare la percentuale. Il valore iniziale è 3%. Con il contrasto elevato di Windows il display rimane opaco.
+
+EVENTI
+
+Puoi attivare separatamente volume, muto e riattivazione, aggancio dei fader, cambio di layer, assegnazioni e avvisi. Sono tutti selezionati all’inizio. Le richieste e le conferme rientrano in Assegnazioni. Gli annullamenti e le scadenze rientrano in Avvisi. I filtri agiscono solo sul mini display. Usa “Vedi” per cambiare l’esempio e “Prova” per mostrarlo sul monitor, anche quando il relativo evento è escluso.
+
+GAMING
+
+Con “Sfoglia” scegli il programma del gioco, oppure scrivi il nome completo, ad esempio Orion.exe, e premi “Aggiungi” o Invio. Si salva solo il nome del file, senza percorso. Se due giochi hanno lo stesso nome, la regola si applica a entrambi. Seleziona “Modalità gaming” e salva. Quando uno dei giochi in elenco è in primo piano, MiVol nasconde il popup. Le altre funzioni del mixer restano attive. Quando torni a un’altra finestra, il prossimo evento selezionato può mostrare di nuovo il display. Il gioco può anche essere in finestra. Se Windows impedisce l’identificazione del processo, MiVol continua a mostrare il display.
+
+Il controllo avviene solo per gli eventi da mostrare e per il breve tempo in cui il popup rimane visibile, con Gaming attivo e giochi in elenco. L’opzione è disattivata all’inizio. “Prova” mostra sempre il campione scelto. Non cambia il volume.
+
+USO DEL MINI DISPLAY
+
+Il display rimane disattivato finché non lo abiliti. La configurazione conserva la tua posizione precedente e, al primo avvio, usa l’angolo inferiore destro.
+
+Durante l’aggancio, il segno bianco indica il controller e la barra il livello da raggiungere. Se l’audio è in muto, il livello memorizzato resta visibile con le tacche oblique. Compact usa simboli dedicati per alcune sorgenti e l’iniziale per le altre. Il display si chiude da solo e lascia passare i clic. Quando è attivo rimane disponibile il processo grafico che disegna il display. Il motore audio è indipendente. “Solo motore” chiude anche il display. Le preferenze del display si salvano separatamente dal profilo e non entrano negli export MIDI.
+
+Le percentuali cambiano senza interpolazione. Solo la scomparsa usa una dissolvenza di 160 ms, disabilitata con il contrasto elevato o senza animazioni dei menu. Il display si attiva per le variazioni gestite da MiVol. In Prova MIDI puoi vedere l’esempio tramite “Prova”.
+
+PANNELLO STUDIO 04
+
+Il selettore accanto al logo mostra controller e ingresso. La spia è verde quando il controller è collegato. Se il controller manca, F4 apre gli ingressi. Se manca il motore, scegli Ricollega. Dopo la riconnessione, le azioni restano sospese finché non termini la prova.
+
+Il display in basso mostra l’ultimo comando, il volume impostato o l’indicazione per agganciare il fader. Durante la prova la spia sul tasto Termina prova diventa ambra. In modalità Mappa scegli un controllo per modificarlo e premi Fine per tornare al mixer.
+
+In basso a destra, il punto interrogativo apre la guida e l’onda apre la diagnostica. Passa il puntatore sui comandi per leggere la funzione e la scorciatoia disponibile nel display. Con Tab parti dal selettore del controller e raggiungi In background come ultimo comando.
+
+MIXER
+
+Il colore collega il nome del canale al fader o alla manopola. In uso normale, il numero grande indica il volume. Quando occorre agganciare il valore di Windows, i triangoli indicano dove portare il fader. La riga piccola mostra la sua posizione. Le barre tratteggiate e l’altoparlante barrato indicano il muto. In Prova MIDI, dopo un movimento il numero grande segue il controller e la riga Win mostra il volume Windows, se disponibile.
+
+Il 5+3 usa la disposizione salvata nell’editor. Per tre tasti larghi scegli “Usa righe”. Per posizionarli liberamente scegli un modello a griglia. Sul Mini scegli A o B per passare da un layer all’altro. I piccoli tasti sotto le manopole mostrano cosa accade premendo gli encoder.
+
+Per cambiare l’assegnazione fai clic sul nome di un canale, oppure scegli Mappa e poi il comando. Un clic destro sul comando apre le sue impostazioni. Con Tab scegli il controllo, con Invio lo modifichi, con su e giù regoli il livello e con Spazio alterni il muto dei canali. F1 apre la guida, F2 la diagnostica, F3 il layout e F4 gli ingressi.
+
+DISPOSIZIONE
+
+Trascina un comando su uno spazio libero o scambialo con un altro della stessa altezza. Puoi lasciare spazi vuoti. Usa Ctrl + frecce per piccoli spostamenti, Canc per rimuovere e Ctrl + Z per annullare una modifica alla disposizione. La griglia ha al massimo 8 colonne e 10 unità in altezza. Un fader occupa 8 unità, una manopola 4 e un tasto 2. Per più pagine scegli Usa righe. I profili a righe già esistenti conservano la disposizione finché scegli un nuovo schema.
+
+MIDI LEARN
+
+Muovi il controllo evidenziato in ambra. Il verde indica un collegamento acquisito. Se arriva un segnale già in uso, il collegamento precedente rimane valido. Puoi mettere in pausa, saltare, annullare l’ultimo collegamento o selezionare un’altra posizione. Per i fader e le manopole usa CC o Pitch Bend. Per i tasti usa note oppure CC momentanei con rilascio a zero.
+
+ASSEGNA E PROVA
+
+Scegli una sorgente o un’azione. Il doppio clic nella fase Assegna apre le opzioni avanzate. In Prova verifica il segnale MIDI di ogni controllo e inserisci il nome del profilo. La percentuale in questa fase rappresenta la posizione MIDI. “Salva e prova” conferma il profilo e riporta al mixer. Per attivare i comandi usa “Termina prova” quando sei pronto.
+
+MAPPA E APP
+
+Con “Applicazione fissa” scegli un’app che resta associata al controllo. Con “App attiva” il controllo segue la finestra in primo piano. Aprire “Scegli app” interrompe l’ascolto MIDI. Se un’app di un gruppo non è disponibile dopo un aggiornamento, puoi riprovare o rimuoverla. Il filtro conserva le selezioni nascoste.
+
+“Sposta qui” prepara il trasferimento di un segnale MIDI già assegnato. “Applica” conferma la modifica nella bozza del layout. Per rendere permanente il layout scegli “Salva e prova”. Se hai aperto Mappa dal mixer, “Salva” conferma direttamente. Le manopole MC usano il passo indicato anche quando la modalità Standard è impostata su Aggancio.
+
+Sul Mini con i collegamenti originali e l’assegnazione rapida attiva, tieni premuta una manopola per un secondo e rilasciala per assegnare l’app in primo piano. Ruota prima di rilasciare per annullare. Se hai rimappato la pressione, vale la tua azione.
+
+INGRESSI E RECUPERO
+
+F4 apre il pannello dei quattro ingressi. Il mixer rappresenta il principale. Con “Aggiungi controller” prepari un secondo layout senza sostituire il primo. Se due porte hanno lo stesso nome, lascia collegata solo quella che vuoi configurare. “Salva e prova” sospende le azioni di tutti gli ingressi. La prova dopo una configurazione rimane in sospeso anche dopo la riapertura di Studio 04, finché scegli “Termina prova”.
+
+F2 apre la diagnostica. “Pausa registro” ferma l’elenco, ma lascia invariato lo stato dei comandi. “Resoconto” mostra il testo prima di un’eventuale copia. Controlla i dati prima di condividerli. Se il motore è scollegato usa “Ricollega” e verifica la modalità di prova.
+
+CONFIGURAZIONE
+
+La build Studio 04 usa %LOCALAPPDATA%\MiVol-Studio04. Condivide le impostazioni con la precedente anteprima Studio 04. Il profilo di MiVol standard resta separato. I layout con coordinate usano il formato MiVol.Controller/2. Le versioni precedenti potrebbero non aprirli. I layout a righe continuano a usare MiVol.Controller/1. Gli export della libreria contengono la disposizione e gli indirizzi MIDI. Le assegnazioni personali restano nel profilo.
+
+Verificata con segnali sintetici e rendering fuori schermo. Resta da provare il funzionamento con l’hardware reale. Per uscire sia dall’editor sia dal motore, scegli Esci nell’area di notifica.

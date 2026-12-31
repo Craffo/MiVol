@@ -54,8 +54,8 @@ namespace MiVol {
             string tag="LAYER "+(slot<33?"A":"B")+"    /    CH "+(1+slot%33).ToString("00");
             Say(tag+"    /    "+title+"    ·    "+hint);
             if(overlayOptions.Enabled) {
-                if(overlay==null)overlay=new Overlay();
-                overlay.Notify(overlayOptions,overlayDpi,tag,title,hint,warning);
+                var kind=warning?IndicatorKind.Warning:holdApp!=null?IndicatorKind.Hold:IndicatorKind.Info;
+                OfferIndicator(IndicatorValue.Message(tag,title,hint,kind));
             } else if(!Visible && trayIcon!=null) {
                 trayIcon.ShowBalloonTip(2000,"MiVol   /   "+tag,title+"\n"+hint,ToolTipIcon.None);
             }
@@ -63,7 +63,8 @@ namespace MiVol {
         void CancelHold() {
             if(holdSlot<0)return;
             holdTimer.Stop();
-            if(holdApp!=null && overlay!=null)overlay.Dismiss();
+            // A filtered preview must not dismiss a level or warning from another input.
+            if(holdApp!=null)ClearIndicatorHold();
             holdSlot=-1;holdKey=null;holdApp=null;
         }
         bool HeldInput(Packet p,string key) {

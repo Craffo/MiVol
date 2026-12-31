@@ -55,7 +55,12 @@ namespace MiVol {
         public Lighting Lights=new Lighting();
         public string Port = "";
         public Binding[] Slots = new Binding[66];
-        internal static string DataDirectory=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"MiVol-Preview09");
+#if STUDIO_PROFILE
+        internal const string DataName="MiVol-Studio04";
+#else
+        internal const string DataName="MiVol-Preview09";
+#endif
+        internal static string DataDirectory=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),DataName);
         public static string PathName {
             get { return Path.Combine(DataDirectory,"profile.json"); }
         }
